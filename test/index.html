@@ -677,6 +677,7 @@ html.glass body .htiles{grid-template-columns:repeat(3,1fr)}
 .ckl{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(29,43,83,.035);display:flex;flex-direction:column;gap:6px}.ckl.empty{background:none;padding:4px 0 0}.ckh{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#4a4f6a}.ckbar{flex:1;height:6px;border-radius:9px;background:rgba(29,43,83,.08);overflow:hidden;display:block}.ckbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ff3d8b,#a855f7);transition:width .4s}.cki{display:flex;align-items:center;gap:10px;font-size:14px}.cki.on span{text-decoration:line-through;color:#8a93ab}.ckb{flex:none;width:22px;height:22px;border-radius:7px;border:1.6px solid #b9c0d4;background:#fff;color:#fff;font-weight:800;font-size:13px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,border-color .2s,transform .15s}.ckb:active{transform:scale(.85)}.cki.on .ckb{background:#10b981;border-color:#10b981}.ckb:disabled{cursor:default;opacity:.7}.ckx{margin-left:auto;border:0;background:none;color:#a0a7bd;cursor:pointer;font-size:12px}.ckadd input{width:100%;border:1px dashed #cfd5e4;background:transparent;border-radius:10px;padding:7px 10px;font:inherit;font-size:13.5px}
 .tkfl{display:inline-flex;align-items:center;gap:5px;margin:2px 6px 2px 0;vertical-align:middle}.tkp{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 2px;border-radius:99px;background:#eef1f8;color:#1D2B53;font-weight:700;font-size:12.5px;line-height:1.2;white-space:nowrap}.tkp i{width:20px;height:20px;border-radius:50%;background:#1D2B53;color:#fff;font-style:normal;font-size:9px;font-weight:800;display:grid;place-items:center}.tkp.me{background:#ffe9f1;color:#c2185b}.tkp.me i{background:var(--pink)}.tkar{color:#8a93ab;font-weight:800;font-size:14px}.tkown{font-size:12px;color:#7a82a0;font-weight:600}
 header.top .alg,header.top #brandHome{-webkit-app-region:no-drag;app-region:no-drag;cursor:pointer}
+.biol{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto}.bior{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid #E6EAF2;border-radius:12px}.bior>span:first-child{display:flex;flex-direction:column;min-width:0}
 .testbar{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#ff8a00;color:#fff;font:800 11px/1 Poppins,sans-serif;letter-spacing:.14em;padding:5px 14px 6px;border-radius:0 0 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}html{box-shadow:inset 0 3px 0 #ff8a00}</style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
@@ -1072,7 +1073,7 @@ if (kind === 'punch' && PF() === 'phone' && !onMobile()) return toast('📱 Chec
 if (!ph && (!S.device || !tok)) return toast(noDevMsg(), true);
 S.busy = true;
 try {
-if (ph) { const g = await getGeo(true); if (!g) throw new Error(geoErr()); const pl = S._gmPlace || null; S._gmPlace = null; const r = await rpc('punch_phone', { p_lat: g.lat, p_lng: g.lng, p_acc: g.acc, ...(pl ? { p_place: pl } : {}) }); celebrate(r.kind, r.at); }
+if (ph) { await bioPass(); const g = await getGeo(true); if (!g) throw new Error(geoErr()); const pl = S._gmPlace || null; S._gmPlace = null; const r = await rpc('punch_phone', { p_lat: g.lat, p_lng: g.lng, p_acc: g.acc, ...(pl ? { p_place: pl } : {}) }); celebrate(r.kind, r.at); }
 else if (kind === 'punch') { const gm = C().geo?.mode || 'off'; let g = gm !== 'off' && C().geo?.lat ? await getGeo(gm === 'block') : null; if (gm === 'block' && C().geo?.lat && !g) throw new Error(geoErr()); let r; try { r = await rpc('punch', { p_token: tok, ...(g ? { p_lat: g.lat, p_lng: g.lng, p_acc: g.acc } : {}) }); } catch (er) { if (g || !/Turn on location/i.test(errMsg(er))) throw er; try { const st = await q(sb.from('app_settings').select('data').eq('id', 1).single()); S.settings = st.data; } catch { } g = await getGeo(true); if (!g) throw new Error(geoErr()); r = await rpc('punch', { p_token: tok, p_lat: g.lat, p_lng: g.lng, p_acc: g.acc }); } celebrate(r.kind, r.at); }
 if (kind === 'bstart') { await rpc('break_start', { p_token: tok, p_kind: arg }); toast('☕ Break started — enjoy!'); }
 if (kind === 'bend') { await rpc('break_end', { p_token: tok }); toast('Welcome back! Work timer resumed.'); }
@@ -1428,6 +1429,7 @@ ${ips.map(x => `<div class="li"><span>${esc(x)}</span><button class="btn sm" dat
 ${holSetupCard()}${yearEndCard()}${backupCard()}
 <div class="card"><h3>Rules</h3><div class="grid3"><label>Shift start${tp12('c_ss', C().shiftStart || '09:00')}</label><label>Shift end${tp12('c_se', C().shiftEnd || '18:00')}</label><label>Grace (min)<input type="number" id="c_gr" value="${C().graceMin ?? 10}"></label>
 ${brCfg().map((b, i) => `<label>${esc(b.name)} break (min)<input type="number" id="c_b${i}" value="${b.min}"></label>`).join('')}<label>Extra break per month (min)<input type="number" id="c_x" value="${C().extraMonthlyMin ?? 30}"></label></div>
+<h4>Phone check-in security</h4><div class="hstack" style="flex-wrap:wrap;gap:14px"><label class="chk"><input type="checkbox" id="c_bio" ${C().bioPunch === 'on' ? 'checked' : ''}> Ask Face ID / fingerprint at phone check-in and check-out</label><button type="button" class="btn sm" id="bioMng">Who has set it up · reset · skip</button></div>
 <h4>Saturdays off</h4><div class="hstack" style="flex-wrap:wrap;gap:14px">${['1st', '2nd', '3rd', '4th', '5th'].map((x, i) => `<label class="chk"><input type="checkbox" class="c_sat" value="${i + 1}" ${satOffs().includes(i + 1) ? 'checked' : ''}> ${x} Saturday</label>`).join('')}</div>
 <h4>Leave per year</h4><div class="grid3">${ltypes().map((t, i) => `<label>${esc(t.name)}<input type="number" id="c_l${i}" value="${t.days}"></label>`).join('')}</div>
 <div class="grid2"><label>Departments (one per line)<textarea id="c_depts" rows="5">${esc((C().depts || []).join('\n'))}</textarea></label><label>Offices (one per line)<textarea id="c_offs" rows="5">${esc((C().offices || []).join('\n'))}</textarea></label></div>
@@ -1444,7 +1446,7 @@ if (b.dataset.devoff) { await q(sb.from('devices').update({ active: b.dataset.on
 if (b.id === 'ipAdd') { const ip = await rpc('my_ip'); await saveSettings({ officeIps: [...new Set([...(C().officeIps || []), ip])] }); toast('Office network added'); render(); }
 if (b.dataset.iprm) { await saveSettings({ officeIps: (C().officeIps || []).filter(x => x !== b.dataset.iprm) }); render(); }
 if (b.id === 'cfgSave') { const lines = id => $('#' + id).value.split('\n').map(x => x.trim()).filter(Boolean);
-await saveSettings({ satOff: [...document.querySelectorAll('.c_sat:checked')].map(x => Number(x.value)), shiftStart: $('#c_ss').value, shiftEnd: $('#c_se').value, graceMin: Number($('#c_gr').value) || 0, extraMonthlyMin: Number($('#c_x').value) || 0,
+await saveSettings({ ...($('#c_bio') ? { bioPunch: $('#c_bio').checked ? 'on' : 'off' } : {}), satOff: [...document.querySelectorAll('.c_sat:checked')].map(x => Number(x.value)), shiftStart: $('#c_ss').value, shiftEnd: $('#c_se').value, graceMin: Number($('#c_gr').value) || 0, extraMonthlyMin: Number($('#c_x').value) || 0,
 breaks: brCfg().map((x, i) => ({ ...x, min: Number($('#c_b' + i).value) || x.min })), leaveTypes: ltypes().map((t, i) => ({ ...t, days: Number($('#c_l' + i).value) || 0 })), depts: lines('c_depts'), offices: lines('c_offs') }); toast('Rules saved'); render(); }
 } catch (er) { toast(errMsg(er), true); }
 });
@@ -6414,4 +6416,43 @@ save(t.id, [...(t.checklist || []), { t: v.slice(0, 140), d: false }], '＋ Step
 document.addEventListener('click', () => { setTimeout(() => {
 for (const [nid, cid] of [['#tk_n', 'tk_c'], ['#sb_n', 'sb_c']]) { const n = $(nid); if (n && !document.getElementById(cid)) n.closest('label').insertAdjacentHTML('afterend', `<label>Checklist steps (optional)<textarea id="${cid}" rows="3" placeholder="One step per line — e.g.&#10;Download bank statement&#10;Match entries in Tally&#10;Send summary"></textarea><small class="muted">When every step is ticked, the task completes by itself${nid === '#tk_n' ? ' (or goes for review)' : ''}.</small></label>`); } }, 0); }, true);
 const ckLines = id => ($('#' + id)?.value || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 30).map(t => ({ t: t.slice(0, 140), d: false }));
+const bioB2u = buf => { let s = ''; for (const c of new Uint8Array(buf)) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const bioU2b = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const bioOn = () => C().bioPunch === 'on' && !isDev() && !S.me?.bio_skip;
+async function bioCall(body) { const { data, error } = await sb.functions.invoke('orbis-bio', { body }); if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch { } throw new Error(m); } if (data?.error) throw new Error(data.error); return data; }
+async function bioCreate(o) {
+const c = await navigator.credentials.create({ publicKey: { rp: { id: o.rpId, name: 'ORBIS' }, user: { id: bioU2b(o.user.id), name: o.user.name, displayName: o.user.displayName }, challenge: bioU2b(o.challenge), pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, attestation: 'none', timeout: 60000 } });
+const r = c.response, pk = r.getPublicKey && r.getPublicKey(); if (!pk) throw new Error("This phone's Face ID / fingerprint type is not supported. Ask HR.");
+return { id: c.id, clientData: bioB2u(r.clientDataJSON), pubkey: bioB2u(pk), alg: r.getPublicKeyAlgorithm() };
+}
+async function bioGet(o) {
+const c = await navigator.credentials.get({ publicKey: { rpId: o.rpId, challenge: bioU2b(o.challenge), allowCredentials: o.creds.map(id => ({ type: 'public-key', id: bioU2b(id), transports: ['internal'] })), userVerification: 'required', timeout: 60000 } });
+const r = c.response; return { id: c.id, authData: bioB2u(r.authenticatorData), clientData: bioB2u(r.clientDataJSON), sig: bioB2u(r.signature) };
+}
+async function bioPass() {
+if (!bioOn()) return;
+if (!window.PublicKeyCredential || !navigator.credentials) throw new Error("This phone can't use Face ID / fingerprint in ORBIS. Ask HR.");
+try {
+let o = await bioCall({ a: 'auth-opt' });
+if (!o.creds.length) { toast('First time: set up Face ID / fingerprint for ORBIS'); const cr = await bioCreate(await bioCall({ a: 'reg-opt' })); await bioCall({ a: 'reg', ...cr, label: navigator.userAgent.slice(0, 80) }); toast('✓ Face ID / fingerprint is set up'); o = await bioCall({ a: 'auth-opt' }); }
+await bioCall({ a: 'auth', ...(await bioGet(o)) });
+} catch (e) {
+if (e?.name === 'NotAllowedError') throw new Error('Face ID / fingerprint was cancelled or timed out — try again');
+if (e?.name === 'InvalidStateError') throw new Error('This phone is already set up. Ask HR to reset Face ID / fingerprint.');
+if (e?.name === 'NotSupportedError' || e?.name === 'SecurityError') throw new Error("This phone can't use Face ID / fingerprint in ORBIS. Ask HR.");
+throw e;
+}
+}
+async function bioDlg() {
+const rows = await rpc('bio_list'), has = Object.fromEntries((rows || []).map(r => [r.employee_id, r]));
+const ppl = S.emps.filter(p => p.active && p.access !== 'dev').sort((a, b) => a.name.localeCompare(b.name));
+dlg('Face ID / fingerprint', `<p class="small muted" style="margin:0 0 8px">${C().bioPunch === 'on' ? 'On — phones ask for Face ID / fingerprint at check-in and check-out.' : 'Off — turn it on in Settings and save.'} Reset when someone changes phone. Skip is for a phone that has no Face ID or fingerprint.</p>
+<div class="biol">${ppl.map(p => { const k = has[p.id]; return `<div class="bior"><span><b>${esc(p.name)}</b><small class="muted">${p.bio_skip ? 'Skipped — no check' : k ? 'Set up · ' + fmtD(String(k.created_at).slice(0, 10)) : 'Not set up yet'}</small></span><span class="hstack">${k ? `<button class="btn sm" data-bioa="reset" data-bioe="${p.id}">Reset</button>` : ''}<button class="btn sm" data-bioa="${p.bio_skip ? 'unskip' : 'skip'}" data-bioe="${p.id}">${p.bio_skip ? 'Require' : 'Skip'}</button></span></div>`; }).join('')}</div>`, '');
+}
+document.addEventListener('click', async e => {
+if (e.target.closest('#bioMng')) { try { await bioDlg(); } catch (er) { toast(errMsg(er), true); } return; }
+const b = e.target.closest('[data-bioa]'); if (!b) return; b.disabled = true;
+try { await rpc('bio_admin', { p_emp: b.dataset.bioe, p_action: b.dataset.bioa }); const p = S.emps.find(x => x.id === b.dataset.bioe); if (p && b.dataset.bioa !== 'reset') p.bio_skip = b.dataset.bioa === 'skip'; toast(b.dataset.bioa === 'reset' ? 'Reset — they set it up again at next check-in' : '✓ Saved'); await bioDlg(); }
+catch (er) { b.disabled = false; toast(errMsg(er), true); }
+});
 </script></body></html>
