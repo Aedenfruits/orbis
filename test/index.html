@@ -678,6 +678,7 @@ html.glass body .htiles{grid-template-columns:repeat(3,1fr)}
 .tkfl{display:inline-flex;align-items:center;gap:5px;margin:2px 6px 2px 0;vertical-align:middle}.tkp{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 2px;border-radius:99px;background:#eef1f8;color:#1D2B53;font-weight:700;font-size:12.5px;line-height:1.2;white-space:nowrap}.tkp i{width:20px;height:20px;border-radius:50%;background:#1D2B53;color:#fff;font-style:normal;font-size:9px;font-weight:800;display:grid;place-items:center}.tkp.me{background:#ffe9f1;color:#c2185b}.tkp.me i{background:var(--pink)}.tkar{color:#8a93ab;font-weight:800;font-size:14px}.tkown{font-size:12px;color:#7a82a0;font-weight:600}
 header.top .alg,header.top #brandHome{-webkit-app-region:no-drag;app-region:no-drag;cursor:pointer}
 .biol{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto}.bior{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid #E6EAF2;border-radius:12px}.bior>span:first-child{display:flex;flex-direction:column;min-width:0}
+.wksun circle{stroke-dasharray:76;stroke-dashoffset:76;stroke:#f4b740;stroke-width:4}.wksun path{stroke-dasharray:90;stroke-dashoffset:90;stroke:#f4b740;stroke-width:4}
 .testbar{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#ff8a00;color:#fff;font:800 11px/1 Poppins,sans-serif;letter-spacing:.14em;padding:5px 14px 6px;border-radius:0 0 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}html{box-shadow:inset 0 3px 0 #ff8a00}</style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
@@ -6457,4 +6458,32 @@ const b = e.target.closest('[data-bioa]'); if (!b) return; b.disabled = true;
 try { await rpc('bio_admin', { p_emp: b.dataset.bioe, p_action: b.dataset.bioa }); const p = S.emps.find(x => x.id === b.dataset.bioe); if (p && b.dataset.bioa !== 'reset') p.bio_skip = b.dataset.bioa === 'skip'; toast(b.dataset.bioa === 'reset' ? 'Reset — they set it up again at next check-in' : '✓ Saved'); await bioDlg(); }
 catch (er) { b.disabled = false; toast(errMsg(er), true); }
 });
+function weekHi(force) {
+try { if (!S.me) return; const t = todayStr(), key = 'weekhi.' + S.me.id;
+if (document.body.classList.contains('auth') || S.inWelcome) return;
+if (!force && (dowOf(t) !== 1 || isWeekOff(t) || holOn(t, S.me.office) || lsGet(key, '') === t || document.querySelector('.wkfull,.cel,dialog[open]'))) return;
+lsSet(key, t);
+const fn = esc(String(S.me.name || '').split(' ')[0]), C2 = ['#e01664', '#1D2B53', '#f4b740', '#8fa3d6'];
+const conf = [...Array(36)].map((_, k) => `<i style="left:${4 + (k * 37) % 92}%;background:${C2[k % 4]};animation-delay:${(k % 9) * 0.06}s;--dx:${((k * 29) % 120) - 60}px;--r:${(k * 47) % 360}deg;width:${k % 3 ? 7 : 5}px;height:${k % 3 ? 12 : 9}px"></i>`).join('');
+const el = document.createElement('div'); el.className = 'wkfull';
+el.innerHTML = `<div class="wkglow"></div><div class="wkconf2">${conf}</div>
+<div class="wkcard"><div class="alg wklogo">${LOGO}</div>
+<svg class="wkchk wksun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="12"/><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M13.6 50.4l5-5M45.4 18.6l5-5"/></svg>
+<div class="wkeb">New week</div><div class="wkh">${greeting()}, ${fn}.</div>
+<div class="wks">Welcome back. Wishing you a great week ahead.</div>
+<div class="small muted" id="wkStatL" style="margin:10px 0 -4px">Your last week</div><div class="wkst" id="wkStat"><div><b>–</b><span>Days worked</span></div><div><b>–</b><span>Hours</span></div><div><b>–</b><span>On time</span></div></div>
+<div class="wko">${DOW[dowOf(t)]}, ${fmtD(t)}</div>
+<button class="btn pri wide wkx">Let's go</button></div>`;
+const close = () => { el.classList.add('go'); setTimeout(() => el.remove(), 400); };
+el.onclick = close; document.body.appendChild(el); setTimeout(() => { if (el.isConnected) close(); }, 15000);
+const count = (b, to, fmt) => { const t0 = performance.now(), D = 900; const st = now => { if (!b.isConnected) return; const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3); b.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); };
+(async () => { try { const mon = addDays(t, -7), sun = addDays(t, -1);
+const [A, B] = await Promise.all([q(sb.from('attendance').select('day,in_at,out_at').eq('employee_id', S.me.id).gte('day', mon).lte('day', sun)), q(sb.from('breaks').select('day,start_at,end_at').eq('employee_id', S.me.id).gte('day', mon).lte('day', sun)).catch(() => [])]);
+const P = A.filter(x => x.in_at && x.day >= mon && x.day <= sun), bx = el.querySelector('#wkStat'); if (!bx) return; if (!P.length) { el.querySelector('#wkStatL')?.remove(); return bx.remove(); }
+let wm = 0; P.forEach(x => { if (x.out_at) wm += Math.max(0, mins(x.in_at, x.out_at) - B.filter(b => b.day === x.day && b.end_at).reduce((s, b) => s + mins(b.start_at, b.end_at), 0)); });
+const ot = P.filter(x => hm(x.in_at) <= lateLim(S.me, x.day)).length, v = bx.querySelectorAll('b');
+setTimeout(() => { count(v[0], P.length, n => Math.round(n)); count(v[1], wm / 60, n => n.toFixed(1)); count(v[2], ot / P.length * 100, n => Math.round(n) + '%'); }, 700); } catch { el.querySelector('#wkStat')?.remove(); el.querySelector('#wkStatL')?.remove(); } })();
+} catch { }
+}
+{ const _fmH = finishMain; finishMain = function () { const r = _fmH.apply(this, arguments); if (!S._hiT) S._hiT = setTimeout(() => { S._hiT = 0; weekHi(); }, 900); return r; }; }
 </script></body></html>
