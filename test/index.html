@@ -6421,19 +6421,19 @@ const bioU2b = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.leng
 const bioOn = () => C().bioPunch === 'on' && !isDev() && !S.me?.bio_skip;
 async function bioCall(body) { const { data, error } = await sb.functions.invoke('orbis-bio', { body }); if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch { } throw new Error(m); } if (data?.error) throw new Error(data.error); return data; }
 async function bioCreate(o) {
-const c = await navigator.credentials.create({ publicKey: { rp: { id: o.rpId, name: 'ORBIS' }, user: { id: bioU2b(o.user.id), name: o.user.name, displayName: o.user.displayName }, challenge: bioU2b(o.challenge), pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, attestation: 'none', timeout: 60000 } });
+const c = await navigator.credentials.create({ publicKey: { rp: { id: o.rpId, name: 'ORBIS' }, user: { id: bioU2b(o.user.id), name: o.user.name, displayName: o.user.displayName }, challenge: bioU2b(o.challenge), pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, attestation: 'none', hints: ['client-device'], timeout: 60000 } });
 const r = c.response, pk = r.getPublicKey && r.getPublicKey(); if (!pk) throw new Error("This phone's Face ID / fingerprint type is not supported. Ask HR.");
 return { id: c.id, clientData: bioB2u(r.clientDataJSON), pubkey: bioB2u(pk), alg: r.getPublicKeyAlgorithm() };
 }
 async function bioGet(o) {
-const c = await navigator.credentials.get({ publicKey: { rpId: o.rpId, challenge: bioU2b(o.challenge), allowCredentials: o.creds.map(id => ({ type: 'public-key', id: bioU2b(id), transports: ['internal'] })), userVerification: 'required', timeout: 60000 } });
+const c = await navigator.credentials.get({ publicKey: { rpId: o.rpId, challenge: bioU2b(o.challenge), allowCredentials: o.creds.map(id => ({ type: 'public-key', id: bioU2b(id), transports: ['internal'] })), userVerification: 'required', hints: ['client-device'], timeout: 60000 } });
 const r = c.response; return { id: c.id, authData: bioB2u(r.authenticatorData), clientData: bioB2u(r.clientDataJSON), sig: bioB2u(r.signature) };
 }
 async function bioPass() {
 if (!bioOn()) return;
 if (!window.PublicKeyCredential || !navigator.credentials) throw new Error("This phone can't use Face ID / fingerprint in ORBIS. Ask HR.");
 try {
-let o = await bioCall({ a: 'auth-opt' });
+let o = S._bioOpt && Date.now() - S._bioOpt.t < 150000 ? S._bioOpt.o : await bioCall({ a: 'auth-opt' }); S._bioOpt = null;
 if (!o.creds.length) { toast('First time: set up Face ID / fingerprint for ORBIS'); const cr = await bioCreate(await bioCall({ a: 'reg-opt' })); await bioCall({ a: 'reg', ...cr, label: navigator.userAgent.slice(0, 80) }); toast('✓ Face ID / fingerprint is set up'); o = await bioCall({ a: 'auth-opt' }); }
 await bioCall({ a: 'auth', ...(await bioGet(o)) });
 } catch (e) {
@@ -6443,6 +6443,8 @@ if (e?.name === 'NotSupportedError' || e?.name === 'SecurityError') throw new Er
 throw e;
 }
 }
+function bioWarm() { if (!bioOn() || !phonePunch() || S._bioBusy || (S._bioOpt && Date.now() - S._bioOpt.t < 110000)) return; S._bioBusy = true; bioCall({ a: 'auth-opt' }).then(o => { S._bioOpt = { o, t: Date.now() }; }, () => { }).finally(() => { S._bioBusy = false; }); }
+{ const _vpB = VIEWS.punch; VIEWS.punch = async function () { const h = await _vpB.apply(this, arguments); try { bioWarm(); } catch { } return h; }; }
 async function bioDlg() {
 const rows = await rpc('bio_list'), has = Object.fromEntries((rows || []).map(r => [r.employee_id, r]));
 const ppl = S.emps.filter(p => p.active && p.access !== 'dev').sort((a, b) => a.name.localeCompare(b.name));
