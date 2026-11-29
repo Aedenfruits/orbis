@@ -5090,7 +5090,7 @@ S._gmG = g;
 df.insertAdjacentHTML('afterbegin', ok ? `<button class="btn pri big" data-gmgo>${verb} now</button>` : fld ? `<button class="btn pri big" id="fdGo">🚗 Start field duty & ${verb.toLowerCase()}</button>` : `<button class="btn" data-gmre>Refresh location</button>`);
 }
 { const _sa = stationAction; stationAction = async function (kind) {
-if (kind === 'punch' && phonePunch() && !S._gmPass) return geoPunchDlg();
+if (kind === 'punch' && phonePunch() && !S._gmPass && !C().geoFree) return geoPunchDlg();
 return _sa.apply(this, arguments); };
 const _gg = getGeo; getGeo = function (show) { if (S._gmPre) { const g = S._gmPre; S._gmPre = null; return Promise.resolve(g); } return _gg.apply(this, arguments); };
 document.addEventListener('click', async e => { const t = e.target.closest('[data-gmgo],[data-gmre]'); if (!t) return;
