@@ -1,7 +1,10 @@
-const C = 'orbis-v150'; let pending = false;
+const C = 'orbis-v151', LIB = 'orbis-lib'; let pending = false;
+/* LIB keeps the code libraries ORBIS needs to start. It is never cleared on an update, so opening the app does not depend on downloading them again. */
 const bn = t => +(((t || '').match(/name="orbis-build" content="(\d+)"/) || [])[1]) || 0;
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll([new Request('/', { cache: 'no-cache' }), '/icon-orbis-s-192.png'])).catch(() => { })); });
-self.addEventListener('activate', e => { e.waitUntil((async () => { let had = false; for (const k of await caches.keys()) if (k !== C) { had = true; await caches.delete(k); } await self.clients.claim();
+self.addEventListener('activate', e => { e.waitUntil((async () => { let had = false; for (const k of await caches.keys()) if (k !== C && k !== LIB) { had = true;
+    try { const lib = await caches.open(LIB), oc = await caches.open(k); for (const rq of await oc.keys()) if (new URL(rq.url).hostname === 'cdn.jsdelivr.net' && !(await lib.match(rq))) { const rs = await oc.match(rq); if (rs) await lib.put(rq, rs); } } catch { }
+    await caches.delete(k); } await self.clients.claim();
   /* an older version was running: tell open windows; the page refreshes quietly at a safe moment (no intro / welcome screen) */
   if (had) for (const w of await self.clients.matchAll({ type: 'window' })) { try { w.postMessage({ orbis: 'update' }); } catch { } } })()); });
 self.addEventListener('fetch', e => {
@@ -30,7 +33,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (u.hostname === 'cdn.jsdelivr.net') {
-    e.respondWith(caches.open(C).then(c => c.match(r).then(m => { const net = fetch(r).then(res => { c.put(r, res.clone()); return res; }).catch(() => m); return m || net; })));
+    e.respondWith(caches.open(LIB).then(c => c.match(r).then(m => { const net = fetch(r).then(res => { c.put(r, res.clone()).catch(() => { }); return res; }).catch(() => m); return m || net; })));
   }
 });
 
