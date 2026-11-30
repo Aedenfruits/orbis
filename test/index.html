@@ -688,6 +688,12 @@ header.top .alg,header.top #brandHome{-webkit-app-region:no-drag;app-region:no-d
 .fwf small{display:block;font-size:11.5px;letter-spacing:2px;font-weight:800;color:#1E9E57;text-transform:uppercase}.fwf b{display:block;font-size:18px;margin-top:2px}.fwf p{margin:2px 0 0;font-size:13.5px;color:#4a5578;line-height:1.45}
 .fwst{display:flex;gap:10px;margin:14px 0 20px}.fwst>div{flex:1;padding:12px 6px;border-radius:14px;background:#F6F8FC;text-align:center}.fwst b{display:block;font-size:19px;font-weight:800;line-height:1.2}.fwst b.ok{color:#1E9E57}.fwst span{font-size:12px;color:#7a84a3}
 @media (prefers-reduced-motion:reduce){.fwk,.fwc,.fwi{animation:none}}
+.tkrs{padding:0;overflow:hidden!important}.tkk2.r6{grid-template-columns:repeat(6,1fr)}.tkr{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #eef1f6;cursor:pointer}.tkr:last-child{border-bottom:0}.tkr:hover{background:#f7f9fc}
+.tkr i{width:4px;align-self:stretch;border-radius:4px;background:#d5dbe8;flex:none}.tkr i.h{background:#e2336b}.tkr i.m{background:#f0a000}
+.tkr b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tkr .w{width:86px;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkr .s{width:70px;font-size:12.5px;font-weight:700;color:#2f5bd0}.tkr.doing .s{color:#b57a00}.tkr.done .s{color:#1e9e57}.tkr .d{width:138px;text-align:right;font-size:13.5px;color:var(--muted);white-space:nowrap}.tkr .d.od{color:#e2336b;font-weight:800}.tkr em{color:#b3bbd1;font-style:normal}
+.tkro{min-width:0;padding:10px;border-bottom:1px solid #eef1f6;background:#f7f9fc}.tkrx{border:0;background:none;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;padding:2px 4px 8px}
+@media(max-width:760px){.tkr{gap:8px;padding:13px 12px}.tkr .s{display:none}.tkr .w{width:58px;font-size:12.5px}.tkr .d{width:auto;font-size:12.5px}.tkk2.r6{grid-template-columns:repeat(3,1fr)}.seg [data-tks]{padding-left:10px!important;padding-right:10px!important;font-size:13px}}
 .testbar{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#ff8a00;color:#fff;font:800 11px/1 Poppins,sans-serif;letter-spacing:.14em;padding:5px 14px 6px;border-radius:0 0 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}html{box-shadow:inset 0 3px 0 #ff8a00}</style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
@@ -6564,4 +6570,32 @@ q(sb.from('tasks').select('id').eq('assigned_to', S.me.id).neq('status', 'done')
 { const _celF = celebrate; celebrate = function (kind, at, offline) {
 try { const key = 'weekhi.' + S.me.id, mon = weekMon(); if (kind === 'in' && lsGet(key, '') !== mon) { lsSet(key, mon); weekHi(at, offline); return; } } catch { }
 return _celF.apply(this, arguments); }; }
+{ const _tvT = VIEWS.tasks; VIEWS.tasks = async () => {
+const old = await _tvT(); if (!Array.isArray(S.tasks)) return old;
+const t = todayStr(), rows = S.tasks, tab = S.tkS || 'pend', side = S.tkTab || 'mine';
+const mine = rows.filter(x => x.assigned_to === S.me.id), given = rows.filter(x => x.assigned_by === S.me.id && x.assigned_to !== S.me.id);
+const list = side === 'mine' ? mine : given, ord = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high');
+const open = list.filter(x => x.status !== 'done').sort(ord), today = open.filter(x => x.due === t), done = list.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at)));
+const row = x => { const od = x.due && x.status !== 'done' && x.due < t, o = S.tkOpenId === x.id, w = empById(side === 'mine' ? x.assigned_by : x.assigned_to), st = TST[x.status] || TST.open;
+return o ? `<div class="tkro"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</div>`
+: `<div class="tkr ${x.status}" data-tkrow="${x.id}"><i class="${x.priority === 'high' ? 'h' : x.priority === 'medium' ? 'm' : ''}"></i><b>${esc(x.title)}</b><span class="w">${x.assigned_by === x.assigned_to ? 'Own task' : esc((w?.name || '—').split(' ')[0])}</span><span class="s">${x.status === 'review' ? 'In review' : x.status === 'doing' ? 'Ongoing' : x.status === 'done' ? (tkLate(x) > 0 ? 'Late' : 'Done') : ''}</span><span class="d ${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</span><em>›</em></div>`; };
+const box = (L, empty) => L.length ? `<div class="card flush tkrs">${L.map(row).join('')}</div>` : `<div class="card muted">${empty}</div>`;
+let body;
+if (tab === 'today') body = box(today, 'Nothing due today 🎉');
+else if (tab === 'done') body = box(done.slice(0, 60), 'No completed tasks yet.');
+else if (tab === 'rep') { const dn = done.length, late = done.filter(x => x.due && tkLate(x) > 0).length, over = open.filter(x => x.due && x.due < t).length, n = list.length;
+const K = [['Total', n, ''], ['Pending', open.length, 'o'], ['Overdue', over, 'r'], ['Completed', dn, 'g'], ['On time', dn - late, 'g'], ['Late', late, 'r']];
+const ppl = side === 'given' ? [...new Set(given.map(x => x.assigned_to))].map(id => { const m = given.filter(x => x.assigned_to === id), d = m.filter(x => x.status === 'done'); return { nm: empById(id)?.name || '—', n: m.length, p: m.length - d.length, o: m.filter(x => x.status !== 'done' && x.due && x.due < t).length, d: d.length, l: d.filter(x => x.due && tkLate(x) > 0).length }; }).sort((a, b) => b.n - a.n) : [];
+body = `<div class="tkk2 r6">${K.map(([l, v, c]) => `<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div>${n ? `<div class="card"><b>${Math.round(dn / n * 100)}% completed</b><div class="small muted">${dn} of ${n} task${n === 1 ? '' : 's'} finished${dn ? ` · ${dn - late} on time, ${late} late` : ''}.</div></div>` : ''}
+${ppl.length ? `<div class="card flush" style="overflow-x:auto"><table><thead><tr><th>Person</th><th>Tasks</th><th>Pending</th><th>Overdue</th><th>Done</th><th>Late</th></tr></thead><tbody>${ppl.map(p => `<tr><td><b>${esc(p.nm)}</b></td><td>${p.n}</td><td>${p.p}</td><td>${p.o ? `<b style="color:var(--crit,#e2336b)">${p.o}</b>` : 0}</td><td>${p.d}</td><td>${p.l}</td></tr>`).join('')}</tbody></table></div>` : ''}`; }
+else body = box(open, side === 'mine' ? 'No open tasks 🎉' : 'You have not given any open tasks.');
+const canGive = taskPeople().length > 1 || given.length;
+const head = { today: ['Today\'s tasks', 'Tasks due today.'], pend: ['Pending tasks', 'Tasks not finished yet · late ones on top.'], done: ['Completed tasks', 'Finished tasks, newest first.'], rep: ['Task report', 'How the tasks are going.'] }[tab] || ['Tasks', ''];
+return `<div class="stack narrow"><div class="row"><div><span class="eyebrow">Tasks</span><h2>${head[0]}</h2><p class="small muted" style="margin:2px 0 0">${head[1]}${tab !== 'rep' ? ' Tap a task to open it.' : ''}</p></div><button class="btn pri" data-tk="new">+ New task</button></div>
+<div class="row"><div class="seg"><button class="${tab === 'today' ? 'on' : ''}" data-tks="today">Today ${today.length ? `<span class="sbadge">${today.length}</span>` : ''}</button><button class="${tab === 'pend' ? 'on' : ''}" data-tks="pend">Pending ${open.length ? `<span class="sbadge">${open.length}</span>` : ''}</button><button class="${tab === 'done' ? 'on' : ''}" data-tks="done">Completed</button><button class="${tab === 'rep' ? 'on' : ''}" data-tks="rep">Report</button></div>
+${canGive ? `<select id="tkSide" style="max-width:190px"><option value="mine" ${side === 'mine' ? 'selected' : ''}>My tasks</option><option value="given" ${side === 'given' ? 'selected' : ''}>Given by me</option></select>` : ''}</div>
+${body}</div>`; };
+document.addEventListener('click', e => { const s = e.target.closest('[data-tks]'); if (s) { S.tkS = s.dataset.tks; S.tkOpenId = ''; return render(); }
+const r = e.target.closest('[data-tkrow]'); if (r && S.view === 'tasks') { S.tkOpenId = S.tkOpenId === r.dataset.tkrow ? '' : r.dataset.tkrow; render(); } });
+document.addEventListener('change', e => { if (e.target.id === 'tkSide') { S.tkTab = e.target.value; S.tkOpenId = ''; render(); } }); }
 </script></body></html>
