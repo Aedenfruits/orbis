@@ -6443,6 +6443,7 @@ async function bioPass() {
 if (!bioOn()) return;
 if (!window.PublicKeyCredential || !navigator.credentials) throw new Error("This phone can't use Face ID / fingerprint in ORBIS. Ask HR.");
 try {
+if (S._bioP) { try { await S._bioP; } catch { } }
 let o = S._bioOpt && Date.now() - S._bioOpt.t < 150000 ? S._bioOpt.o : await bioCall({ a: 'auth-opt' }); S._bioOpt = null;
 if (!o.creds.length) { toast('First time: set up Face ID / fingerprint for ORBIS'); const cr = await bioCreate(await bioCall({ a: 'reg-opt' })); await bioCall({ a: 'reg', ...cr, label: navigator.userAgent.slice(0, 80) }); toast('✓ Face ID / fingerprint is set up'); o = await bioCall({ a: 'auth-opt' }); }
 await bioCall({ a: 'auth', ...(await bioGet(o)) });
@@ -6453,7 +6454,7 @@ if (e?.name === 'NotSupportedError' || e?.name === 'SecurityError') throw new Er
 throw e;
 }
 }
-function bioWarm() { if (!bioOn() || !phonePunch() || S._bioBusy || (S._bioOpt && Date.now() - S._bioOpt.t < 110000)) return; S._bioBusy = true; bioCall({ a: 'auth-opt' }).then(o => { S._bioOpt = { o, t: Date.now() }; }, () => { }).finally(() => { S._bioBusy = false; }); }
+function bioWarm() { if (!bioOn() || !phonePunch() || S._bioBusy || (S._bioOpt && Date.now() - S._bioOpt.t < 110000)) return; S._bioBusy = true; S._bioP = bioCall({ a: 'auth-opt' }).then(o => { S._bioOpt = { o, t: Date.now() }; }, () => { }).finally(() => { S._bioBusy = false; S._bioP = null; }); }
 { const _vpB = VIEWS.punch; VIEWS.punch = async function () { const h = await _vpB.apply(this, arguments); try { bioWarm(); } catch { } return h; }; }
 async function bioDlg() {
 const rows = await rpc('bio_list'), has = Object.fromEntries((rows || []).map(r => [r.employee_id, r]));
