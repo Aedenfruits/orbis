@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796011924"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796040983"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -625,6 +625,12 @@ header.top .alg,header.top #brandHome{-webkit-app-region:no-drag;app-region:no-d
 .fwf small{display:block;font-size:11.5px;letter-spacing:2px;font-weight:800;color:#1E9E57;text-transform:uppercase}.fwf b{display:block;font-size:18px;margin-top:2px}.fwf p{margin:2px 0 0;font-size:13.5px;color:#4a5578;line-height:1.45}
 .fwst{display:flex;gap:10px;margin:14px 0 20px}.fwst>div{flex:1;padding:12px 6px;border-radius:14px;background:#F6F8FC;text-align:center}.fwst b{display:block;font-size:19px;font-weight:800;line-height:1.2}.fwst b.ok{color:#1E9E57}.fwst span{font-size:12px;color:#7a84a3}
 @media (prefers-reduced-motion:reduce){.fwk,.fwc,.fwi{animation:none}}
+.tkrs{padding:0;overflow:hidden!important}.tkk2.r6{grid-template-columns:repeat(6,1fr)}.tkr{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #eef1f6;cursor:pointer}.tkr:last-child{border-bottom:0}.tkr:hover{background:#f7f9fc}
+.tkr i{width:4px;align-self:stretch;border-radius:4px;background:#d5dbe8;flex:none}.tkr i.h{background:#e2336b}.tkr i.m{background:#f0a000}
+.tkr b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tkr .w{width:86px;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkr .s{width:70px;font-size:12.5px;font-weight:700;color:#2f5bd0}.tkr.doing .s{color:#b57a00}.tkr.done .s{color:#1e9e57}.tkr .d{width:138px;text-align:right;font-size:13.5px;color:var(--muted);white-space:nowrap}.tkr .d.od{color:#e2336b;font-weight:800}.tkr em{color:#b3bbd1;font-style:normal}
+.tkro{min-width:0;padding:10px;border-bottom:1px solid #eef1f6;background:#f7f9fc}.tkrx{border:0;background:none;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;padding:2px 4px 8px}
+@media(max-width:760px){.tkr{gap:8px;padding:13px 12px}.tkr .s{display:none}.tkr .w{width:58px;font-size:12.5px}.tkr .d{width:auto;font-size:12.5px}.tkk2.r6{grid-template-columns:repeat(3,1fr)}.seg [data-tks]{padding-left:10px!important;padding-right:10px!important;font-size:13px}}
 </style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yeiqyroqjvmwbecbgyvb.supabase.co" crossorigin>
 <style id="ios">
@@ -1998,7 +2004,8 @@ dlg(mo ? '⚠ Regularise missed check-out' : '✏️ Regularise attendance', `<p
 <label>Reason<textarea id="fx_reason" rows="2" placeholder="e.g. Forgot to check out — left at 6:05 pm">${mo ? 'Forgot to check out' : ''}</textarea></label>`, `<button class="btn pri" id="fx_send">Send for approval</button>`);
 $('#fx_send').onclick = async () => { const d = $('#fx_day').value, i = $('#fx_in').value, o = $('#fx_out').value, r = $('#fx_reason').value.trim();
 if (!d || d > todayStr()) return toast('Pick a past date', true); if (!i && !o) return toast('Enter the check-in or check-out time', true); if (i && o && o <= i) return toast('Check-out must be after check-in', true); if (!r) return toast('Please write a reason', true);
-try { await q(sb.from('punch_fixes').insert({ employee_id: S.me.id, day: d, in_time: i || null, out_time: o || null, reason: r })); closeDlg(); toast('✓ Regularisation sent for approval'); S.missC = null; render(); } catch (er) { toast(errMsg(er), true); } };
+const sbt = $('#fx_send'); if (sbt.disabled) return; sbt.disabled = true; sbt.textContent = 'Sending…';
+try { await q(sb.from('punch_fixes').insert({ employee_id: S.me.id, day: d, in_time: i || null, out_time: o || null, reason: r })); closeDlg(); toast('✓ Regularisation sent for approval'); S.missC = null; render(); } catch (er) { sbt.disabled = false; sbt.textContent = 'Send for approval'; toast(errMsg(er), true); } };
 }
 async function myFixesCard(ym) {
 let fx = []; try { fx = await q(sb.from('punch_fixes').select('*').eq('employee_id', S.me.id).gte('day', ym + '-01').order('created_at', { ascending: false })); } catch { return ''; }
@@ -4342,8 +4349,9 @@ if (!f || to < f) return toast('Check the dates', true); if (!i || !o || o <= i)
 if (!p) return toast('Write where you will be', true); if (!r) return toast('Write what work it is', true);
 const days = []; for (let d = f; d <= to && days.length < 8; d = addDays(d, 1)) if (!isWeekOff(d)) days.push(d);
 if (!days.length) return toast('Those days are your weekly off', true); if (days.length > 7) return toast('Up to 7 days at a time', true);
+if (S._odSend) return; S._odSend = true;
 try { await q(sb.from('punch_fixes').insert(days.map(d => ({ employee_id: S.me.id, day: d, kind: 'od', place: p, in_time: i, out_time: o, reason: r }))));
-closeDlg(); toast(`🚗 On-duty request sent (${days.length} day${days.length > 1 ? 's' : ''})`); render(); } catch (er) { toast(errMsg(er), true); }
+closeDlg(); toast(`🚗 On-duty request sent (${days.length} day${days.length > 1 ? 's' : ''})`); render(); } catch (er) { toast(errMsg(er), true); } finally { S._odSend = false; }
 };
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-od]')) odDlg(); });
@@ -4846,7 +4854,8 @@ const fill = () => { const b = bs.find(x => x.id === $('#bf_b').value); tpSet('b
 fill(); $('#bf_b').onchange = fill;
 $('#bf_send').onclick = async () => { const s = $('#bf_s').value, e = $('#bf_e').value, r = $('#bf_r').value.trim();
 if (!s || !e) return toast('Enter both times', true); if (e <= s) return toast('Break end must be after the start', true); if (!r) return toast('Please write a reason', true);
-try { await q(sb.from('punch_fixes').insert({ employee_id: S.me.id, day, kind: 'brk', break_id: $('#bf_b').value, in_time: s, out_time: e, reason: r })); closeDlg(); toast('✓ Break regularisation sent for approval'); render(); } catch (er) { toast(errMsg(er), true); } };
+const sbt = $('#bf_send'); if (sbt.disabled) return; sbt.disabled = true;
+try { await q(sb.from('punch_fixes').insert({ employee_id: S.me.id, day, kind: 'brk', break_id: $('#bf_b').value, in_time: s, out_time: e, reason: r })); closeDlg(); toast('✓ Break regularisation sent for approval'); render(); } catch (er) { sbt.disabled = false; toast(errMsg(er), true); } };
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-bfix]'); if (b) brkFixDlg(b.dataset.bfix || todayStr()); });
 async function mgrLate(ids, team) {
@@ -6455,4 +6464,32 @@ q(sb.from('tasks').select('id').eq('assigned_to', S.me.id).neq('status', 'done')
 { const _celF = celebrate; celebrate = function (kind, at, offline) {
 try { const key = 'weekhi.' + S.me.id, mon = weekMon(); if (kind === 'in' && lsGet(key, '') !== mon) { lsSet(key, mon); weekHi(at, offline); return; } } catch { }
 return _celF.apply(this, arguments); }; }
+{ const _tvT = VIEWS.tasks; VIEWS.tasks = async () => {
+const old = await _tvT(); if (!Array.isArray(S.tasks)) return old;
+const t = todayStr(), rows = S.tasks, tab = S.tkS || 'pend', side = S.tkTab || 'mine';
+const mine = rows.filter(x => x.assigned_to === S.me.id), given = rows.filter(x => x.assigned_by === S.me.id && x.assigned_to !== S.me.id);
+const list = side === 'mine' ? mine : given, ord = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high');
+const open = list.filter(x => x.status !== 'done').sort(ord), today = open.filter(x => x.due === t), done = list.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at)));
+const row = x => { const od = x.due && x.status !== 'done' && x.due < t, o = S.tkOpenId === x.id, w = empById(side === 'mine' ? x.assigned_by : x.assigned_to), st = TST[x.status] || TST.open;
+return o ? `<div class="tkro"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</div>`
+: `<div class="tkr ${x.status}" data-tkrow="${x.id}"><i class="${x.priority === 'high' ? 'h' : x.priority === 'medium' ? 'm' : ''}"></i><b>${esc(x.title)}</b><span class="w">${x.assigned_by === x.assigned_to ? 'Own task' : esc((w?.name || '—').split(' ')[0])}</span><span class="s">${x.status === 'review' ? 'In review' : x.status === 'doing' ? 'Ongoing' : x.status === 'done' ? (tkLate(x) > 0 ? 'Late' : 'Done') : ''}</span><span class="d ${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</span><em>›</em></div>`; };
+const box = (L, empty) => L.length ? `<div class="card flush tkrs">${L.map(row).join('')}</div>` : `<div class="card muted">${empty}</div>`;
+let body;
+if (tab === 'today') body = box(today, 'Nothing due today 🎉');
+else if (tab === 'done') body = box(done.slice(0, 60), 'No completed tasks yet.');
+else if (tab === 'rep') { const dn = done.length, late = done.filter(x => x.due && tkLate(x) > 0).length, over = open.filter(x => x.due && x.due < t).length, n = list.length;
+const K = [['Total', n, ''], ['Pending', open.length, 'o'], ['Overdue', over, 'r'], ['Completed', dn, 'g'], ['On time', dn - late, 'g'], ['Late', late, 'r']];
+const ppl = side === 'given' ? [...new Set(given.map(x => x.assigned_to))].map(id => { const m = given.filter(x => x.assigned_to === id), d = m.filter(x => x.status === 'done'); return { nm: empById(id)?.name || '—', n: m.length, p: m.length - d.length, o: m.filter(x => x.status !== 'done' && x.due && x.due < t).length, d: d.length, l: d.filter(x => x.due && tkLate(x) > 0).length }; }).sort((a, b) => b.n - a.n) : [];
+body = `<div class="tkk2 r6">${K.map(([l, v, c]) => `<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div>${n ? `<div class="card"><b>${Math.round(dn / n * 100)}% completed</b><div class="small muted">${dn} of ${n} task${n === 1 ? '' : 's'} finished${dn ? ` · ${dn - late} on time, ${late} late` : ''}.</div></div>` : ''}
+${ppl.length ? `<div class="card flush" style="overflow-x:auto"><table><thead><tr><th>Person</th><th>Tasks</th><th>Pending</th><th>Overdue</th><th>Done</th><th>Late</th></tr></thead><tbody>${ppl.map(p => `<tr><td><b>${esc(p.nm)}</b></td><td>${p.n}</td><td>${p.p}</td><td>${p.o ? `<b style="color:var(--crit,#e2336b)">${p.o}</b>` : 0}</td><td>${p.d}</td><td>${p.l}</td></tr>`).join('')}</tbody></table></div>` : ''}`; }
+else body = box(open, side === 'mine' ? 'No open tasks 🎉' : 'You have not given any open tasks.');
+const canGive = taskPeople().length > 1 || given.length;
+const head = { today: ['Today\'s tasks', 'Tasks due today.'], pend: ['Pending tasks', 'Tasks not finished yet · late ones on top.'], done: ['Completed tasks', 'Finished tasks, newest first.'], rep: ['Task report', 'How the tasks are going.'] }[tab] || ['Tasks', ''];
+return `<div class="stack narrow"><div class="row"><div><span class="eyebrow">Tasks</span><h2>${head[0]}</h2><p class="small muted" style="margin:2px 0 0">${head[1]}${tab !== 'rep' ? ' Tap a task to open it.' : ''}</p></div><button class="btn pri" data-tk="new">+ New task</button></div>
+<div class="row"><div class="seg"><button class="${tab === 'today' ? 'on' : ''}" data-tks="today">Today ${today.length ? `<span class="sbadge">${today.length}</span>` : ''}</button><button class="${tab === 'pend' ? 'on' : ''}" data-tks="pend">Pending ${open.length ? `<span class="sbadge">${open.length}</span>` : ''}</button><button class="${tab === 'done' ? 'on' : ''}" data-tks="done">Completed</button><button class="${tab === 'rep' ? 'on' : ''}" data-tks="rep">Report</button></div>
+${canGive ? `<select id="tkSide" style="max-width:190px"><option value="mine" ${side === 'mine' ? 'selected' : ''}>My tasks</option><option value="given" ${side === 'given' ? 'selected' : ''}>Given by me</option></select>` : ''}</div>
+${body}</div>`; };
+document.addEventListener('click', e => { const s = e.target.closest('[data-tks]'); if (s) { S.tkS = s.dataset.tks; S.tkOpenId = ''; return render(); }
+const r = e.target.closest('[data-tkrow]'); if (r && S.view === 'tasks') { S.tkOpenId = S.tkOpenId === r.dataset.tkrow ? '' : r.dataset.tkrow; render(); } });
+document.addEventListener('change', e => { if (e.target.id === 'tkSide') { S.tkTab = e.target.value; S.tkOpenId = ''; render(); } }); }
 </script></body></html>
