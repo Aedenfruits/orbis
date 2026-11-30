@@ -2062,7 +2062,8 @@ dlg(mo ? '⚠ Regularise missed check-out' : '✏️ Regularise attendance', `<p
 <label>Reason<textarea id="fx_reason" rows="2" placeholder="e.g. Forgot to check out — left at 6:05 pm">${mo ? 'Forgot to check out' : ''}</textarea></label>`, `<button class="btn pri" id="fx_send">Send for approval</button>`);
 $('#fx_send').onclick = async () => { const d = $('#fx_day').value, i = $('#fx_in').value, o = $('#fx_out').value, r = $('#fx_reason').value.trim();
 if (!d || d > todayStr()) return toast('Pick a past date', true); if (!i && !o) return toast('Enter the check-in or check-out time', true); if (i && o && o <= i) return toast('Check-out must be after check-in', true); if (!r) return toast('Please write a reason', true);
-try { await q(sb.from('punch_fixes').insert({ employee_id: S.me.id, day: d, in_time: i || null, out_time: o || null, reason: r })); closeDlg(); toast('✓ Regularisation sent for approval'); S.missC = null; render(); } catch (er) { toast(errMsg(er), true); } };
+const sbt = $('#fx_send'); if (sbt.disabled) return; sbt.disabled = true; sbt.textContent = 'Sending…';
+try { await q(sb.from('punch_fixes').insert({ employee_id: S.me.id, day: d, in_time: i || null, out_time: o || null, reason: r })); closeDlg(); toast('✓ Regularisation sent for approval'); S.missC = null; render(); } catch (er) { sbt.disabled = false; sbt.textContent = 'Send for approval'; toast(errMsg(er), true); } };
 }
 async function myFixesCard(ym) {
 let fx = []; try { fx = await q(sb.from('punch_fixes').select('*').eq('employee_id', S.me.id).gte('day', ym + '-01').order('created_at', { ascending: false })); } catch { return ''; }
@@ -4406,8 +4407,9 @@ if (!f || to < f) return toast('Check the dates', true); if (!i || !o || o <= i)
 if (!p) return toast('Write where you will be', true); if (!r) return toast('Write what work it is', true);
 const days = []; for (let d = f; d <= to && days.length < 8; d = addDays(d, 1)) if (!isWeekOff(d)) days.push(d);
 if (!days.length) return toast('Those days are your weekly off', true); if (days.length > 7) return toast('Up to 7 days at a time', true);
+if (S._odSend) return; S._odSend = true;
 try { await q(sb.from('punch_fixes').insert(days.map(d => ({ employee_id: S.me.id, day: d, kind: 'od', place: p, in_time: i, out_time: o, reason: r }))));
-closeDlg(); toast(`🚗 On-duty request sent (${days.length} day${days.length > 1 ? 's' : ''})`); render(); } catch (er) { toast(errMsg(er), true); }
+closeDlg(); toast(`🚗 On-duty request sent (${days.length} day${days.length > 1 ? 's' : ''})`); render(); } catch (er) { toast(errMsg(er), true); } finally { S._odSend = false; }
 };
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-od]')) odDlg(); });
@@ -4910,7 +4912,8 @@ const fill = () => { const b = bs.find(x => x.id === $('#bf_b').value); tpSet('b
 fill(); $('#bf_b').onchange = fill;
 $('#bf_send').onclick = async () => { const s = $('#bf_s').value, e = $('#bf_e').value, r = $('#bf_r').value.trim();
 if (!s || !e) return toast('Enter both times', true); if (e <= s) return toast('Break end must be after the start', true); if (!r) return toast('Please write a reason', true);
-try { await q(sb.from('punch_fixes').insert({ employee_id: S.me.id, day, kind: 'brk', break_id: $('#bf_b').value, in_time: s, out_time: e, reason: r })); closeDlg(); toast('✓ Break regularisation sent for approval'); render(); } catch (er) { toast(errMsg(er), true); } };
+const sbt = $('#bf_send'); if (sbt.disabled) return; sbt.disabled = true;
+try { await q(sb.from('punch_fixes').insert({ employee_id: S.me.id, day, kind: 'brk', break_id: $('#bf_b').value, in_time: s, out_time: e, reason: r })); closeDlg(); toast('✓ Break regularisation sent for approval'); render(); } catch (er) { sbt.disabled = false; toast(errMsg(er), true); } };
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-bfix]'); if (b) brkFixDlg(b.dataset.bfix || todayStr()); });
 async function mgrLate(ids, team) {
