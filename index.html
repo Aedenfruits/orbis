@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796128004"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796128842"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1021,7 +1021,7 @@ clearInterval(S.tick);
 const tickFn = () => {
 const c = $('#clk'); if (!c) { clearInterval(S.tick); return; }
 const d = new Date(); c.textContent = hm12(d); $('#clks').textContent = ':' + pad(d.getSeconds());
-const w = $('#worked'); if (w && w.dataset.in) { const ob = openBreak(); const brk = S.breaks.reduce((s, b) => s + (new Date(b.end_at || Date.now()) - new Date(b.start_at)), 0); const end = w.dataset.out ? new Date(w.dataset.out) : new Date(); w.textContent = hhmmss(end - new Date(w.dataset.in) - (w.dataset.out && !ruleFree() ? Math.max(brk, brkAllowMin() * 60000) : brk)); }
+const w = $('#worked'); if (w && w.dataset.in) { const ob = openBreak(); const brk = S.breaks.reduce((s, b) => s + (new Date(b.end_at || Date.now()) - new Date(b.start_at)), 0); const end = w.dataset.out ? new Date(w.dataset.out) : new Date(); w.textContent = hhmmss(end - new Date(w.dataset.in) - (w.dataset.out && brkRuleOn() ? Math.max(brk, brkAllowMin() * 60000) : brk)); }
 const cd = $('#cd'); if (cd) { const left = Number(cd.dataset.min) * 60000 - (Date.now() - new Date(cd.dataset.start)); cd.textContent = left >= 0 ? mmss(left) + ' left' : '+' + mmss(-left) + ' over'; cd.classList.toggle('over', left < 0); }
 };
 tickFn(); S.tick = setInterval(tickFn, 1000);
@@ -4294,13 +4294,13 @@ return _sa(kind, arg);
 const f12 = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`; };
 const durHM = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 3600)}h ${pad(Math.floor(s / 60) % 60)}m`; };
 function pbBrkMs() { return (S.breaks || []).reduce((s, b) => s + (new Date(b.end_at || Date.now()) - new Date(b.start_at)), 0); }
-function pbWorked() { const a = S.today; if (!a?.in_at) return 0; return (a.out_at ? new Date(a.out_at) : new Date()) - new Date(a.in_at) - (a.out_at && !ruleFree() ? Math.max(pbBrkMs(), brkAllowMin() * 60000) : pbBrkMs()); }
+function pbWorked() { const a = S.today; if (!a?.in_at) return 0; return (a.out_at ? new Date(a.out_at) : new Date()) - new Date(a.in_at) - (a.out_at && brkRuleOn() ? Math.max(pbBrkMs(), brkAllowMin() * 60000) : pbBrkMs()); }
 function pbLine() {
 const a = S.today, sh = shiftOf(), s0 = toMin(sh.start || '09:00'), e0 = toMin(sh.end || '18:00');
 const now = toMin(hm(new Date())), iM = a?.in_at ? toMin(hm(a.in_at)) : null, oM = a?.out_at ? toMin(hm(a.out_at)) : null;
 const lo = Math.min(s0, iM ?? s0), hi = Math.max(e0, oM ?? (iM != null ? now : e0)), P = m => Math.max(0, Math.min(100, (m - lo) / (hi - lo) * 100));
 const mid = Math.round((lo + hi) / 2 / 60) * 60;
-return { fillL: iM != null ? P(iM) : 0, fillR: iM != null ? P(oM ?? now) : 0, dot: P(oM ?? now), labs: [lo, mid, hi].map(m => f12(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`)), left: (iM != null && !ruleFree() && e0 > s0 ? Math.max(e0, iM + (e0 - s0)) + Math.max(0, Math.round(pbBrkMs() / 60000) - brkAllowMin()) : e0) - now };
+return { fillL: iM != null ? P(iM) : 0, fillR: iM != null ? P(oM ?? now) : 0, dot: P(oM ?? now), labs: [lo, mid, hi].map(m => f12(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`)), left: (iM != null && !ruleFree() && e0 > s0 ? Math.max(e0, iM + (e0 - s0)) + (brkRuleOn() ? Math.max(0, Math.round(pbBrkMs() / 60000) - brkAllowMin()) : 0) : e0) - now };
 }
 VIEWS.punch = async () => {
 await loadToday();
@@ -6587,7 +6587,8 @@ ${miss.length ? `<div class="msg warn"><b>${miss.length} left out — no bank ac
 } catch (er) { toast(errMsg(er), true); g.disabled = false; g.textContent = '⬇ Download file'; } });
 function brkAllowMin() { return ((C().breaks || [{ min: 45 }, { min: 15 }]).reduce((s, b) => s + (Number(b.min) || 0), 0)) || 60; }
 function ruleFree(e) { e = e || S.me; return !e || ['md', 'dev'].includes(e.access) || !!e.no_punch || (C().checkoutExempt || []).includes(e.code) || todayStr() < (C().checkoutRuleFrom || '2026-12-02'); }
-function brkCount(m, e) { return ruleFree(e) ? (Number(m) || 0) : Math.max(Number(m) || 0, brkAllowMin()); }
+function brkRuleOn(e) { e = e || S.me; return !ruleFree(e) && (C().breakRuleOffices || ['Kochi']).includes(e?.office || ''); }
+function brkCount(m, e) { return brkRuleOn(e) ? Math.max(Number(m) || 0, brkAllowMin()) : (Number(m) || 0); }
 document.addEventListener('click', async e => { const g = e.target.closest('#pbGo'); const a = S.today;
 if (!g || S.outGo || !a?.in_at || a.out_at || ruleFree()) return;
 e.stopImmediatePropagation(); e.preventDefault(); if (g.dataset.chk) return; g.dataset.chk = '1';
