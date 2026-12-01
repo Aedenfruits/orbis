@@ -715,6 +715,11 @@ table.mcard td:first-child{grid-column:1/-1}
 table.mcard td:empty{display:none}
 table.mcard td[data-label]:not(:first-child)::before{content:attr(data-label);display:block;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
 table.mcard td .chip{white-space:nowrap}}
+@media (max-width:760px){
+html.ltOn .mtop .mt b{opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+html.ltOn.ltShow .mtop .mt b{opacity:1;transform:none}
+#astb{width:48px;height:48px;font-size:20px;right:16px;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+html.astHide #astb{transform:translateY(24px) scale(.5);opacity:0;pointer-events:none}}
 .testbar{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#ff8a00;color:#fff;font:800 11px/1 Poppins,sans-serif;letter-spacing:.14em;padding:5px 14px 6px;border-radius:0 0 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}html{box-shadow:inset 0 3px 0 #ff8a00}</style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
@@ -6715,6 +6720,13 @@ function mCards() { if (!['team', 'employees', 'assets'].includes(S.view)) retur
 document.querySelectorAll('#main table').forEach(t => { const hs = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim()); if (hs.length < 4) return; t.classList.add('mcard');
 t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (hs[i] && !td.dataset.label) td.dataset.label = hs[i]; })); }); }
 { const _fm = finishMain; finishMain = function () { _fm(); try { mCards(); } catch { } }; }
+{ let lastY = 0, raf = 0;
+const tick = () => { raf = 0; const de = document.documentElement, y = scrollY, h2 = document.querySelector('#main h2'), on = S.view !== 'punch' && !!h2;
+de.classList.toggle('ltOn', on);
+if (on) { const bar = document.querySelector('.mtop'); de.classList.toggle('ltShow', h2.getBoundingClientRect().bottom < (bar ? bar.getBoundingClientRect().bottom : 60)); }
+if (Math.abs(y - lastY) > 6) { de.classList.toggle('astHide', y > lastY && y > 140); lastY = y; } };
+addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+const _fm2 = finishMain; finishMain = function () { _fm2(); document.documentElement.classList.remove('astHide', 'ltShow'); lastY = 0; tick(); }; }
 const eoMgr = () => { const m = empById(S.me?.reports_to); return m ? m.name.split(' ')[0] : 'HR'; };
 async function eoMine() { try { return (await q(sb.from('early_outs').select('*').eq('employee_id', S.me.id).eq('day', todayStr()).order('created_at', { ascending: false })))[0] || null; } catch { return null; } }
 async function eoStatus() { const r = await eoMine(), el = $('#eoSt'), b = $('#eoAsk'); if (!el || !r || r.status === 'cancelled') return;
