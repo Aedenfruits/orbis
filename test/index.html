@@ -1086,7 +1086,7 @@ clearInterval(S.tick);
 const tickFn = () => {
 const c = $('#clk'); if (!c) { clearInterval(S.tick); return; }
 const d = new Date(); c.textContent = hm12(d); $('#clks').textContent = ':' + pad(d.getSeconds());
-const w = $('#worked'); if (w && w.dataset.in) { const ob = openBreak(); const brk = S.breaks.reduce((s, b) => s + (new Date(b.end_at || Date.now()) - new Date(b.start_at)), 0); const end = w.dataset.out ? new Date(w.dataset.out) : new Date(); w.textContent = hhmmss(end - new Date(w.dataset.in) - (w.dataset.out && brkRuleOn() ? Math.max(brk, brkAllowMin() * 60000) : brk)); }
+const w = $('#worked'); if (w && w.dataset.in) { const ob = openBreak(); const brk = S.breaks.reduce((s, b) => s + (new Date(b.end_at || Date.now()) - new Date(b.start_at)), 0); const end = w.dataset.out ? new Date(w.dataset.out) : new Date(); w.textContent = hhmmss(end - new Date(w.dataset.in) - (w.dataset.out && brkRuleOn() ? brkCounted(S.breaks) * 60000 : brk)); }
 const cd = $('#cd'); if (cd) { const left = Number(cd.dataset.min) * 60000 - (Date.now() - new Date(cd.dataset.start)); cd.textContent = left >= 0 ? mmss(left) + ' left' : '+' + mmss(-left) + ' over'; cd.classList.toggle('over', left < 0); }
 };
 tickFn(); S.tick = setInterval(tickFn, 1000);
@@ -1186,7 +1186,7 @@ S.myAtt = att; const by = Object.fromEntries(att.map(a => [a.day, a])); const fi
 let present = 0, late = 0, worked = 0;
 const rows = []; for (let d = last; d >= 1; d--) {
 const ds = `${ym}-${pad(d)}`; if (ds > todayStr()) continue; const a = by[ds]; const bm = brk.filter(b => b.day === ds).reduce((s, b) => s + mins(b.start_at, b.end_at), 0);
-const w = a?.in_at && a?.out_at ? mins(a.in_at, a.out_at) - brkCount(bm, S.me) : 0; if (a?.in_at) { present++; worked += w; if (hm(a.in_at) > lateLim(S.me, ds)) late++; }
+const w = a?.in_at && a?.out_at ? mins(a.in_at, a.out_at) - (brkRuleOn(S.me) ? brkCounted(brk.filter(b => b.day === ds), S.me) : bm) : 0; if (a?.in_at) { present++; worked += w; if (hm(a.in_at) > lateLim(S.me, ds)) late++; }
 rows.push(`<tr class="${isWeekOff(ds) ? 'wo' : ''}"><td>${DOW[dowOf(ds)]} ${fmtD(ds)}</td><td>${a?.in_at ? hm12(a.in_at) : '—'}</td><td>${a?.out_at ? hm12(a.out_at) : a?.in_at ? (ds < todayStr() ? `<button class="btn sm regbtn" data-fix="${ds}">⚠ Missed · Regularise</button>` : '<span class="chip warn">not yet</span>') : '—'}</td><td>${bm ? bm + ' min' : '—'}${brk.some(b => b.day === ds) ? ` <button class="btn sm" data-bfix="${ds}" title="Regularise break">✏️</button>` : ''}</td><td>${w ? hmm(w) : holOn(ds, S.me.office) && !a ? '🎉 ' + esc(holOn(ds, S.me.office).name) : '—'}</td><td><button class="btn sm" data-fix="${ds}" title="Request a correction">✏️</button></td></tr>`);
 }
 const missM = missCard(await missedOuts());
@@ -1691,10 +1691,10 @@ ${top.length ? `<div class="card podium">${podCard(top[1], 1, 'p2')}${podCard(to
 ${top.slice(3).map((p, i) => `<div class="card lbrow ${p.me ? 'me' : ''}" style="--d:${i + 3}"><span class="rk">#${p.rank}</span><div class="av sm">${esc(initials(p.name))}</div><div class="grow"><b>${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}</b><div class="small muted">${esc(p.dept || '')} · ${p.ontime}/${p.days} on time</div></div>${streakBadge(p.streak)}<span class="pc">${p.pct}%</span></div>`).join('')}`
 : `<div class="card center muted">No attendance recorded for ${label} yet.</div>`}
 <div class="card mecard">${me ? `<div class="row"><div><span class="eyebrow">Your position</span><h3 style="margin:2px 0">#${me.rank} <small class="muted">of ${d.total}</small></h3></div><div class="pc big">${me.pct}%</div></div>
-<div class="grid3 small"><div>⏰ On time<br><b>${me.ontime}/${me.days} days</b></div><div>✅ Proper check-out<br><b>${me.complete}/${me.days} days</b></div><div>☕ Breaks within limit<br><b>${me.brk_ok}/${me.days} days</b></div></div>
+<div class="grid3 small"><div>⏰ On time<br><b>${me.ontime}/${me.days} days</b></div><div>✅ Proper check-out<br><b>${me.complete}/${me.days} days</b></div><div>☕ Breaks taken right<br><b>${me.lunch_ok ?? me.brk_ok} lunch · ${me.tea_ok ?? me.brk_ok} tea</b><br><span class="muted">of ${me.days} days</span></div></div>
 ${me.streak ? `<p class="small">Current on-time streak: <b>${me.streak} day${me.streak > 1 ? 's' : ''}</b> ${me.streak >= 5 ? '🔥' : ''}</p>` : ''}`
 : `<p class="muted" style="margin:0">You have no attendance in ${label} yet. Check in on time to get on the board!</p>`}</div>
-<p class="small muted">How points work, for each working day: <b>+3</b> checked in on time (by ${esc(lateLim())}, your shift), <b>+2</b> checked out properly, <b>+1</b> breaks within the daily allowance. Only the top 5 are shown to everyone.</p></div>`;
+<p class="small muted">How points work, for each working day: <b>+3</b> checked in on time (by ${esc(lateLim())}, your shift), <b>+2</b> checked out properly, <b>+1</b> lunch break clicked and within ${(C().breaks || []).find(b => b.k === 'lunch')?.min || 45} min, <b>+1</b> tea break clicked and within ${(C().breaks || []).find(b => b.k === 'tea')?.min || 15} min. A break you don't click gets no point and is counted as taken in full. Only the top 5 are shown to everyone.</p></div>`;
 };
 document.addEventListener('click', e => {
 const b = e.target.closest('[data-lbm]'); if (!b) return; const [y, m] = (S.lbMonth || todayStr().slice(0, 7)).split('-').map(Number);
@@ -4366,13 +4366,13 @@ return _sa(kind, arg);
 const f12 = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`; };
 const durHM = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 3600)}h ${pad(Math.floor(s / 60) % 60)}m`; };
 function pbBrkMs() { return (S.breaks || []).reduce((s, b) => s + (new Date(b.end_at || Date.now()) - new Date(b.start_at)), 0); }
-function pbWorked() { const a = S.today; if (!a?.in_at) return 0; return (a.out_at ? new Date(a.out_at) : new Date()) - new Date(a.in_at) - (a.out_at && brkRuleOn() ? Math.max(pbBrkMs(), brkAllowMin() * 60000) : pbBrkMs()); }
+function pbWorked() { const a = S.today; if (!a?.in_at) return 0; return (a.out_at ? new Date(a.out_at) : new Date()) - new Date(a.in_at) - (a.out_at && brkRuleOn() ? brkCounted(S.breaks) * 60000 : pbBrkMs()); }
 function pbLine() {
 const a = S.today, sh = shiftOf(), s0 = toMin(sh.start || '09:00'), e0 = toMin(sh.end || '18:00');
 const now = toMin(hm(new Date())), iM = a?.in_at ? toMin(hm(a.in_at)) : null, oM = a?.out_at ? toMin(hm(a.out_at)) : null;
 const lo = Math.min(s0, iM ?? s0), hi = Math.max(e0, oM ?? (iM != null ? now : e0)), P = m => Math.max(0, Math.min(100, (m - lo) / (hi - lo) * 100));
 const mid = Math.round((lo + hi) / 2 / 60) * 60;
-return { fillL: iM != null ? P(iM) : 0, fillR: iM != null ? P(oM ?? now) : 0, dot: P(oM ?? now), labs: [lo, mid, hi].map(m => f12(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`)), left: (iM != null && !ruleFree() && e0 > s0 ? Math.max(e0, iM + (e0 - s0)) + (brkRuleOn() ? Math.max(0, Math.round(pbBrkMs() / 60000) - brkAllowMin()) : 0) : e0) - now };
+return { fillL: iM != null ? P(iM) : 0, fillR: iM != null ? P(oM ?? now) : 0, dot: P(oM ?? now), labs: [lo, mid, hi].map(m => f12(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`)), left: (iM != null && !ruleFree() && e0 > s0 ? Math.max(e0, iM + (e0 - s0)) + (brkRuleOn() ? Math.round(brkOver(S.breaks)) : 0) : e0) - now };
 }
 VIEWS.punch = async () => {
 await loadToday();
@@ -6086,7 +6086,7 @@ wp: (f, t) => ld('wp' + f + t, () => all(() => sb.from('work_plans').select('emp
 prv: (f, t) => ld('pr' + f + t, () => all(() => sb.from('plan_reviews').select('*').gte('day', f).lte('day', t)).then(inR(f, t)).catch(() => [])),
 tsk: (f, t) => ld('tk' + f + t, () => all(() => sb.from('tasks').select('id,title,assigned_to,assigned_by,due,priority,status,created_at,done_at,first_due,due_edits').gte('created_at', f + 'T00:00:00+05:30').lte('created_at', t + 'T23:59:59+05:30').order('created_at')).catch(() => [])),
 sal: ym => ld('sal' + ym, () => salaryRows(ym)) };
-const worked = (a, bs) => a?.in_at && a?.out_at ? mins(a.in_at, a.out_at) - brkCount(bs.filter(b => b.employee_id === a.employee_id && b.day === a.day).reduce((s, b) => s + mins(b.start_at, b.end_at), 0), empById(a.employee_id)) : 0;
+const worked = (a, bs) => a?.in_at && a?.out_at ? mins(a.in_at, a.out_at) - brkCounted(bs.filter(b => b.employee_id === a.employee_id && b.day === a.day), empById(a.employee_id)) : 0;
 const lateM = (e, a) => a?.in_at && !e.no_punch ? Math.max(0, toMin(hm(a.in_at)) - toMin(lateLim(e, a.day))) : 0;
 const GEN = {
 async att(R, E) { const [{ sum }, att, brk] = await Promise.all([L.sal(R.ym), L.att(R.ym + '-01', mEnd(R.ym)), L.brk(R.ym + '-01', mEnd(R.ym))]);
@@ -6729,6 +6729,11 @@ await saveSettings({ checkoutExempt: ex, checkoutExemptDay: exd }); }
 function brkAllowMin() { return ((C().breaks || [{ min: 45 }, { min: 15 }]).reduce((s, b) => s + (Number(b.min) || 0), 0)) || 60; }
 function ruleFree(e) { e = e || S.me; return !e || ['md', 'dev'].includes(e.access) || !!e.no_punch || (C().checkoutExempt || []).includes(e.code) || /^warehouse$/i.test(e.dept || '') || /warehouse/i.test(e.desig || '') || todayStr() < (C().checkoutRuleStart || '2026-12-02'); }
 function brkRuleOn(e) { e = e || S.me; return !ruleFree(e) && (C().breakRuleOffices || ['Kochi']).includes(e?.office || ''); }
+const brkCfgL = () => C().breaks || [{ k: 'lunch', min: 45 }, { k: 'tea', min: 15 }];
+function brkUsed(rows) { const u = {}; (rows || []).forEach(b => { u[b.kind] = (u[b.kind] || 0) + Math.max(0, (new Date(b.end_at || Date.now()) - new Date(b.start_at)) / 60000); }); return u; }
+function brkCounted(rows, e) { const u = brkUsed(rows), tot = Object.values(u).reduce((s, m) => s + m, 0); if (!brkRuleOn(e)) return tot; const cf = brkCfgL();
+return cf.reduce((s, b) => s + Math.max(u[b.k] || 0, Number(b.min) || 0), 0) + Object.keys(u).filter(k => !cf.some(b => b.k === k)).reduce((s, k) => s + u[k], 0); }
+function brkOver(rows, e) { if (!brkRuleOn(e)) return 0; const u = brkUsed(rows), cf = brkCfgL(); return Object.keys(u).reduce((s, k) => s + Math.max(0, u[k] - (Number(cf.find(b => b.k === k)?.min) || 0)), 0); }
 function brkCount(m, e) { return brkRuleOn(e) ? Math.max(Number(m) || 0, brkAllowMin()) : (Number(m) || 0); }
 document.addEventListener('click', async e => { const g = e.target.closest('#pbGo'); const a = S.today;
 if (!g || S.outGo || !a?.in_at || a.out_at || ruleFree() || todayStr() < (C().checkoutRuleFrom || '2026-12-02')) return;
