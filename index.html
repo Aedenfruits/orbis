@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796100198"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796100504"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -6486,7 +6486,7 @@ const row = x => { const od = x.due && x.status !== 'done' && x.due < t, o = S.t
 return o ? `<div class="tkro"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</div>`
 : `<div class="tkr ${x.status}" data-tkrow="${x.id}"><i class="${x.priority === 'high' ? 'h' : x.priority === 'medium' ? 'm' : ''}"></i><b>${esc(x.title)}</b><span class="w">${x.assigned_by === x.assigned_to ? 'Own task' : esc((w?.name || '—').split(' ')[0])}</span><span class="s">${x.status === 'review' ? 'In review' : x.status === 'doing' ? 'Ongoing' : x.status === 'done' ? (tkLate(x) > 0 ? 'Late' : 'Done') : ''}</span><span class="d ${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</span><em>›</em></div>`; };
 const box = (L, empty) => L.length ? `<div class="card flush tkrs">${L.map(row).join('')}</div>` : `<div class="card muted">${empty}</div>`;
-const vw = S.tkVw || (S.tkVw = lsGet('tkvw', 'list')), tid = x => x.task_no ? 'T-' + String(x.task_no).padStart(4, '0') : '—', nm = id => empById(id)?.name || '—';
+const vw = S.tkVw || (S.tkVw = lsGet('tkvw', 'cols')), tid = x => x.task_no ? 'T-' + String(x.task_no).padStart(4, '0') : '—', nm = id => empById(id)?.name || '—';
 const PRN = { high: 3, medium: 2 }, STN = { open: 1, doing: 2, review: 3, done: 4 }, so = S.tkSort || { k: 'due', d: 1 };
 const key = { no: x => x.task_no || 0, title: x => String(x.title).toLowerCase(), by: x => nm(x.assigned_by).toLowerCase(), resp: x => nm(x.assigned_to).toLowerCase(), st: x => STN[x.status] || 0, pr: x => PRN[x.priority] || 1, due: x => x.status === 'done' ? String(x.done_at || '') : (x.due || '9999') };
 const tbl = (L, empty) => { if (!L.length) return `<div class="card muted">${empty}</div>`; const k = key[so.k] || key.due, s = [...L].sort((a, b) => { const A = k(a), B = k(b); return (A < B ? -1 : A > B ? 1 : 0) * so.d; });
