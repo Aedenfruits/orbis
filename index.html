@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796100504"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796101293"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -637,6 +637,11 @@ header.top .alg,header.top #brandHome{-webkit-app-region:no-drag;app-region:no-d
 .tkct td.od{color:#e2336b;font-weight:800}.tkct td.pr.high{color:#e2336b;font-weight:700}.tkct td.pr.medium{color:#b57a00;font-weight:700}.tkct .tkcx td{background:#f7f9fc;white-space:normal;padding:8px 10px}
 .tks{font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;background:#eef1f6;color:#5b6585}.tks.doing{background:#fff4db;color:#b57a00}.tks.review{background:#e8f0ff;color:#2f5bd0}.tks.done{background:#e8f7ee;color:#1e9e57}
 .tkwide{max-width:1240px;margin:0 auto;width:100%}.tkwide .tkct table{min-width:900px}
+.tkdlg{width:min(860px,96vw)!important;max-width:none!important}.tkdlg .dh h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap;line-height:1.3}.tkdid{font-size:12.5px;font-weight:800;color:#8a93ad;background:#eef1f6;border-radius:7px;padding:3px 8px}
+.tkdg{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#e6eaf2;border:1px solid #e6eaf2;border-radius:14px;overflow:hidden}.tkdg>div{background:#fff;padding:11px 14px}.tkdg small{display:block;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#8a93ad;font-weight:800;margin-bottom:4px}.tkdg b{font-size:14.5px;color:var(--navy)}
+.tkdg .od{color:#e2336b}.tkdg .pr.high{color:#e2336b}.tkdg .pr.medium{color:#b57a00}.tkdsec{margin-top:18px}.tkdsec h4{margin:0 0 8px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:#8a93ad}.tkdn{white-space:pre-wrap;background:#f7f9fc;border-radius:12px;padding:12px 14px;font-size:14.5px}
+.tkdact .task>.grow>.row:first-child,.tkdact .task>.grow>div.small,.tkdact .tclast,.tkdact .tkfl{display:none}.tkdact .task{flex-direction:column;align-items:stretch;gap:10px}.tkdact .task>.hstack{justify-content:flex-start;flex-wrap:wrap}.tkdu{display:flex;flex-direction:column;gap:12px}.tkdu>div{display:flex;gap:10px;align-items:flex-start}.tkdu .tkav{flex:none}
+@media(max-width:760px){.tkdg{grid-template-columns:repeat(2,1fr)}}
 .nfd{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;color:var(--muted,#6b7280);font-size:13px;cursor:pointer;margin:-2px -4px 0 0}.nfd:hover{background:#fde7ee;color:#e01664}
 </style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yeiqyroqjvmwbecbgyvb.supabase.co" crossorigin>
@@ -6512,6 +6517,23 @@ ${body}</div>`; };
 document.addEventListener('click', e => { const v = e.target.closest('[data-tkvw]'); if (v) { S.tkVw = v.dataset.tkvw; lsSet('tkvw', S.tkVw); S.tkOpenId = ''; return render(); }
 const so = e.target.closest('[data-tksort]'); if (so && S.view === 'tasks') { const k = so.dataset.tksort, c = S.tkSort || { k: 'due', d: 1 }; S.tkSort = { k, d: c.k === k ? -c.d : 1 }; return render(); } });
 document.addEventListener('click', e => { const s = e.target.closest('[data-tks]'); if (s) { S.tkS = s.dataset.tks; S.tkOpenId = ''; return render(); }
-const r = e.target.closest('[data-tkrow]'); if (r && S.view === 'tasks') { S.tkOpenId = S.tkOpenId === r.dataset.tkrow ? '' : r.dataset.tkrow; render(); } });
+const r = e.target.closest('[data-tkrow]'); if (r && S.view === 'tasks' && !r.closest('#dlg')) { S.tkOpenId = ''; tkDet(r.dataset.tkrow); } });
 document.addEventListener('change', e => { if (e.target.id === 'tkSide') { S.tkTab = e.target.value; S.tkOpenId = ''; render(); } }); }
+const tkId = x => x && x.task_no ? 'T-' + String(x.task_no).padStart(4, '0') : '';
+function tkDetBody(x) { const t = todayStr(), od = x.due && x.status !== 'done' && x.due < t, st = TST[x.status] || TST.open, nm = id => esc(empById(id)?.name || '—');
+const pr = x.priority === 'high' ? 'High' : x.priority === 'medium' ? 'Medium' : 'Normal', L = (S.tcom || {})[x.id] || [];
+const F = [['Task ID', tkId(x) || '—'], ['Status', `<span class="tks ${x.status}">${x.status === 'review' ? 'In review' : st[0]}</span>`], ['Priority', `<span class="pr ${x.priority || ''}">${pr}</span>`],
+['Due', x.due ? `<span class="${od ? 'od' : ''}">${fmtD(x.due)}${od ? ' · late' : ''}</span>` : '—'], ['Given by', x.assigned_by === x.assigned_to ? 'Own task' : nm(x.assigned_by)], ['Responsible person', nm(x.assigned_to)],
+['Created', fmtD(ymd(x.created_at))], [x.status === 'done' ? 'Completed' : 'Review', x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) + (x.due ? (tkLate(x) > 0 ? ` · ${tkLate(x)} day${tkLate(x) > 1 ? 's' : ''} late` : ' · on time') : '') : '—') : (x.assigned_by === x.assigned_to ? '—' : x.review_req === false ? 'Not needed' : 'Needed')]];
+if (x.parent_id) { const p = (S.tasks || []).find(y => y.id === x.parent_id); F.push(['Part of', p ? esc((tkId(p) ? tkId(p) + ' · ' : '') + p.title) : 'Another task']); }
+if (x.due_edits) F.push(['Deadline changed', `${x.due_edits}×${x.first_due ? ' (first ' + fmtD(x.first_due) + ')' : ''}`]);
+return `<div class="tkdb" data-tkdb="${x.id}"><div class="tkdg">${F.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+${x.notes ? `<div class="tkdsec"><h4>Details</h4><div class="tkdn">${esc(x.notes)}</div></div>` : ''}${x.reply ? `<div class="tkdsec"><h4>Reply</h4><div class="tkdn">${esc(x.reply)}</div></div>` : ''}
+<div class="tkdsec tkdact"><h4>Work on this task</h4>${taskCard(x)}</div>
+<div class="tkdsec"><h4>Updates${L.length ? ` <span class="chip">${L.length}</span>` : ''}</h4>${L.length ? `<div class="tkdu">${[...L].reverse().map(c => `<div><span class="tkav">${esc(initials(empById(c.author)?.name || '?'))}</span><div class="grow"><div class="row" style="justify-content:flex-start;gap:8px"><b>${c.author === S.me.id ? 'You' : esc(empById(c.author)?.name || '—')}</b><small class="muted">${fmtD(ymd(c.created_at))} · ${new Date(c.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</small>${c.status && TST[c.status] ? `<span class="tks ${c.status}">${TST[c.status][0]}</span>` : ''}</div>${c.body ? `<div class="small">${esc(c.body)}</div>` : ''}${c.file_name ? `<div class="small muted">📎 ${esc(c.file_name)}</div>` : ''}</div></div>`).join('')}</div>` : '<p class="small muted">No updates yet. Use 💬 to add one.</p>'}</div></div>`; }
+function tkDet(id) { const x = (S.tasks || []).find(t => t.id === id); if (!x) return; S.tkDet = id;
+dlg(`${tkId(x) ? `<span class="tkdid">${tkId(x)}</span>` : ''}${esc(x.title)}`, tkDetBody(x), ''); $('#dlg').classList.add('tkdlg'); }
+$('#dlg')?.addEventListener('close', () => { $('#dlg').classList.remove('tkdlg'); S.tkDet = ''; });
+{ const _rTd = render; render = async function () { const r = await _rTd.apply(this, arguments);
+try { const b = document.querySelector('#dlg[open] .tkdb'); if (b && S.tkDet) { const x = (S.tasks || []).find(t => t.id === S.tkDet); if (x) b.outerHTML = tkDetBody(x); else closeDlg(); } } catch { } return r; }; }
 </script></body></html>
