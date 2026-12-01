@@ -6701,5 +6701,6 @@ e.stopImmediatePropagation(); e.preventDefault(); if (g.dataset.chk) return; g.d
 let r = null; try { r = await rpc('checkout_ready'); } catch { } delete g.dataset.chk;
 if (r && Date.now() < new Date(r).getTime() - 60000) { const t = hm12(r), brk = (S.breaks || []).reduce((s, b) => s + (new Date(b.end_at || Date.now()) - new Date(b.start_at)), 0);
 return dlg('⏳ Not yet time to check out', `<p style="font-size:16px;margin:0 0 8px">You can check out from <b>${t}</b>.</p><p class="muted" style="margin:0 0 8px">You checked in at <b>${hm12(a.in_at)}</b>, so your full working day${brk > (brkAllowMin() + 1) * 60000 ? ' (plus your extra break time)' : ''} ends at ${t}.</p><p class="small muted" style="margin:0">Need to leave early? Tell your manager, then send a regularisation with the time you left.</p>`, ''); }
-S.outGo = true; try { g.click(); } finally { S.outGo = false; } }, true);
+const b = document.getElementById('pbGo') || g; if (b.dataset.nodev) return toast(noDevMsg(), true);
+S.outGo = true; try { await stationAction('punch'); } catch (er) { toast(errMsg(er), true); } finally { S.outGo = false; } }, true);
 </script></body></html>
