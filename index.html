@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796135911"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796136537"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1868,12 +1868,12 @@ addEventListener('error', ev => logErr('js', ev.error || ev.message)); addEventL
 S.photoUrl = {};
 async function photoUrl(e) {
 if (!e || !e.photo_at) return null; const k = e.id + '@' + e.photo_at; if (S.photoUrl[k]) return S.photoUrl[k];
-const { data, error } = await sb.storage.from(PHOTO_BUCKET).download(e.id + '.jpg'); if (error) return null;
-return (S.photoUrl[k] = URL.createObjectURL(data));
+S.photoP = S.photoP || {}; if (S.photoP[k]) return S.photoP[k];   // one download per photo, even when many avatars ask at once
+return (S.photoP[k] = (async () => { const { data, error } = await sb.storage.from(PHOTO_BUCKET).download(e.id + '.jpg'); delete S.photoP[k]; if (error) return null; return (S.photoUrl[k] = URL.createObjectURL(data)); })());
 }
-const avatarHTML = (e, cls = '') => `<span class="ava ${cls}" data-ava="${e.id}">${esc(initials(e.name))}</span>`;
+const avatarHTML = (e, cls = '') => { const u = e?.photo_at && S.photoUrl[e.id + '@' + e.photo_at]; return `<span class="ava ${cls}" data-ava="${e.id}">${u ? `<img src="${u}" alt="">` : esc(initials(e.name))}</span>`; };
 function fillAvatars() {   // swap initials for photos once they load
-document.querySelectorAll('[data-ava]').forEach(async el => { const e = empById(el.dataset.ava); const u = await photoUrl(e).catch(() => null); if (u && el.isConnected) el.innerHTML = `<img src="${u}" alt="">`; });
+document.querySelectorAll('[data-ava]').forEach(async el => { const e = empById(el.dataset.ava); const u = await photoUrl(e).catch(() => null); if (u && el.isConnected && el.querySelector('img')?.getAttribute('src') !== u) el.innerHTML = `<img src="${u}" alt="">`; });
 }
 async function cropToJpeg(src, w = 480, h = 600) {   // centre-crop to 4:5 portrait
 const img = src instanceof HTMLVideoElement || src instanceof HTMLCanvasElement || src instanceof HTMLImageElement ? src : await blobImg(src);
