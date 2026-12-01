@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796130316"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796130732"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -6586,11 +6586,11 @@ dlg(rows.length ? '✓ Bank file downloaded' : 'No bank file made', `<p>${rows.l
 ${miss.length ? `<div class="msg warn"><b>${miss.length} left out — no bank account or IFSC saved in ORBIS:</b><br>${miss.map(esc).join(', ')}<br><span class="small">Add them in Employees → 🔒 details (Salary bank account), then download again.</span></div>` : ''}`, '');
 } catch (er) { toast(errMsg(er), true); g.disabled = false; g.textContent = '⬇ Download file'; } });
 function brkAllowMin() { return ((C().breaks || [{ min: 45 }, { min: 15 }]).reduce((s, b) => s + (Number(b.min) || 0), 0)) || 60; }
-function ruleFree(e) { e = e || S.me; return !e || ['md', 'dev'].includes(e.access) || !!e.no_punch || (C().checkoutExempt || []).includes(e.code) || todayStr() < (C().checkoutRuleFrom || '2026-12-02'); }
+function ruleFree(e) { e = e || S.me; return !e || ['md', 'dev'].includes(e.access) || !!e.no_punch || (C().checkoutExempt || []).includes(e.code) || /^warehouse$/i.test(e.dept || '') || /warehouse/i.test(e.desig || '') || todayStr() < (C().checkoutRuleStart || '2026-12-02'); }
 function brkRuleOn(e) { e = e || S.me; return !ruleFree(e) && (C().breakRuleOffices || ['Kochi']).includes(e?.office || ''); }
 function brkCount(m, e) { return brkRuleOn(e) ? Math.max(Number(m) || 0, brkAllowMin()) : (Number(m) || 0); }
 document.addEventListener('click', async e => { const g = e.target.closest('#pbGo'); const a = S.today;
-if (!g || S.outGo || !a?.in_at || a.out_at || ruleFree()) return;
+if (!g || S.outGo || !a?.in_at || a.out_at || ruleFree() || todayStr() < (C().checkoutRuleFrom || '2026-12-02')) return;
 e.stopImmediatePropagation(); e.preventDefault(); if (g.dataset.chk) return; g.dataset.chk = '1';
 let r = null; try { r = await rpc('checkout_ready'); } catch { } delete g.dataset.chk;
 if (r && Date.now() < new Date(r).getTime() - 60000) { const t = hm12(r), brk = (S.breaks || []).reduce((s, b) => s + (new Date(b.end_at || Date.now()) - new Date(b.start_at)), 0);
