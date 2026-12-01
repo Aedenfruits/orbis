@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796130732"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796131865"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -718,7 +718,9 @@ if (/not authorized|permission denied for|row-level security/i.test(m)) return "
 if (/duplicate key|violates unique/i.test(m)) return 'This is already saved';
 if (/violates (foreign key|check) constraint|null value in column/i.test(m)) return 'Some details are missing or not valid — please check and try again';
 return m; };
-function toast(t, bad) { const el = $('#toast'); el.textContent = t; el.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => el.className = '', 3800); }
+function toast(t, bad) { const mOut = bad && String(t).match(/You can check out from (\d{1,2}:\d{2} [AP]M)/);
+if (mOut && typeof dlg === 'function') { const a = S.today; return dlg('⏳ Not yet time to check out', `<p style="font-size:16px;margin:0 0 8px">You can check out from <b>${mOut[1]}</b>.</p>${a?.in_at ? `<p class="muted" style="margin:0 0 8px">You checked in at <b>${hm12(a.in_at)}</b>, so your full working day ends at ${mOut[1]}.</p>` : ''}<p class="small muted" style="margin:0">Need to leave early? Tell your manager, then send a regularisation with the time you left.</p>`, ''); }
+const el = $('#toast'); el.textContent = t; el.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => el.className = '', 3800); }
 const lsGet = (k, d) => { try { const v = localStorage.getItem('orbis.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem('orbis.' + k, JSON.stringify(v)); } catch { } };
 const RPC_READ = new Set(['plan_team_ids', 'my_ip', 'my_team', 'off_this_week', 'my_access', 'me', 'leaderboard', 'push_public_key', 'needs_setup', 'device_public', 'device_info', 'poll_results', 'plan_visible', 'pw_changed', 'approval_chain', 'flow_chain', 'can_see', 'is_admin', 'in_team', 'team_ids', 'station_check', 'chain_step']);
