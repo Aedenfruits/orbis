@@ -5947,7 +5947,7 @@ const _rrNf = render; render = async function () { const r = await _rrNf.apply(t
 sb.auth.onAuthStateChange?.(ev => { if (ev === 'SIGNED_OUT' && nch) { try { sb.removeChannel(nch); } catch { } nch = null; } });
 }
 { const shCard = () => { const me = S.me; if (!me || me.no_punch || me.shift_locked || KMODE?.()) return '';
-const L = shiftsCfg(); if (L.length < 2) return ''; const cur = me.shift || 'gen', pick = S.shPick || cur;
+const L = shiftsCfg().filter(z => !z.office || z.office === me.office); if (L.length < 2) return ''; const cur = me.shift || 'gen', pick = S.shPick || cur;
 return `<div class="card shpick"><div class="row" style="justify-content:flex-start;gap:12px"><span class="shic">⏰</span><div><h3 style="margin:0">Choose your shift</h3><p class="small muted" style="margin:2px 0 0">You can choose <b>only once</b>. After you lock it, only HR can change it.</p></div></div>
 <div class="shopts">${L.map(z => `<button type="button" class="shopt ${pick === z.k ? 'on' : ''}" data-shpk="${esc(z.k)}"><b>${esc(z.name)}</b><span>${t12 ? t12(z.start) : z.start} – ${t12 ? t12(z.end) : z.end}</span></button>`).join('')}</div>
 <div class="right"><button class="btn pri" id="shLock">🔒 Lock my shift</button></div></div>`; };
