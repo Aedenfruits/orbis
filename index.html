@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796122177"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796123943"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -918,6 +918,7 @@ await launchFx();
 }
 function navList() {
 const n = [['punch', 'Punch', '⏱️'], ['news', 'News', '📢'], ['my', 'My attendance', '🗓️'], ['leave', 'Leave', '🏖️'], ['plan', 'Work plan', '📝'], ['tasks', 'Tasks', '✅'], ['policies', 'HR policies', '📘'], ['board', 'Leaderboard', '🏆'], ['people', 'Directory', '📇'], ['docs', isAdmin() ? 'Documents' : 'My documents', '📂'], ['pay', 'My payslips', '💰']];
+if (!isAdmin() && C().staffDocs !== 'on') { const i = n.findIndex(x => x[0] === 'docs'); if (i >= 0) n.splice(i, 1); }
 if (S.team.length || isAdmin()) n.push(['team', isAdmin() ? 'Team desk' : 'My team', '👥']);
 if (isAdmin()) n.push(['register', 'Attendance register', '🗂️'], ['payroll', 'Payroll', '🧾'], ['employees', 'Manage staff', '🧑‍💼'], ['assets', 'Assets', '💻'], ['exits', 'Exits', '🚪'], ['pulse', 'Team pulse', '💗'], ['log', 'Activity log', '🕵️'], ['setup', 'Computers & settings', '⚙️']);
 return n;

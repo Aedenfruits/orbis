@@ -981,6 +981,7 @@ await launchFx();
 }
 function navList() {
 const n = [['punch', 'Punch', '⏱️'], ['news', 'News', '📢'], ['my', 'My attendance', '🗓️'], ['leave', 'Leave', '🏖️'], ['plan', 'Work plan', '📝'], ['tasks', 'Tasks', '✅'], ['policies', 'HR policies', '📘'], ['board', 'Leaderboard', '🏆'], ['people', 'Directory', '📇'], ['docs', isAdmin() ? 'Documents' : 'My documents', '📂'], ['pay', 'My payslips', '💰']];
+if (!isAdmin() && C().staffDocs !== 'on') { const i = n.findIndex(x => x[0] === 'docs'); if (i >= 0) n.splice(i, 1); }
 if (S.team.length || isAdmin()) n.push(['team', isAdmin() ? 'Team desk' : 'My team', '👥']);
 if (isAdmin()) n.push(['register', 'Attendance register', '🗂️'], ['payroll', 'Payroll', '🧾'], ['employees', 'Manage staff', '🧑‍💼'], ['assets', 'Assets', '💻'], ['exits', 'Exits', '🚪'], ['pulse', 'Team pulse', '💗'], ['log', 'Activity log', '🕵️'], ['setup', 'Computers & settings', '⚙️']);
 return n;
