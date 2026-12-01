@@ -1422,6 +1422,7 @@ dlg(id ? 'Edit employee' : 'Add employee', `<div class="grid2"><label>Employee c
 <label>Email for reminders <span class="small muted">(personal or company)</span><input type="email" id="e_em" placeholder="name@gmail.com"></label>
 <label class="chk"><input type="checkbox" id="e_np" ${x.no_punch ? 'checked' : ''}> No punching needed (directors / MD) — always counted present, not shown as late or absent</label>
 <label class="chk"><input type="checkbox" id="e_fld" ${x.field_punch ? 'checked' : ''}> 🚗 Field staff — can check in / out from anywhere (salesman, fleet, outside duty). Their location is saved and shown to HR</label>
+${['hr', 'dev'].includes(S.me?.access) ? coRuleBox(x) : ''}
 ${id ? `<label class="chk"><input type="checkbox" id="e_active" ${x.active ? 'checked' : ''}> Active (untick when the person leaves)</label>` : ''}
 <div class="card soft"><b>${id ? (x.auth_uid ? 'Reset password' : 'Create login') : 'Login password'}</b><p class="small muted">They sign in with their employee code and this password.${id && x.auth_uid ? ' Leave empty to keep the current password.' : ''}</p><input id="e_pw" type="text" placeholder="e.g. 123456 — they must change it at first login" autocomplete="off"></div>`,
 `<button class="btn pri" data-emp="save" data-id="${id || ''}">Save</button>`);
@@ -1447,6 +1448,7 @@ if (emp.auth_uid) await rpc('hr_set_password', { p_emp: emp.id, p_password: PW(p
 else { const tmp = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'orbis.tmp' } });
 const { data, error } = await tmp.auth.signUp({ email: codeToEmail(emp.code), password: PW(pw) }); if (error) throw error;
 await q(sb.from('employees').update({ auth_uid: data.user.id, must_change_pw: true }).eq('id', emp.id)); } }
+await coRuleSave(emp?.code || x?.code);
 closeDlg(); toast('Employee saved'); await loadCore(); render();
 } catch (er) { toast(errMsg(er), true); } finally { b.disabled = false; }
 }
@@ -6693,6 +6695,17 @@ const tot = rows.reduce((t, r) => t + r[7], 0);
 dlg(rows.length ? '✓ Bank file downloaded' : 'No bank file made', `<p>${rows.length} payment${rows.length === 1 ? '' : 's'} · total <b>${inr(tot)}</b>. The file has account numbers — keep it safe and delete it after uploading.</p>
 ${miss.length ? `<div class="msg warn"><b>${miss.length} left out — no bank account or IFSC saved in ORBIS:</b><br>${miss.map(esc).join(', ')}<br><span class="small">Add them in Employees → 🔒 details (Salary bank account), then download again.</span></div>` : ''}`, '');
 } catch (er) { toast(errMsg(er), true); g.disabled = false; g.textContent = '⬇ Download file'; } });
+function coAuto(x) { return ['md', 'dev'].includes(x.access) ? 'MD / developer access' : x.no_punch ? 'No punching needed' : /^warehouse$/i.test(x.dept || '') || /warehouse/i.test(x.desig || '') ? 'Warehouse staff' : ''; }
+function coRuleBox(x) { const au = coAuto(x), t = todayStr(), all = (C().checkoutExempt || []).includes(x.code), day = ((C().checkoutExemptDay || {})[t] || []).includes(x.code);
+return `<div class="card soft" id="e_corule"><b>⏱ Check-out time rule</b><p class="small muted" style="margin:2px 0 6px">Normal rule: check out only after a full working day from check-in${(C().breakRuleOffices || ['Kochi']).length ? ` · ${esc((C().breakRuleOffices || ['Kochi']).join(', '))}: at least 60 min break counted` : ''}.</p>
+${au ? `<p class="small" style="margin:0">✓ Already free from this rule — <b>${esc(au)}</b></p>` : `<label class="chk"><input type="checkbox" id="e_cxa" ${all ? 'checked' : ''}> Always free — can check out any time, break rule not applied</label>
+<label class="chk"><input type="checkbox" id="e_cxd" ${day ? 'checked' : ''}> Free today only (${fmtD(t)})</label>`}</div>`; }
+async function coRuleSave(code) { if (!code || !$('#e_cxa')) return; const t = todayStr(), wa = $('#e_cxa').checked, wd = $('#e_cxd').checked;
+let ex = [...(C().checkoutExempt || [])].filter(c => c !== code); if (wa) ex.push(code);
+const exd = {}; Object.entries(C().checkoutExemptDay || {}).forEach(([d, l]) => { if (d >= t) exd[d] = [...l]; });
+exd[t] = (exd[t] || []).filter(c => c !== code); if (wd) exd[t].push(code); if (!exd[t].length) delete exd[t];
+if (JSON.stringify(ex) === JSON.stringify(C().checkoutExempt || []) && JSON.stringify(exd) === JSON.stringify(C().checkoutExemptDay || {})) return;
+await saveSettings({ checkoutExempt: ex, checkoutExemptDay: exd }); }
 function brkAllowMin() { return ((C().breaks || [{ min: 45 }, { min: 15 }]).reduce((s, b) => s + (Number(b.min) || 0), 0)) || 60; }
 function ruleFree(e) { e = e || S.me; return !e || ['md', 'dev'].includes(e.access) || !!e.no_punch || (C().checkoutExempt || []).includes(e.code) || /^warehouse$/i.test(e.dept || '') || /warehouse/i.test(e.desig || '') || todayStr() < (C().checkoutRuleStart || '2026-12-02'); }
 function brkRuleOn(e) { e = e || S.me; return !ruleFree(e) && (C().breakRuleOffices || ['Kochi']).includes(e?.office || ''); }
