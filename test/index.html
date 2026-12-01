@@ -2424,7 +2424,8 @@ if (rows.length) { X.utils.sheet_add_aoa(ws, [cols.map(c => c === 'NAME' ? 'TOTA
 ws['!cols'] = cols.map(c => ({ wch: c === 'NAME' ? 26 : c === 'ACCOUNT NUMBER' ? 20 : c === 'DEPARTMENT' ? 16 : 12 }));
 const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Salary ' + ym); X.writeFile(wb, `Salary-${ym}.xlsx`);
 toast(withBank ? '⬇ Salary sheet downloaded — it has account numbers, keep it safe' : '⬇ Salary sheet downloaded (unlock the vault first to include bank account numbers)'); return; }
-if (a === 'bank') { if (!(await needDek(() => b.click()))) return; const X = await loadXLSX(); const rows = [];
+if (a === 'bank') { if (!(await needDek(() => b.click()))) return; return bankDlg(ym); }
+if (a === 'bankold') { if (!(await needDek(() => b.click()))) return; const X = await loadXLSX(); const rows = [];
 for (const s of S.paySlips) { let p = {}; try { p = await privGet(s.employee_id); } catch { } rows.push({ 'Employee code': s.data.code, 'Beneficiary name': s.data.name, 'Bank': p.bank || '', 'Account number': p.acct || '', 'IFSC': p.ifsc || '', 'Amount': s.data.net, 'Narration': `Salary ${monthName(ym)}` }); }
 const ws = X.utils.json_to_sheet(rows); ws['!cols'] = [{ wch: 12 }, { wch: 26 }, { wch: 18 }, { wch: 20 }, { wch: 13 }, { wch: 12 }, { wch: 24 }]; const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Bank transfer');
 X.writeFile(wb, `ORBIS-salary-bank-transfer-${ym}.xlsx`); toast('⬇ Bank sheet downloaded — it has account numbers, keep it safe'); return; }
@@ -6667,4 +6668,25 @@ if (!(S.tasks || []).some(t => t.id === id)) { const x = await q(sb.from('tasks'
 if ((S.tasks || []).some(t => t.id === id)) tkDet(id); }
 if (S.ibMatch && S.view === 'team') document.querySelector('.ibfoc')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch { }
 return r; }; }
+function bankDlg(ym) { S.bankYm = ym; const B = lsGet('bankFile', {}) || {}, t = todayStr(), n = (S.paySlips || []).filter(s => Number(s.data?.net) > 0).length;
+dlg('⬇ Bank transfer file', `<p class="small muted">Kotak single-band upload format, same as your Oct file. ${n} payslip${n === 1 ? '' : 's'} with pay above ₹0 for ${esc(monthName(ym))}. Kotak accounts (IFSC KKBK…) go as IFT, others as NEFT.</p>
+<div class="grid2"><label>Client code<input id="bk_cl" value="${esc(B.cl || 'AEDENKER')}"></label><label>Product code<input id="bk_pr" value="${esc(B.pr || 'RPAY')}"></label>
+<label>Company account to debit<input id="bk_db" inputmode="numeric" value="${esc(B.db || '')}" placeholder="Kotak current account number"></label><label>Payment date<input id="bk_dt" type="date" value="${t}"></label></div>
+<p class="small muted">The company account is remembered on this computer only.</p>`, '<button class="btn pri" id="bkGo">⬇ Download file</button>'); }
+document.addEventListener('click', async e => { const g = e.target.closest('#bkGo'); if (!g) return;
+const cl = $('#bk_cl').value.trim(), pr = $('#bk_pr').value.trim(), db = $('#bk_db').value.replace(/\D/g, ''), dt = $('#bk_dt').value;
+if (!cl || !pr) return toast('Enter the client and product code', true); if (db.length < 8) return toast('Enter the company account number to debit', true); if (!dt) return toast('Pick the payment date', true);
+lsSet('bankFile', { cl, pr, db }); g.disabled = true; g.textContent = 'Preparing…';
+const ym = S.bankYm || ''; try { const X = await loadXLSX(), num = v => /^\d{1,15}$/.test(v) ? Number(v) : v, [y, m, d] = dt.split('-'), rows = [], miss = [];
+const list = (S.paySlips || []).filter(s => Number(s.data?.net) > 0).sort((p1, p2) => String(p1.data?.name).localeCompare(String(p2.data?.name)));
+for (const s of list) { let p = {}; try { p = await privGet(s.employee_id); } catch { }
+const ac = String(p.acct || '').replace(/\D/g, ''), ifsc = String(p.ifsc || '').toUpperCase().replace(/\s/g, '');
+if (!ac || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) { miss.push(s.data?.name || '?'); continue; }
+rows.push([cl, pr, ifsc.startsWith('KKBK') ? 'IFT' : 'NEFT', null, `${d}/${m}/${y}`, null, num(db), Math.round(Number(s.data.net)), 'M', null, s.data.name, null, ifsc, num(ac)]); }
+if (rows.length) { const ws = X.utils.aoa_to_sheet(rows); ws['!cols'] = [10, 7, 6, 4, 11, 4, 14, 10, 3, 4, 28, 4, 13, 19].map(w => ({ wch: w }));
+const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Sheet1'); X.writeFile(wb, `Singleband-${ym}.xlsx`); }
+const tot = rows.reduce((t, r) => t + r[7], 0);
+dlg(rows.length ? '✓ Bank file downloaded' : 'No bank file made', `<p>${rows.length} payment${rows.length === 1 ? '' : 's'} · total <b>${inr(tot)}</b>. The file has account numbers — keep it safe and delete it after uploading.</p>
+${miss.length ? `<div class="msg warn"><b>${miss.length} left out — no bank account or IFSC saved in ORBIS:</b><br>${miss.map(esc).join(', ')}<br><span class="small">Add them in Employees → 🔒 details (Salary bank account), then download again.</span></div>` : ''}`, '');
+} catch (er) { toast(errMsg(er), true); g.disabled = false; g.textContent = '⬇ Download file'; } });
 </script></body></html>
