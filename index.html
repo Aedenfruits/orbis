@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796101293"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796101796"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -642,6 +642,7 @@ header.top .alg,header.top #brandHome{-webkit-app-region:no-drag;app-region:no-d
 .tkdg .od{color:#e2336b}.tkdg .pr.high{color:#e2336b}.tkdg .pr.medium{color:#b57a00}.tkdsec{margin-top:18px}.tkdsec h4{margin:0 0 8px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:#8a93ad}.tkdn{white-space:pre-wrap;background:#f7f9fc;border-radius:12px;padding:12px 14px;font-size:14.5px}
 .tkdact .task>.grow>.row:first-child,.tkdact .task>.grow>div.small,.tkdact .tclast,.tkdact .tkfl{display:none}.tkdact .task{flex-direction:column;align-items:stretch;gap:10px}.tkdact .task>.hstack{justify-content:flex-start;flex-wrap:wrap}.tkdu{display:flex;flex-direction:column;gap:12px}.tkdu>div{display:flex;gap:10px;align-items:flex-start}.tkdu .tkav{flex:none}
 @media(max-width:760px){.tkdg{grid-template-columns:repeat(2,1fr)}}
+.ibfoc{border:2px solid #e2336b;box-shadow:0 6px 24px rgba(226,51,107,.12)}
 .nfd{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;color:var(--muted,#6b7280);font-size:13px;cursor:pointer;margin:-2px -4px 0 0}.nfd:hover{background:#fde7ee;color:#e01664}
 </style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yeiqyroqjvmwbecbgyvb.supabase.co" crossorigin>
@@ -4025,16 +4026,17 @@ S.aprAll = apr; const R = apr.filter(a => aprTodo(a) && a.employee_id !== S.me.i
 S.certRows = Object.fromEntries(L.filter(l => l.cert_path).map(l => [l.id, l]));
 const clash = l => { const e = empById(l.employee_id); return near.filter(o => o.id !== l.id && o.employee_id !== l.employee_id && ids.includes(o.employee_id) && empById(o.employee_id)?.dept === e?.dept && overlap(l.from_date, l.to_date, o.from_date, o.to_date)); };
 const items = [
-...L.map(l => ({ at: l.created_at, h: (() => { const c = clash(l); return `<div class="li ibx"><span class="ibk lv">${ico('leave')}</span><div class="grow"><b>${esc(empById(l.employee_id)?.name)} · ${esc(ltName(l.type))} · ${lvDays(l)}</b><small>${fmtD(l.from_date)}${l.to_date !== l.from_date ? ' – ' + fmtD(l.to_date) : ''}${l.reason ? ' · ' + esc(l.reason) : ''} · asked ${ago(l.created_at)}</small>
+...L.map(l => ({ at: l.created_at, r: l, k: 'lv', h: (() => { const c = clash(l); return `<div class="li ibx"><span class="ibk lv">${ico('leave')}</span><div class="grow"><b>${esc(empById(l.employee_id)?.name)} · ${esc(ltName(l.type))} · ${lvDays(l)}</b><small>${fmtD(l.from_date)}${l.to_date !== l.from_date ? ' – ' + fmtD(l.to_date) : ''}${l.reason ? ' · ' + esc(l.reason) : ''} · asked ${ago(l.created_at)}</small>
 ${c.length ? `<div class="certline"><span class="chip warn">⚠ Same team also off: ${c.map(o => `${fName(o.employee_id)} (${fmtD(o.from_date).slice(0, -5)}${o.to_date !== o.from_date ? '–' + fmtD(o.to_date).slice(0, -5) : ''}${o.status === 'pending' ? ', pending' : ''})`).join(', ')}</span></div>` : ''}
 ${l.cert_path ? `<div class="certline">${certChips(l.cert_check)} <button class="btn sm" data-cert="${l.id}">View ${l.cert_check?.kind === 'rx' ? 'prescription' : 'certificate'}</button></div>` : certNeeded(l.type, Number(l.days)) ? '<div class="certline"><span class="chip bad">No certificate / prescription</span></div>' : ''}</div>
 ${chainBtns(l, 'dl')}</div>`; })() })),
-...F.map(f => ({ at: f.created_at, h: `<div class="li ibx"><span class="ibk fx">${ico('my')}</span><div class="grow"><b>${esc(empById(f.employee_id)?.name)} · ${f.kind === 'od' ? '🚗 On duty' : f.kind === 'brk' ? '☕ Break regularise' : 'Punch correction'} · ${fmtD(f.day)}</b><small>${f.place ? '📍 ' + esc(f.place) + ' · ' : ''}${fxT(f)} · ${esc(f.reason)} · asked ${ago(f.created_at)}</small></div>${chainBtns(f, 'dfx')}</div>` })),
-...X.map(x => ({ at: x.created_at, h: `<div class="li ibx"><span class="ibk xb">${ico('punch')}</span><div class="grow"><b>${esc(empById(x.employee_id)?.name)} · Extra break · ${x.minutes_req} min</b><small>${fmtD(x.day)} · ${esc(x.reason)} · asked ${ago(x.created_at)}</small></div><div class="hstack"><button class="btn sm good" data-dx="approved" data-id="${x.id}" data-m="${x.minutes_req}">Approve</button><button class="btn sm bad" data-dx="rejected" data-id="${x.id}">Reject</button></div></div>` })),
-...R.map(a => ({ at: a.created_at, h: `<div class="li ibx"><span class="ibk rv">${ico('reviews')}</span><div class="grow"><b>${esc(empById(a.employee_id)?.name)} · Performance review</b><small>${esc(a.cycle)} · ${APR_ST[a.status][0]} — waiting for you</small></div><div class="hstack"><button class="btn sm pri" data-apr="${a.id}">${aprCan(a).goals ? 'Set goals' : 'Review'}</button></div></div>` }))
+...F.map(f => ({ at: f.created_at, r: f, k: 'fx', h: `<div class="li ibx"><span class="ibk fx">${ico('my')}</span><div class="grow"><b>${esc(empById(f.employee_id)?.name)} · ${f.kind === 'od' ? '🚗 On duty' : f.kind === 'brk' ? '☕ Break regularise' : 'Punch correction'} · ${fmtD(f.day)}</b><small>${f.place ? '📍 ' + esc(f.place) + ' · ' : ''}${fxT(f)} · ${esc(f.reason)} · asked ${ago(f.created_at)}</small></div>${chainBtns(f, 'dfx')}</div>` })),
+...X.map(x => ({ at: x.created_at, r: x, k: 'xb', h: `<div class="li ibx"><span class="ibk xb">${ico('punch')}</span><div class="grow"><b>${esc(empById(x.employee_id)?.name)} · Extra break · ${x.minutes_req} min</b><small>${fmtD(x.day)} · ${esc(x.reason)} · asked ${ago(x.created_at)}</small></div><div class="hstack"><button class="btn sm good" data-dx="approved" data-id="${x.id}" data-m="${x.minutes_req}">Approve</button><button class="btn sm bad" data-dx="rejected" data-id="${x.id}">Reject</button></div></div>` })),
+...R.map(a => ({ at: a.created_at, r: a, k: 'rv', h: `<div class="li ibx"><span class="ibk rv">${ico('reviews')}</span><div class="grow"><b>${esc(empById(a.employee_id)?.name)} · Performance review</b><small>${esc(a.cycle)} · ${APR_ST[a.status][0]} — waiting for you</small></div><div class="hstack"><button class="btn sm pri" data-apr="${a.id}">${aprCan(a).goals ? 'Set goals' : 'Review'}</button></div></div>` }))
 ].sort((a, b) => String(a.at).localeCompare(String(b.at)));
 const n = items.length;
 return `<div class="kpis"><div><b class="${n ? 'r' : 'g'}">${n}</b><small>Waiting for you</small></div><div><b>${L.length}</b><small>Leave</small></div><div><b>${F.length}</b><small>Corrections</small></div><div><b>${X.length}</b><small>Extra breaks</small></div><div><b>${R.length}</b><small>Reviews</small></div></div>
+${S.ibMatch ? (() => { const sh = items.filter(i => ibHit(i, S.ibMatch)); return `<div class="card ibfoc"><div class="row"><h3>🔔 From your notification</h3><button class="btn sm" data-ibclr>Show all requests</button></div>${sh.length ? `<div class="stack" style="gap:8px">${sh.map(i => i.h).join('')}</div>` : '<p class="small muted" style="margin:0">This request is no longer waiting for you. It may already be approved or rejected.</p>'}</div>`; })() : ''}
 <div class="card"><div class="row"><h3>Waiting for your decision</h3><span class="small muted">Oldest first</span></div>${n ? `<div class="stack" style="gap:8px">${items.map(i => i.h).join('')}</div>` : `<div class="allclear"><span class="ib" style="--ib:#e8f7ee">${ico('ok')}</span><b>All clear</b><span class="small muted">Nothing is waiting for you.</span></div>`}</div>
 ${wBox}
 ${rejBox([...rjL, ...rjF].filter(mine).sort((a, b) => String(b.decided_at).localeCompare(String(a.decided_at))), 'mix')}
@@ -5868,7 +5870,7 @@ const cy = e.target.closest('#nfClrYes'); if (cy) { if (cy.disabled) return; cy.
 try { await q(sb.from('notifications').update({ read_at: t }).eq('employee_id', S.me.id).is('read_at', null)); await q(sb.from('notifications').update({ hidden_at: t }).eq('employee_id', S.me.id).is('hidden_at', null)); S.nf = []; closeDlg(); toast('✓ Notifications deleted'); refreshBadges?.(); render(); } catch (er) { cy.disabled = false; toast(errMsg(er), true); } return; }
 const a = e.target.closest('[data-nf]'); if (a) { e.preventDefault(); const n = (S.nf || []).find(x => String(x.id) === a.dataset.nf);
 if (n && !n.read_at) { n.read_at = new Date().toISOString(); sb.from('notifications').update({ read_at: n.read_at }).eq('id', n.id).then(() => { }); }
-const u = a.dataset.u, hs = u.includes('#') ? u.slice(u.indexOf('#') + 1) : ''; if (hs && hs !== 'news') location.hash = hs; else render(); return; }
+const u = a.dataset.u, hs = u.includes('#') ? u.slice(u.indexOf('#') + 1) : ''; if (n) nfDeep(n); if (hs && hs !== 'news' && location.hash !== '#' + hs) location.hash = hs; else render(); return; }
 if (e.target.closest('[data-nfall]')) { const t = new Date().toISOString(); (S.nf || []).forEach(n => { if (!n.read_at) n.read_at = t; }); try { await q(sb.from('notifications').update({ read_at: t }).eq('employee_id', S.me.id).is('read_at', null)); } catch { } render(); return; }
 if (e.target.closest('[data-nfmore]')) { S.nfAll = !S.nfAll; render(); } });
 let nch = null; const nfRt = () => { if (nch || !S.me || !S.session || !sb.channel) return;
@@ -5896,7 +5898,7 @@ const el = document.createElement('button'); el.type = 'button'; el.className = 
 el.innerHTML = `<span class="nfpi">${popIco(n)}</span><span class="nfpt"><b>${esc(String(n.title).replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim())}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}</span><span class="nfpx" aria-label="Close">✕</span>`;
 const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
 el.onclick = ev => { if (ev.target.closest('.nfpx')) return close(); close(); try { sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id).then(() => { }); } catch { }
-const u = String(n.url || ''), hs = u.includes('#') ? u.slice(u.indexOf('#') + 1) : ''; if (hs) location.hash = hs; };
+const u = String(n.url || ''), hs = u.includes('#') ? u.slice(u.indexOf('#') + 1) : ''; nfDeep(n); if (hs && location.hash !== '#' + hs) location.hash = hs; else render(); };
 box.prepend(el); while (box.children.length > 3) box.lastChild.remove(); setTimeout(close, 9000);
 try { navigator.vibrate?.([80, 40, 80]); } catch { } }
 let pch = null; const popRt = () => { if (pch || !S.me || !S.session || !sb.channel) return;
@@ -6536,4 +6538,25 @@ dlg(`${tkId(x) ? `<span class="tkdid">${tkId(x)}</span>` : ''}${esc(x.title)}`, 
 $('#dlg')?.addEventListener('close', () => { $('#dlg').classList.remove('tkdlg'); S.tkDet = ''; });
 { const _rTd = render; render = async function () { const r = await _rTd.apply(this, arguments);
 try { const b = document.querySelector('#dlg[open] .tkdb'); if (b && S.tkDet) { const x = (S.tasks || []).find(t => t.id === S.tkDet); if (x) b.outerHTML = tkDetBody(x); else closeDlg(); } } catch { } return r; }; }
+function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
+S.ibMatch = null; S.tkGo = '';
+if ((m = tag.match(/^(?:tkd|tdn|tcm|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
+if ((m = tag.match(/^appr(lv|fx|xb)([0-9a-f-]{36})$/))) { S.ibMatch = { k: m[1], id: m[2] }; S.tmTab = 'inbox'; return; }
+if (tag === 'appr') { const nm = (ti.match(/^(\S+?)(?:'s| asked| applied)/) || [])[1] || '', dy = (bo.match(/(?:For|from) (\d{1,2} [A-Z][a-z]{2})/) || [])[1] || '';
+const k = /leave/i.test(ti) ? 'lv' : /extra break/i.test(ti) ? 'xb' : /punch correction|on duty/i.test(ti) ? 'fx' : '';
+if (k && nm) { S.ibMatch = { k, first: nm, day: dy }; S.tmTab = 'inbox'; } } }
+function ibHit(i, f) { if (!f || i.k !== f.k) return false; if (f.id) return i.r.id === f.id;
+if (String(empById(i.r.employee_id)?.name || '').split(' ')[0].toLowerCase() !== String(f.first).toLowerCase()) return false;
+if (!f.day) return true; const d = i.k === 'lv' ? i.r.from_date : i.r.day; return !!d && fmtD(d).startsWith(f.day); }
+document.addEventListener('click', e => { if (e.target.closest('[data-ibclr]')) { S.ibMatch = null; render(); } });
+{ const P = new URL(location.href).searchParams, g = P.get('go'); if (g) { S.nfGo = { tag: g, title: P.get('gt') || '', body: P.get('gb') || '' }; try { const u = new URL(location.href); ['go', 'gt', 'gb'].forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.pathname + u.search + location.hash); } catch { } } }
+{ const _rNd = render; render = async function () {
+if (S.nfGo && S.me) { const g = S.nfGo; S.nfGo = null; nfDeep(g); }
+const r = await _rNd.apply(this, arguments);
+try { if (S.ibMatch && !(S.view === 'team' && S.tmTab === 'inbox')) S.ibMatch = null;
+if (S.tkGo && S.view === 'tasks' && typeof tkDet === 'function') { const id = S.tkGo; S.tkGo = '';
+if (!(S.tasks || []).some(t => t.id === id)) { const x = await q(sb.from('tasks').select('*').eq('id', id).maybeSingle()).catch(() => null); if (x) (S.tasks = S.tasks || []).push(x); else toast('This task is no longer available', true); }
+if ((S.tasks || []).some(t => t.id === id)) tkDet(id); }
+if (S.ibMatch && S.view === 'team') document.querySelector('.ibfoc')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch { }
+return r; }; }
 </script></body></html>
