@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796136537"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796141788"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -952,7 +952,10 @@ async function quietRender() { const m = $('#main'); if (!m || !S.me || S.mainVi
 const v = VIEWS[S.view] || VIEWS.punch, rid = S.rid = (S.rid || 0) + 1; let html; try { html = await v(); } catch { afterFns = []; return; } if (rid !== S.rid) return;
 if (html === S.mainHtml) { afterFns = []; paintBadges(); return; }
 const wait = 1500 - (Date.now() - (S.lastTouch || 0)); if (wait > 0) await new Promise(r => setTimeout(r, wait)); if (rid !== S.rid || S.mainView !== S.view) { afterFns = []; return; }
-const y = scrollY; m.innerHTML = html; S.mainHtml = html; finishMain(); scrollTo(0, y); }
+const keep = [...m.querySelectorAll('.alg,.pod,.bar')];
+const y = scrollY; m.innerHTML = html; S.mainHtml = html;
+m.querySelectorAll('.alg,.pod,.bar').forEach((n, i) => { const o = keep[i]; if (o && n.isConnected && o.outerHTML === n.outerHTML) n.replaceWith(o); });
+finishMain(); scrollTo(0, y); }
 function finishMain() {
 if (S.view === 'punch' && S.me && !S.me.photo_at) $('#main').insertAdjacentHTML('afterbegin', `<div class="card phnudge"><span class="ava ib" style="--ib:#ffeef3">${ico('photo')}</span><div class="grow"><b>Add your photo</b><div class="small muted">It goes on your Aeden ID card. Takes 10 seconds.</div></div><button class="btn pri sm" data-photo="${S.me.id}">Add photo</button></div>`);
 if (S.view === 'punch' && (S.badge || {}).news) $('#main').insertAdjacentHTML('afterbegin', `<a class="card phnudge" href="#news" style="text-decoration:none;color:inherit"><span class="ava ib" style="--ib:#ffeef3">${ico('news')}</span><div class="grow"><b>${S.badge.news} new announcement${S.badge.news > 1 ? 's' : ''}</b><div class="small muted">Tap to read</div></div><span class="btn sm">Open</span></a>`);
