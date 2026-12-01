@@ -1106,7 +1106,7 @@ if (!ph && (!S.device || !tok)) return toast(noDevMsg(), true);
 S.busy = true;
 try {
 if (ph) { await bioPass(); const g = C().geoFree ? { lat: null, lng: null, acc: null } : await getGeo(true); if (!g) throw new Error(geoErr()); const pl = S._gmPlace || null; S._gmPlace = null; const r = await rpc('punch_phone', { p_lat: g.lat, p_lng: g.lng, p_acc: g.acc, ...(pl ? { p_place: pl } : {}) }); celebrate(r.kind, r.at); }
-else if (kind === 'punch') { const gm = C().geo?.mode || 'off'; let g = gm !== 'off' && C().geo?.lat ? await getGeo(gm === 'block') : null; if (gm === 'block' && C().geo?.lat && !g) throw new Error(geoErr()); let r; try { r = await rpc('punch', { p_token: tok, ...(g ? { p_lat: g.lat, p_lng: g.lng, p_acc: g.acc } : {}) }); } catch (er) { if (g || !/Turn on location/i.test(errMsg(er))) throw er; try { const st = await q(sb.from('app_settings').select('data').eq('id', 1).single()); S.settings = st.data; } catch { } g = await getGeo(true); if (!g) throw new Error(geoErr()); r = await rpc('punch', { p_token: tok, p_lat: g.lat, p_lng: g.lng, p_acc: g.acc }); } celebrate(r.kind, r.at); }
+else if (kind === 'punch') { const gm = myGeo()?.mode || 'off'; let g = gm !== 'off' && myGeo()?.lat ? await getGeo(gm === 'block') : null; if (gm === 'block' && myGeo()?.lat && !g) throw new Error(geoErr()); let r; try { r = await rpc('punch', { p_token: tok, ...(g ? { p_lat: g.lat, p_lng: g.lng, p_acc: g.acc } : {}) }); } catch (er) { if (g || !/Turn on location/i.test(errMsg(er))) throw er; try { const st = await q(sb.from('app_settings').select('data').eq('id', 1).single()); S.settings = st.data; } catch { } g = await getGeo(true); if (!g) throw new Error(geoErr()); r = await rpc('punch', { p_token: tok, p_lat: g.lat, p_lng: g.lng, p_acc: g.acc }); } celebrate(r.kind, r.at); }
 if (kind === 'bstart') { await rpc('break_start', { p_token: tok, p_kind: arg }); toast('☕ Break started — enjoy!'); }
 if (kind === 'bend') { await rpc('break_end', { p_token: tok }); toast('Welcome back! Work timer resumed.'); }
 } catch (e) {
@@ -4570,6 +4570,7 @@ er => { geoLastErr = er.code === 1 ? 'Location is blocked for ORBIS. Click the �
 { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 }
+const myGeo = () => ({ ...(C().geo || {}), ...(((C().geoOffices || {})[S.me?.office]) || {}) });
 const geoDist = gj => gj && gj.dist != null ? Number(gj.dist) : null;
 const geoTag = gj => { const d = geoDist(gj), r = Number(C().geo?.radius || 300); if (d == null) return ''; const far = d - Math.min(Number(gj.acc) || 0, 1500) > r; return ` · <a href="https://maps.google.com/?q=${gj.lat},${gj.lng}" target="_blank" rel="noopener" style="color:${far ? '#e11d48' : 'inherit'}">📍 ${d < 1000 ? d + ' m' : (d / 1000).toFixed(1) + ' km'}${far ? ' away' : ''}</a>`; };
 { const _setupG = VIEWS.setup; VIEWS.setup = async () => { const h = await _setupG(), g = C().geo || {};
@@ -5113,7 +5114,7 @@ setTimeout(() => end(best || quick), best ? 4000 : 14000);  /* give GPS a few se
 });
 }
 async function geoPunchDlg(g) {
-const o = C().geo || {}, out = !!(S.today?.in_at && !S.today?.out_at), verb = out ? 'Check out' : 'Check in';
+const o = myGeo(), out = !!(S.today?.in_at && !S.today?.out_at), verb = out ? 'Check out' : 'Check in';
 if (!o.lat) return toast('HR has not set the office location yet.', true);
 dlg('📍 ' + verb, `<div class="gmw"><div class="gmload"><span class="spin"></span>Finding your location… (up to 15 sec)</div></div>`, '');
 $('#dlg').classList.add('gmdlg'); $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('gmdlg'), { once: true }); if (!$('#dlg').open) $('#dlg').showModal();
