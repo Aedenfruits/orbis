@@ -694,6 +694,7 @@ header.top .alg,header.top #brandHome{-webkit-app-region:no-drag;app-region:no-d
 .tkr .s{width:70px;font-size:12.5px;font-weight:700;color:#2f5bd0}.tkr.doing .s{color:#b57a00}.tkr.done .s{color:#1e9e57}.tkr .d{width:138px;text-align:right;font-size:13.5px;color:var(--muted);white-space:nowrap}.tkr .d.od{color:#e2336b;font-weight:800}.tkr em{color:#b3bbd1;font-style:normal}
 .tkro{min-width:0;padding:10px;border-bottom:1px solid #eef1f6;background:#f7f9fc}.tkrx{border:0;background:none;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;padding:2px 4px 8px}
 @media(max-width:760px){.tkr{gap:8px;padding:13px 12px}.tkr .s{display:none}.tkr .w{width:58px;font-size:12.5px}.tkr .d{width:auto;font-size:12.5px}.tkk2.r6{grid-template-columns:repeat(3,1fr)}.seg [data-tks]{padding-left:10px!important;padding-right:10px!important;font-size:13px}}
+.nfd{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;color:var(--muted,#6b7280);font-size:13px;cursor:pointer;margin:-2px -4px 0 0}.nfd:hover{background:#fde7ee;color:#e01664}
 .testbar{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#ff8a00;color:#fff;font:800 11px/1 Poppins,sans-serif;letter-spacing:.14em;padding:5px 14px 6px;border-radius:0 0 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}html{box-shadow:inset 0 3px 0 #ff8a00}</style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
@@ -5904,15 +5905,20 @@ try { return await _mb.apply(this, arguments); } finally { X.writeFile = _write;
 { const nfAgo = iso => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : fmtD(ymd(iso)); };
 const nfIco = n => { const t = String(n.tag || ''), u = String(n.url || '');
 return /^(in|out|r820|r1800|brk)/.test(t) ? '⏰' : /^(appr|lv)/.test(t) || u.includes('leave') ? '🏖️' : /^ann/.test(t) ? '📢' : /^(tk)/.test(t) || u.includes('tasks') ? '✅' : /^(cel)/.test(t) ? '🎉' : /^pay|add/.test(t) ? '💰' : /^(fx|xb)/.test(t) ? '🕘' : /^(tkn|tkm)/.test(t) ? '💬' : /^pol/.test(t) ? '📊' : '🔔'; };
-async function nfLoad() { try { S.nf = await q(sb.from('notifications').select('*').eq('employee_id', S.me.id).order('created_at', { ascending: false }).limit(60)); } catch { S.nf = []; } return S.nf; }
+async function nfLoad() { try { S.nf = await q(sb.from('notifications').select('*').eq('employee_id', S.me.id).is('hidden_at', null).order('created_at', { ascending: false }).limit(60)); } catch { S.nf = []; } return S.nf; }
 function nfCard() { const L = S.nf || [], un = L.filter(n => !n.read_at).length, show = S.nfAll ? L : L.slice(0, 6);
-return `<div class="card nfc"><div class="row"><h3>🔔 Notifications ${un ? `<span class="chip crit">${un} new</span>` : ''}</h3>${un ? '<button class="btn sm" data-nfall>✓ Mark all read</button>' : ''}</div>
-${L.length ? `<div class="nfl">${show.map(n => `<a class="nfi ${n.read_at ? '' : 'un'}" href="#" data-nf="${n.id}" data-u="${esc(n.url || '')}"><span class="nfx">${nfIco(n)}</span><span class="grow"><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}</span><span class="nft">${nfAgo(n.created_at)}</span></a>`).join('')}</div>
+return `<div class="card nfc"><div class="row"><h3>🔔 Notifications ${un ? `<span class="chip crit">${un} new</span>` : ''}</h3><span class="hstack">${un ? '<button class="btn sm" data-nfall>✓ Mark all read</button>' : ''}${L.length ? '<button class="btn sm" data-nfclr>🗑 Delete all</button>' : ''}</span></div>
+${L.length ? `<div class="nfl">${show.map(n => `<a class="nfi ${n.read_at ? '' : 'un'}" href="#" data-nf="${n.id}" data-u="${esc(n.url || '')}"><span class="nfx">${nfIco(n)}</span><span class="grow"><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}</span><span class="nft">${nfAgo(n.created_at)}</span><span class="nfd" data-nfdel="${n.id}" title="Delete" role="button" aria-label="Delete notification">✕</span></a>`).join('')}</div>
 ${L.length > 6 ? `<div class="center"><button class="btn sm" data-nfmore>${S.nfAll ? 'Show less' : `Show all (${L.length})`}</button></div>` : ''}`
 : '<p class="small muted">No notifications yet. Reminders, approvals, tasks and news will appear here.</p>'}</div>`; }
 const _nwNf = VIEWS.news;
 VIEWS.news = async () => { const [h] = await Promise.all([_nwNf(), nfLoad()]); return h.replace(/(<h2>[^<]*News<\/h2><\/div>)/, '$1' + nfCard()); };
 document.addEventListener('click', async e => {
+const dl = e.target.closest('[data-nfdel]'); if (dl) { e.preventDefault(); e.stopPropagation(); const id = dl.dataset.nfdel, t = new Date().toISOString(), n0 = (S.nf || []).find(x => String(x.id) === id);
+dl.closest('.nfi')?.remove(); try { await q(sb.from('notifications').update({ hidden_at: t, read_at: n0?.read_at || t }).eq('id', id)); refreshBadges?.(); } catch (er) { toast(errMsg(er), true); } render(); return; }
+if (e.target.closest('[data-nfclr]')) { dlg('Delete all notifications?', '<p>This clears every notification in your list. It cannot be undone.</p>', '<button class="btn pri" id="nfClrYes">Yes, delete all</button>'); return; }
+const cy = e.target.closest('#nfClrYes'); if (cy) { if (cy.disabled) return; cy.disabled = true; const t = new Date().toISOString();
+try { await q(sb.from('notifications').update({ read_at: t }).eq('employee_id', S.me.id).is('read_at', null)); await q(sb.from('notifications').update({ hidden_at: t }).eq('employee_id', S.me.id).is('hidden_at', null)); S.nf = []; closeDlg(); toast('✓ Notifications deleted'); refreshBadges?.(); render(); } catch (er) { cy.disabled = false; toast(errMsg(er), true); } return; }
 const a = e.target.closest('[data-nf]'); if (a) { e.preventDefault(); const n = (S.nf || []).find(x => String(x.id) === a.dataset.nf);
 if (n && !n.read_at) { n.read_at = new Date().toISOString(); sb.from('notifications').update({ read_at: n.read_at }).eq('id', n.id).then(() => { }); }
 const u = a.dataset.u, hs = u.includes('#') ? u.slice(u.indexOf('#') + 1) : ''; if (hs && hs !== 'news') location.hash = hs; else render(); return; }
