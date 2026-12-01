@@ -782,7 +782,7 @@ if (/duplicate key|violates unique/i.test(m)) return 'This is already saved';
 if (/violates (foreign key|check) constraint|null value in column/i.test(m)) return 'Some details are missing or not valid — please check and try again';
 return m; };
 function toast(t, bad) { const mOut = bad && String(t).match(/You can check out from (\d{1,2}:\d{2} [AP]M)/);
-if (mOut && typeof dlg === 'function') { const a = S.today; return dlg('⏳ Not yet time to check out', `<p style="font-size:16px;margin:0 0 8px">You can check out from <b>${mOut[1]}</b>.</p>${a?.in_at ? `<p class="muted" style="margin:0 0 8px">You checked in at <b>${hm12(a.in_at)}</b>, so your full working day ends at ${mOut[1]}.</p>` : ''}<p class="small muted" style="margin:0">Need to leave early? Tell your manager, then send a regularisation with the time you left.</p>`, ''); }
+if (mOut && typeof dlg === 'function') { const a = S.today; return dlg('⏳ Not yet time to check out', `<p style="font-size:16px;margin:0 0 8px">You can check out from <b>${mOut[1]}</b>.</p>${a?.in_at ? `<p class="muted" style="margin:0 0 8px">You checked in at <b>${hm12(a.in_at)}</b>, so your full working day ends at ${mOut[1]}.</p>` : ''}<p class="small muted" style="margin:0">Need to leave early? Ask your manager below — once approved you can check out.</p><div id="eoSt" style="margin-top:10px"></div>`, `<button class="btn pri" id="eoAsk">🙋 Ask manager to leave early</button>`), typeof eoStatus === 'function' && eoStatus(); }
 const el = $('#toast'); el.textContent = t; el.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => el.className = '', 3800); }
 const lsGet = (k, d) => { try { const v = localStorage.getItem('orbistest.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem('orbistest.' + k, JSON.stringify(v)); } catch { } };
@@ -2281,7 +2281,8 @@ const b = {};
 try { await loadNews(); b.news = S.ann.filter(a => !annSeen(a)).length; } catch { }
 try { const ids = isAdmin() ? S.emps.filter(e => e.id !== S.me.id).map(e => e.id) : S.team;
 if (ids.length) { const [lv, fx, xb] = await Promise.all([q(sb.from('leave_requests').select('employee_id,status,chain,step').eq('status', 'pending')), q(sb.from('punch_fixes').select('employee_id,status,chain,step').eq('status', 'pending')).catch(() => []), q(sb.from('extra_breaks').select('employee_id').eq('status', 'pending')).catch(() => [])]);
-b.team = [...lv, ...fx].filter(x => ids.includes(x.employee_id) && chainMine(x)).length + xb.filter(x => ids.includes(x.employee_id)).length; } } catch { }
+const eo = await q(sb.from('early_outs').select('employee_id').eq('status', 'pending')).catch(() => []);
+b.team = [...lv, ...fx].filter(x => ids.includes(x.employee_id) && chainMine(x)).length + xb.filter(x => ids.includes(x.employee_id)).length + eo.filter(x => ids.includes(x.employee_id)).length; } } catch { }
 S.badge = b; paintBadges(); return b;
 }
 function paintBadges() { document.querySelectorAll('nav a').forEach(a => { const k = a.getAttribute('href').slice(1), n = (S.badge || {})[k]; let em = a.querySelector('em.nb'); if (n) { if (!em) { em = document.createElement('em'); em.className = 'nb'; a.appendChild(em); } em.textContent = n; } else if (em) em.remove(); }); }
@@ -4092,6 +4093,8 @@ q(sb.from('appraisals').select('*')).catch(() => [])]);
 const since = addDays(t, -90), [rjL, rjF] = await Promise.all([q(sb.from('leave_requests').select('*').eq('status', 'rejected').gte('decided_at', since)).catch(() => []), q(sb.from('punch_fixes').select('*').eq('status', 'rejected').gte('decided_at', since)).catch(() => [])]);
 const mine = r => ids.includes(r.employee_id);
 const pd = r => mine(r) && r.status === 'pending', L = lv.filter(r => pd(r) && chainMine(r)), F = fx.filter(r => pd(r) && chainMine(r)), X = xb.filter(pd);
+const EO = (await q(sb.from('early_outs').select('*').eq('status', 'pending').order('created_at')).catch(() => [])).filter(pd);
+const eoAt = EO.length ? await q(sb.from('attendance').select('employee_id,day,in_at').in('employee_id', EO.map(r => r.employee_id)).eq('day', t)).catch(() => []) : [];
 const Wl = isAdmin() ? [...lv.filter(r => pd(r) && !chainMine(r)).map(r => ({ r, k: 'lv' })), ...fx.filter(r => pd(r) && !chainMine(r)).map(r => ({ r, k: 'fx' }))].sort((a, b) => String(a.r.created_at).localeCompare(String(b.r.created_at))) : [];
 const wBox = Wl.length ? `<div class="card"><div class="row"><h3>With reporting managers <span class="rjn" style="background:#eef1f8;color:#334">${Wl.length}</span></h3><span class="small muted">You can approve after the manager does</span></div><div class="stack" style="gap:8px">${Wl.map(({ r, k }) => `<div class="li ibx wmgr"><span class="ibk ${k}">${ico(k === 'lv' ? 'leave' : 'my')}</span><div class="grow"><b>${esc(empById(r.employee_id)?.name)} · ${k === 'lv' ? `${esc(ltName(r.type))} · ${lvDays(r)}` : r.kind === 'od' ? '🚗 On duty' : r.kind === 'brk' ? '☕ Break regularise' : 'Punch correction'}</b><small>${k === 'lv' ? fmtD(r.from_date) + (r.to_date !== r.from_date ? ' – ' + fmtD(r.to_date) : '') : fmtD(r.day)}${r.reason ? ' · ' + esc(r.reason) : ''} · asked ${ago(r.created_at)}</small></div>${chainBtns(r, k === 'lv' ? 'dl' : 'df')}</div>`).join('')}</div></div>` : '';
 S.aprAll = apr; const R = apr.filter(a => aprTodo(a) && a.employee_id !== S.me.id && (ids.includes(a.employee_id) || a.manager_id === S.me.id));
@@ -4104,6 +4107,7 @@ ${l.cert_path ? `<div class="certline">${certChips(l.cert_check)} <button class=
 ${chainBtns(l, 'dl')}</div>`; })() })),
 ...F.map(f => ({ at: f.created_at, r: f, k: 'fx', h: `<div class="li ibx"><span class="ibk fx">${ico('my')}</span><div class="grow"><b>${esc(empById(f.employee_id)?.name)} · ${f.kind === 'od' ? '🚗 On duty' : f.kind === 'brk' ? '☕ Break regularise' : 'Punch correction'} · ${fmtD(f.day)}</b><small>${f.place ? '📍 ' + esc(f.place) + ' · ' : ''}${fxT(f)} · ${esc(f.reason)} · asked ${ago(f.created_at)}</small></div>${chainBtns(f, 'dfx')}</div>` })),
 ...X.map(x => ({ at: x.created_at, r: x, k: 'xb', h: `<div class="li ibx"><span class="ibk xb">${ico('punch')}</span><div class="grow"><b>${esc(empById(x.employee_id)?.name)} · Extra break · ${x.minutes_req} min</b><small>${fmtD(x.day)} · ${esc(x.reason)} · asked ${ago(x.created_at)}</small></div><div class="hstack"><button class="btn sm good" data-dx="approved" data-id="${x.id}" data-m="${x.minutes_req}">Approve</button><button class="btn sm bad" data-dx="rejected" data-id="${x.id}">Reject</button></div></div>` })),
+...EO.map(x => { const ia = eoAt.find(a => a.employee_id === x.employee_id && a.day === x.day)?.in_at; return { at: x.created_at, r: x, k: 'eo', h: `<div class="li ibx"><span class="ibk xb">${ico('punch')}</span><div class="grow"><b>${esc(empById(x.employee_id)?.name)} · 🚪 Leave early${x.leave_at ? ' · ' + brT12(x.leave_at) : ''}</b><small>${fmtD(x.day)}${ia ? ' · checked in ' + hm12(ia) : ''} · ${esc(x.reason)} · asked ${ago(x.created_at)}</small></div><div class="hstack"><button class="btn sm good" data-deo="approved" data-id="${x.id}">Approve</button><button class="btn sm bad" data-deo="rejected" data-id="${x.id}">Reject</button></div></div>` }; }),
 ...R.map(a => ({ at: a.created_at, r: a, k: 'rv', h: `<div class="li ibx"><span class="ibk rv">${ico('reviews')}</span><div class="grow"><b>${esc(empById(a.employee_id)?.name)} · Performance review</b><small>${esc(a.cycle)} · ${APR_ST[a.status][0]} — waiting for you</small></div><div class="hstack"><button class="btn sm pri" data-apr="${a.id}">${aprCan(a).goals ? 'Set goals' : 'Review'}</button></div></div>` }))
 ].sort((a, b) => String(a.at).localeCompare(String(b.at)));
 const n = items.length;
@@ -5994,7 +5998,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
 try { const at = await rpc('task_mark_read', { p_id: b.dataset.tkread }); [S.tasks, S.planTasks].forEach(L => (L || []).forEach(x => { if (x.id === b.dataset.tkread) x.seen_at = at || new Date().toISOString(); })); toast('👁 Marked as read'); render(); }
 catch (er) { b.disabled = false; toast(errMsg(er), true); } });
 }
-{ const LIVE_T = ['tasks', 'task_comments', 'leave_requests', 'announcements', 'announcement_reads', 'work_plans', 'plan_reviews', 'extra_breaks', 'employees', 'wishes', 'appraisals', 'tickets', 'ticket_msgs', 'polls', 'poll_votes', 'advances', 'holidays', 'app_settings', 'punch_fixes', 'attendance', 'breaks'];
+{ const LIVE_T = ['tasks', 'task_comments', 'leave_requests', 'announcements', 'announcement_reads', 'work_plans', 'plan_reviews', 'extra_breaks', 'employees', 'wishes', 'appraisals', 'tickets', 'ticket_msgs', 'polls', 'poll_votes', 'advances', 'holidays', 'app_settings', 'punch_fixes', 'attendance', 'breaks', 'early_outs'];
 let lch = null, tmr = 0, pend = false, hidden = false;
 const busy = () => !!document.querySelector('dialog[open]') || !!document.activeElement?.matches?.('input,textarea,select,[contenteditable]') || S.busy || S.brPick;
 let lastLive = 0; async function liveRender() { if (!S.me || document.hidden) { pend = true; return; } if (Date.now() - lastLive < 12000) { clearTimeout(liveRender.t); liveRender.t = setTimeout(liveRender, 12000 - (Date.now() - lastLive)); return; } lastLive = Date.now(); if (busy()) { pend = true; return; } try { await authFresh(); } catch { }
@@ -6656,9 +6660,9 @@ try { const b = document.querySelector('#dlg[open] .tkdb'); if (b && S.tkDet) { 
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if ((m = tag.match(/^(?:tkd|tdn|tcm|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
-if ((m = tag.match(/^appr(lv|fx|xb)([0-9a-f-]{36})$/))) { S.ibMatch = { k: m[1], id: m[2] }; S.tmTab = 'inbox'; return; }
+if ((m = tag.match(/^appr(lv|fx|xb|eo)([0-9a-f-]{36})$/))) { S.ibMatch = { k: m[1], id: m[2] }; S.tmTab = 'inbox'; return; }
 if (tag === 'appr') { const nm = (ti.match(/^(\S+?)(?:'s| asked| applied)/) || [])[1] || '', dy = (bo.match(/(?:For|from) (\d{1,2} [A-Z][a-z]{2})/) || [])[1] || '';
-const k = /leave/i.test(ti) ? 'lv' : /extra break/i.test(ti) ? 'xb' : /punch correction|on duty/i.test(ti) ? 'fx' : '';
+const k = /leave early/i.test(ti) ? 'eo' : /leave/i.test(ti) ? 'lv' : /extra break/i.test(ti) ? 'xb' : /punch correction|on duty/i.test(ti) ? 'fx' : '';
 if (k && nm) { S.ibMatch = { k, first: nm, day: dy }; S.tmTab = 'inbox'; } } }
 function ibHit(i, f) { if (!f || i.k !== f.k) return false; if (f.id) return i.r.id === f.id;
 if (String(empById(i.r.employee_id)?.name || '').split(' ')[0].toLowerCase() !== String(f.first).toLowerCase()) return false;
@@ -6695,6 +6699,22 @@ const tot = rows.reduce((t, r) => t + r[7], 0);
 dlg(rows.length ? '✓ Bank file downloaded' : 'No bank file made', `<p>${rows.length} payment${rows.length === 1 ? '' : 's'} · total <b>${inr(tot)}</b>. The file has account numbers — keep it safe and delete it after uploading.</p>
 ${miss.length ? `<div class="msg warn"><b>${miss.length} left out — no bank account or IFSC saved in ORBIS:</b><br>${miss.map(esc).join(', ')}<br><span class="small">Add them in Employees → 🔒 details (Salary bank account), then download again.</span></div>` : ''}`, '');
 } catch (er) { toast(errMsg(er), true); g.disabled = false; g.textContent = '⬇ Download file'; } });
+const eoMgr = () => { const m = empById(S.me?.reports_to); return m ? m.name.split(' ')[0] : 'HR'; };
+async function eoMine() { try { return (await q(sb.from('early_outs').select('*').eq('employee_id', S.me.id).eq('day', todayStr()).order('created_at', { ascending: false })))[0] || null; } catch { return null; } }
+async function eoStatus() { const r = await eoMine(), el = $('#eoSt'), b = $('#eoAsk'); if (!el || !r || r.status === 'cancelled') return;
+if (r.status === 'pending') { el.innerHTML = `<div class="msg">🟡 Your request to leave early is waiting for <b>${esc(eoMgr())}</b> to approve. You'll get a notification.</div>`; b?.remove(); }
+else if (r.status === 'approved') { el.innerHTML = `<div class="msg good">✅ Approved by ${r.decided_by ? fName(r.decided_by) : esc(eoMgr())}. Close this and tap Check Out again.</div>`; b?.remove(); }
+else if (r.status === 'rejected') el.innerHTML = `<div class="msg bad">❌ Not approved${r.note ? ' · ' + esc(r.note) : ''}. You can ask again.</div>`; }
+function eoForm() { const n = new Date(), v = pad(n.getHours()) + ':' + pad(n.getMinutes());
+dlg('🙋 Ask to leave early', `<p class="small muted" style="margin:0 0 8px">Your request goes to <b>${esc(eoMgr())}</b>${empById(S.me?.reports_to) ? ' (and HR)' : ''}. Once approved you can check out straight away.</p><label>Leaving at<input type="time" id="eo_t" value="${v}"></label><label>Reason<input id="eo_r" maxlength="160" placeholder="e.g. Hospital visit, family function"></label>`, `<button class="btn pri" id="eo_send">Send request</button>`); }
+document.addEventListener('click', async e => {
+if (e.target.closest('#eoAsk')) return eoForm();
+const s = e.target.closest('#eo_send'); if (s) { const r = $('#eo_r').value.trim(); if (r.length < 2) return toast('Write the reason', true); s.disabled = true;
+try { await q(sb.from('early_outs').insert({ employee_id: S.me.id, day: todayStr(), leave_at: $('#eo_t').value || null, reason: r })); closeDlg(); toast(`Request sent to ${eoMgr()} ✓`); }
+catch (er) { s.disabled = false; toast(/duplicate|unique/i.test(errMsg(er)) ? 'You have already asked today — wait for the reply' : errMsg(er), true); } return; }
+const d = e.target.closest('[data-deo]'); if (!d) return; let note = null;
+if (d.dataset.deo === 'rejected') { note = prompt('Reason for not approving (optional)', ''); if (note === null) return; }
+d.disabled = true; try { await rpc('decide_early', { p_id: d.dataset.id, p_status: d.dataset.deo, p_note: note || null }); toast(d.dataset.deo === 'approved' ? 'Approved — they can check out now ✓' : 'Not approved'); refreshBadges(); render(); } catch (er) { d.disabled = false; toast(errMsg(er), true); } });
 function coAuto(x) { return ['md', 'dev'].includes(x.access) ? 'MD / developer access' : x.no_punch ? 'No punching needed' : /^warehouse$/i.test(x.dept || '') || /warehouse/i.test(x.desig || '') ? 'Warehouse staff' : ''; }
 function coRuleBox(x) { const au = coAuto(x), t = todayStr(), all = (C().checkoutExempt || []).includes(x.code), day = ((C().checkoutExemptDay || {})[t] || []).includes(x.code);
 return `<div class="card soft" id="e_corule"><b>⏱ Check-out time rule</b><p class="small muted" style="margin:2px 0 6px">Normal rule: check out only after a full working day from check-in${(C().breakRuleOffices || ['Kochi']).length ? ` · ${esc((C().breakRuleOffices || ['Kochi']).join(', '))}: at least 60 min break counted` : ''}.</p>
