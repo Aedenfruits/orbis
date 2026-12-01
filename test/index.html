@@ -6729,6 +6729,13 @@ if (on) { const bar = document.querySelector('.mtop'); de.classList.toggle('ltSh
 if (Math.abs(y - lastY) > 6) { de.classList.toggle('astHide', y > lastY && y > 140); lastY = y; } };
 addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
 const _fm2 = finishMain; finishMain = function () { _fm2(); document.documentElement.classList.remove('astHide', 'ltShow'); lastY = 0; tick(); }; }
+{ let hid = 0, day = todayStr(), going = false;
+const fresh = async () => { if (going || !S.me || document.querySelector('dialog[open]') || document.activeElement?.matches?.('input,textarea,select')) return; going = true;
+try { try { await sb.auth.refreshSession(); } catch { }
+if (todayStr() !== day) { day = todayStr(); try { await loadCore(); } catch { } if (S.view !== 'punch') location.hash = 'punch'; }
+await render(); } catch { } finally { going = false; } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); return; } const long = hid && Date.now() - hid > 5 * 60000; hid = 0; if (long || todayStr() !== day) fresh(); });
+setInterval(() => { if (!document.hidden && todayStr() !== day) fresh(); }, 60000); }
 const eoMgr = () => { const m = empById(S.me?.reports_to); return m ? m.name.split(' ')[0] : 'HR'; };
 async function eoMine() { try { return (await q(sb.from('early_outs').select('*').eq('employee_id', S.me.id).eq('day', todayStr()).order('created_at', { ascending: false })))[0] || null; } catch { return null; } }
 async function eoStatus() { const r = await eoMine(), el = $('#eoSt'), b = $('#eoAsk'); if (!el || !r || r.status === 'cancelled') return;
