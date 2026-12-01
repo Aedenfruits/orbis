@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796121250"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796122177"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -737,7 +737,7 @@ const idx = JSON.parse(localStorage.getItem('orbis.qcidx') || '[]').filter(x => 
 catch { try { for (const x of JSON.parse(localStorage.getItem('orbis.qcidx') || '[]').splice(0, 40)) localStorage.removeItem('orbis.qc.' + x); } catch { } } }
 function qcClear() { QC.mem.clear(); try { for (const k of Object.keys(localStorage)) if (k.startsWith('orbis.qc')) localStorage.removeItem(k); } catch { } }
 function qcPill(on) { let el = document.getElementById('qcPill');
-if (on) { QC.slow = Date.now(); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="qcPill">🐢 Slow internet · showing saved data · updating…</div>'); } }
+if (on) { QC.slow = Date.now(); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="qcPill">⏳ Taking a little longer · showing saved data · updating…</div>'); } }
 else if (el && Date.now() - QC.slow > 600) el.remove(); }
 function qcRerender() { clearTimeout(QC.rr); QC.rr = setTimeout(async () => { qcPill(false);
 const ae = document.activeElement; if (document.querySelector('dialog[open]') || (ae && /input|textarea|select/i.test(ae.tagName)) || S.view === 'games') return;
@@ -5519,7 +5519,7 @@ setInterval(() => { if (S.view === 'punch') freshen(true); }, 120000); }
 const reRender = async () => { if (document.querySelector('dialog[open]')) return; await quietRender(); };
 const onChange = p => { const emp = (p.new || p.old || {}).employee_id; if (!S.me) return;
 if (emp === S.me.id) { clearTimeout(tMe); tMe = setTimeout(async () => { try { await loadToday(); if (['punch', 'my', 'register', 'regularise', 'fix'].includes(S.view)) reRender(); } catch { } }, 350); }
-else if (['team', 'insights', 'register'].includes(S.view)) { clearTimeout(tTeam); tTeam = setTimeout(reRender, 1500); } };
+else if (['team', 'insights', 'register'].includes(S.view)) { clearTimeout(tTeam); tTeam = setTimeout(reRender, 2000 + Math.floor(Math.random() * 6000)); } };
 const rtStart = () => { if (ch || !S.me || !S.session || !sb.channel) return;
 try { ch = sb.channel('orbis-live-' + S.me.id)
 .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, onChange)
@@ -5928,21 +5928,21 @@ catch (er) { b.disabled = false; toast(errMsg(er), true); } });
 { const LIVE_T = ['tasks', 'task_comments', 'leave_requests', 'announcements', 'announcement_reads', 'work_plans', 'plan_reviews', 'extra_breaks', 'employees', 'wishes', 'appraisals', 'tickets', 'ticket_msgs', 'polls', 'poll_votes', 'advances', 'holidays', 'app_settings', 'punch_fixes', 'attendance', 'breaks'];
 let lch = null, tmr = 0, pend = false, hidden = false;
 const busy = () => !!document.querySelector('dialog[open]') || !!document.activeElement?.matches?.('input,textarea,select,[contenteditable]') || S.busy || S.brPick;
-let lastLive = 0; async function liveRender() { if (!S.me || document.hidden) { pend = true; return; } if (Date.now() - lastLive < 5000) { clearTimeout(liveRender.t); liveRender.t = setTimeout(liveRender, 5000 - (Date.now() - lastLive)); return; } lastLive = Date.now(); if (busy()) { pend = true; return; } try { await authFresh(); } catch { }
+let lastLive = 0; async function liveRender() { if (!S.me || document.hidden) { pend = true; return; } if (Date.now() - lastLive < 12000) { clearTimeout(liveRender.t); liveRender.t = setTimeout(liveRender, 12000 - (Date.now() - lastLive)); return; } lastLive = Date.now(); if (busy()) { pend = true; return; } try { await authFresh(); } catch { }
 pend = false;
 try { if (typeof refreshBadges === 'function') refreshBadges(); } catch { }
 if (['games'].includes(S.view)) return; try { await quietRender(); } catch { } }
 const kick = p => { const t = p?.table; if (t === 'employees' || t === 'app_settings' || t === 'holidays') { S.coreStale = true; }
-clearTimeout(tmr); tmr = setTimeout(async () => { if (S.coreStale && !busy()) { S.coreStale = false; try { await loadCore(); } catch { } } liveRender(); }, 1200); };
+clearTimeout(tmr); tmr = setTimeout(async () => { if (S.coreStale && !busy()) { S.coreStale = false; try { await loadCore(); } catch { } } liveRender(); }, 1500 + Math.floor(Math.random() * 7000)); };
 const liveRt = () => { if (lch || !S.me || !S.session || !sb.channel) return;
-try { let c = sb.channel('orbis-all-' + S.me.id); LIVE_T.forEach(t => { c = c.on('postgres_changes', { event: '*', schema: 'public', table: t }, kick); });
+try { let c = sb.channel('orbis-all-' + S.me.id); LIVE_T.filter(t => isAdmin() || !['announcement_reads', 'poll_votes'].includes(t)).forEach(t => { c = c.on('postgres_changes', { event: '*', schema: 'public', table: t }, kick); });
 const me = c; lch = c; c.subscribe(st => { if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && lch === me) { lch = null; setTimeout(() => { try { sb.removeChannel(me); } catch { } }, 0); setTimeout(liveRt, 10000); } }); } catch { lch = null; } };
 const _rrL = render; render = async function () { const r = await _rrL.apply(this, arguments); liveRt(); return r; };
 document.addEventListener('focusout', () => setTimeout(() => { if (pend) liveRender(); }, 400));
 document.addEventListener('close', () => setTimeout(() => { if (pend) liveRender(); }, 400), true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pend) liveRender(); });
 setInterval(() => { if (!lch && S.me && !document.hidden) liveRender(); }, 60000);
-setInterval(() => { if (S.me && !document.hidden && ['tasks', 'team', 'register', 'news', 'plan'].includes(S.view)) liveRender(); }, 15000);
+setInterval(() => { if (S.me && !document.hidden && ['tasks', 'team', 'register', 'news', 'plan'].includes(S.view)) liveRender(); }, 45000);
 sb.auth.onAuthStateChange?.(ev => { if (ev === 'SIGNED_OUT' && lch) { try { sb.removeChannel(lch); } catch { } lch = null; } });
 }
 document.addEventListener('click', async e => { const b = e.target.closest('#fdGo'); if (!b) return; const p = ($('#fdPurp')?.value || '').trim();
