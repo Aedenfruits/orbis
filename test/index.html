@@ -6805,6 +6805,8 @@ const css = document.createElement('style'); css.textContent = `
 .mtab a,.mtab button{z-index:1}
 .mtab .mind{position:absolute;top:0;left:0;width:26px;height:3px;border-radius:0 0 4px 4px;background:var(--pink);pointer-events:none;z-index:2}
 .mtab.mslide .on::before{opacity:0}
+.spill{position:absolute;left:0;top:0;border-radius:10px;background:rgba(255,255,255,.12);box-shadow:inset 3px 0 0 var(--pink);pointer-events:none;z-index:0}
+.sslide>a.on{background:transparent!important;box-shadow:none!important}
 #main.pmpush{box-shadow:-18px 0 40px rgba(16,24,40,.10)}
 #main.stale{opacity:.82!important;transition:opacity .3s ease!important}`;
 document.head.appendChild(css);
@@ -6831,9 +6833,16 @@ function counters(m) { m.querySelectorAll('.kpis b').forEach(b => { const s = b.
 const step = now => { if (!b.isConnected) return; const p = Math.min(1, (now - t0) / D); b.textContent = p < 1 ? Math.round(n * (1 - Math.pow(1 - p, 4))) : s; if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
 function stagger(m, base) { const box = m.querySelector(':scope > .stack') || m; [...box.children].filter(k => !k.classList.contains('backbar') && k.offsetHeight > 0 && k.getBoundingClientRect().top < innerHeight).slice(0, 8)
 .forEach((k, i) => k.animate([{ opacity: 0, transform: 'translateY(22px) scale(.97)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 560, delay: base + i * 55, easing: SOFT, fill: 'backwards' })); }
+let lastSide = null;
+function sidePill(animate) { const on = document.querySelector('nav.side a.on'); if (!on) { lastSide = null; return; } const par = on.parentElement; const y = on.offsetTop, x = on.offsetLeft, w = on.offsetWidth, h = on.offsetHeight;
+if (animate && lastSide && lastSide.par === par.className && Math.abs(lastSide.y - y) > 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+const p = document.createElement('i'); p.className = 'spill'; Object.assign(p.style, { left: x + 'px', width: w + 'px', height: h + 'px' }); par.prepend(p); par.classList.add('sslide');
+const a = p.animate([{ transform: `translateY(${lastSide.y}px)` }, { transform: `translateY(${y}px)` }], { duration: 480, easing: SPRING, fill: 'forwards' }); a.onfinish = () => { par.classList.remove('sslide'); p.remove(); }; }
+lastSide = { y, par: par.className }; }
 function pmNav() { const m = $('#main'); const nav = document.querySelector('.mtab'), on = nav?.querySelector('.on');
-if (S.pmV === S.view) { pill(nav, on, false); snap = null; return; }
+if (S.pmV === S.view) { pill(nav, on, false); try { sidePill(false); } catch { } snap = null; return; }
 const prev = S.pmV; S.pmV = S.view; const old = snap; snap = null; if (!m || !m.animate) return;
+try { sidePill(prev != null); } catch { }
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; pill(nav, on, !reduce && prev != null);
 if (reduce || prev == null) { back = false; hist.push(S.view); return; }
 if (hist.length > 1 && hist[hist.length - 2] === S.view) { back = true; hist.pop(); } else { hist.push(S.view); if (hist.length > 30) hist.shift(); }
