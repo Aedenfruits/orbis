@@ -2485,7 +2485,7 @@ return `<div class="stack narrow"><div><span class="eyebrow">Salary</span><h2>My
 ${rows.length ? `<div class="card"><div class="stack" style="gap:6px">${rows.map(s => `<div class="li"><div><b>${esc(monthName(s.month))}${s.month > seen ? ' <span class="chip pink" style="vertical-align:2px;margin-left:4px">New</span>' : ''}</b><small>${s.data?.payable} paid days · gross ${inr(s.data?.gross)}</small></div><div class="hstack"><b>${inr(s.data?.net)}</b><button class="btn sm pri" data-myslip="${s.id}">Open</button></div></div>`).join('')}</div></div>` : '<div class="card muted">No payslips yet. They appear here when HR publishes the month’s salary.</div>'}</div>`;
 };
 const TST = { open: ['Pending', '', '⏳'], doing: ['Ongoing', 'warn', '🔄'], review: ['Under review', 'info', '👀'], done: ['Completed', 'good', '✅'] };
-function taskPeople() { const ids = isAdmin() ? S.emps.filter(e => e.active).map(e => e.id) : [S.me.id, ...S.team]; return S.emps.filter(e => e.active && ids.includes(e.id)); }
+function taskPeople() { const ids = isAdmin() ? S.emps.filter(e => e.active).map(e => e.id) : [S.me.id, ...S.team, ...(S.me.dept ? S.emps.filter(e => e.active && e.dept === S.me.dept).map(e => e.id) : [])]; return S.emps.filter(e => e.active && e.access !== 'dev' && ids.includes(e.id) || e.id === S.me.id); }
 function tkPill(id) { const e = empById(id), me = id === S.me.id; return `<span class="tkp${me ? ' me' : ''}"><i>${esc(initials(e?.name || '?'))}</i>${me ? 'You' : esc(String(e?.name || '—').split(' ')[0])}</span>`; }
 function taskCard(t) {
 const mine = t.assigned_to === S.me.id, gave = t.assigned_by === S.me.id, today = todayStr(); const od = t.due && t.status !== 'done' && t.due < today;
