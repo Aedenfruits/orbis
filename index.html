@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796174401"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796184841"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -2397,7 +2397,7 @@ return `<div class="stack narrow"><div><span class="eyebrow">Salary</span><h2>My
 ${rows.length ? `<div class="card"><div class="stack" style="gap:6px">${rows.map(s => `<div class="li"><div><b>${esc(monthName(s.month))}${s.month > seen ? ' <span class="chip pink" style="vertical-align:2px;margin-left:4px">New</span>' : ''}</b><small>${s.data?.payable} paid days · gross ${inr(s.data?.gross)}</small></div><div class="hstack"><b>${inr(s.data?.net)}</b><button class="btn sm pri" data-myslip="${s.id}">Open</button></div></div>`).join('')}</div></div>` : '<div class="card muted">No payslips yet. They appear here when HR publishes the month’s salary.</div>'}</div>`;
 };
 const TST = { open: ['Pending', '', '⏳'], doing: ['Ongoing', 'warn', '🔄'], review: ['Under review', 'info', '👀'], done: ['Completed', 'good', '✅'] };
-function taskPeople() { const ids = isAdmin() ? S.emps.filter(e => e.active).map(e => e.id) : [S.me.id, ...S.team]; return S.emps.filter(e => e.active && ids.includes(e.id)); }
+function taskPeople() { const md = S.me.dept || '', ids = isAdmin() ? S.emps.filter(e => e.active).map(e => e.id) : [S.me.id, ...(S.team || []), ...(md ? S.emps.filter(e => e.active && e.dept === md).map(e => e.id) : [])]; return S.emps.filter(e => e.active && ids.includes(e.id)); }
 function tkPill(id) { const e = empById(id), me = id === S.me.id; return `<span class="tkp${me ? ' me' : ''}"><i>${esc(initials(e?.name || '?'))}</i>${me ? 'You' : esc(String(e?.name || '—').split(' ')[0])}</span>`; }
 function taskCard(t) {
 const mine = t.assigned_to === S.me.id, gave = t.assigned_by === S.me.id, today = todayStr(); const od = t.due && t.status !== 'done' && t.due < today;
