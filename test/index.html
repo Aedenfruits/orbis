@@ -6764,6 +6764,11 @@ const w = window.open('', '_blank'); if (!w) return toast(popMsg || 'Allow pop-u
 openSlip = (d, ym) => showDoc(payslipHTML(d, ym), 'Allow pop-ups for aedenorbis.com to open the payslip');
 openDoc = html => showDoc(html);
 window.addEventListener('popstate', () => { if (document.getElementById('docov')) closeDocOv(); });
+{ const _rAa = render; let busy = false; render = async function () { const r = await _rAa.apply(this, arguments);
+try { if (S.view === 'news' && S.me && !busy && (S.ann || []).length) { const un = S.ann.filter(a => !annSeen(a)); if (un.length) { busy = true;
+const rows = un.map(a => ({ ann_id: a.id, employee_id: S.me.id }));
+q(sb.from('announcement_reads').upsert(rows, { onConflict: 'ann_id,employee_id', ignoreDuplicates: true })).then(() => { (S.annReads = S.annReads || []).push(...rows); S.badge = { ...(S.badge || {}), news: 0 }; refreshBadges(); }).catch(() => { }).finally(() => { busy = false; }); } } } catch { }
+return r; }; }
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
