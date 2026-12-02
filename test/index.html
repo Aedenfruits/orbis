@@ -6754,8 +6754,10 @@ catch (er) { s.disabled = false; s.textContent = 'Save changes'; toast(errMsg(er
 });
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
-if ((m = tag.match(/^(?:tkd|tdn|tcm|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
-if ((m = tag.match(/^appr(lv|fx|xb|eo)([0-9a-f-]{36})$/))) { S.ibMatch = { k: m[1], id: m[2] }; S.tmTab = 'inbox'; return; }
+if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
+if ((m = tag.match(/^txd([0-9a-f-]{36})$/))) { q(sb.from('task_extensions').select('task_id').eq('id', m[1]).maybeSingle()).then(x => { if (x?.task_id) { S.tkGo = x.task_id; if (S.view === 'tasks') render(); } }).catch(() => { }); return; }
+if ((m = tag.match(/^tkm([0-9a-f-]{36})$/))) { S.hlGo = m[1]; S.helpTab = 'ask'; return; }
+if ((m = tag.match(/^appr(lv|fx|xb|eo|tx)([0-9a-f-]{36})$/))) { S.ibMatch = { k: m[1], id: m[2] }; S.tmTab = 'inbox'; return; }
 if (tag === 'appr') { const nm = (ti.match(/^(\S+?)(?:'s| asked| applied)/) || [])[1] || '', dy = (bo.match(/(?:For|from) (\d{1,2} [A-Z][a-z]{2})/) || [])[1] || '';
 const k = /leave early/i.test(ti) ? 'eo' : /leave/i.test(ti) ? 'lv' : /extra break/i.test(ti) ? 'xb' : /punch correction|on duty/i.test(ti) ? 'fx' : '';
 if (k && nm) { S.ibMatch = { k, first: nm, day: dy }; S.tmTab = 'inbox'; } } }
@@ -6771,6 +6773,7 @@ try { if (S.ibMatch && !(S.view === 'team' && S.tmTab === 'inbox')) S.ibMatch = 
 if (S.tkGo && S.view === 'tasks' && typeof tkDet === 'function') { const id = S.tkGo; S.tkGo = '';
 if (!(S.tasks || []).some(t => t.id === id)) { const x = await q(sb.from('tasks').select('*').eq('id', id).maybeSingle()).catch(() => null); if (x) (S.tasks = S.tasks || []).push(x); else toast('This task is no longer available', true); }
 if ((S.tasks || []).some(t => t.id === id)) tkDet(id); }
+if (S.hlGo && S.view === 'help' && typeof tkOpen === 'function') { const id = S.hlGo; S.hlGo = ''; if ((S.tkAll || []).some(t => t.id === id)) tkOpen(id); }
 if (S.ibMatch && S.view === 'team') document.querySelector('.ibfoc')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch { }
 return r; }; }
 function bankDlg(ym) { S.bankYm = ym; const B = lsGet('bankFile', {}) || {}, t = todayStr(), n = (S.paySlips || []).filter(s => Number(s.data?.net) > 0).length;
