@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796234232"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796234630"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -788,10 +788,11 @@ async function q(p) {
 const isGet = p && p.method === 'GET' && p.url && S.me;
 if (!isGet) { const { data, error } = await p; if (p && p.method && p.method !== 'GET') QC.lastWrite = Date.now(); if (error) throw error; return data; }
 const key = qcKey(String(p.url)), cached = Date.now() - QC.lastWrite > 20000 ? qcGet(key) : null;
+try { pfRec(p); } catch { }
 const net = (async () => { const { data, error } = await p; if (error) throw error; qcSet(key, data); if (document.getElementById('qcPill') && Date.now() - QC.slow > 1500) document.getElementById('qcPill').remove(); return data; })();
 if (!cached) return Promise.race([net, new Promise((_, no) => setTimeout(() => no(new Error('Request timed out')), 20000))]);
 const fast = net.then(d => ({ d }), e => ({ e }));
-const r = await Promise.race([fast, new Promise(res => setTimeout(() => res(null), 80))]);
+const r = await Promise.race([fast, new Promise(res => setTimeout(() => res(null), S.navFast ? 0 : 80))]);
 if (r) { if (r.e) { if (qcNetErr(r.e)) { qcPill(true); return cached.d; } throw r.e; } return r.d; }
 const pt = setTimeout(() => qcPill(true), 3000);
 fast.then(x => { clearTimeout(pt); if (x && !x.e) { if (JSON.stringify(x.d) !== JSON.stringify(cached.d)) qcRerender(); else qcPill(false); } });
@@ -6661,14 +6662,14 @@ window.addEventListener('popstate', () => { if (document.getElementById('docov')
 { const _rAa = render; let busy = false; render = async function () { const r = await _rAa.apply(this, arguments);
 try { if (S.view === 'news' && S.me && !busy && (S.ann || []).length) { const un = S.ann.filter(a => !annSeen(a)); if (un.length) { busy = true;
 const rows = un.map(a => ({ ann_id: a.id, employee_id: S.me.id }));
-q(sb.from('announcement_reads').upsert(rows, { onConflict: 'ann_id,employee_id', ignoreDuplicates: true })).then(() => { (S.annReads = S.annReads || []).push(...rows); S.badge = { ...(S.badge || {}), news: 0 }; refreshBadges(); }).catch(() => { }).finally(() => { busy = false; }); } } } catch { }
+sb.from('announcement_reads').upsert(rows, { onConflict: 'ann_id,employee_id', ignoreDuplicates: true }).then(({ error }) => { if (error) throw error; }).then(() => { (S.annReads = S.annReads || []).push(...rows); S.badge = { ...(S.badge || {}), news: 0 }; refreshBadges(); }).catch(() => { }).finally(() => { busy = false; }); } } } catch { }
 return r; }; }
 let nfU = null, nfUT = 0;
 async function nfUnread() { if (!nfU || Date.now() - nfUT > 20000) { nfUT = Date.now(); nfU = await q(sb.from('notifications').select('id,tag').eq('employee_id', S.me.id).is('read_at', null).limit(200)).catch(() => []); } return nfU || []; }
 async function nfClear(test) { if (!S.me) return;
 try { const L = await nfUnread(), hit = L.filter(n => test(String(n.tag || '')));
 if (hit.length) { const t = new Date().toISOString(), ids = hit.map(n => n.id); nfU = L.filter(n => !ids.includes(n.id)); (S.nf || []).forEach(n => { if (ids.includes(n.id)) n.read_at = t; });
-await q(sb.from('notifications').update({ read_at: t }).in('id', ids)); try { refreshBadges(); } catch { } } } catch { }
+await sb.from('notifications').update({ read_at: t }).in('id', ids); try { refreshBadges(); } catch { } } } catch { }
 try { const r = await navigator.serviceWorker?.ready; ((r && await r.getNotifications()) || []).forEach(n => { if (test(String(n.tag || n.data?.tag || ''))) n.close(); }); } catch { } }
 const NFV = { news: /^(ann|pol|wsh)/, pay: /^pay$/, leave: /^lv/, my: /^fx/, plan: /^(wpo|prv)/, setup: /^drq$/, team: /^(appr|brkm|brt|nout)/, help: /^tkn$/,
 punch: /^(in|out|r820|r1800|brk)$|^(xb|eo)[0-9a-f-]{36}$/ };
@@ -6762,6 +6763,19 @@ window.pmNav = pmNav; try { pmEnter = pmNav; } catch { }
 const _rPn = render; render = async function () { if (S.me && S.pmV != null && S.view !== S.pmV && !snap && !wide() && !(tabs().includes(S.view) && tabs().includes(S.pmV))) snap = takeSnap(); const r = await _rPn.apply(this, arguments); try { pmNav(); } catch { } return r; };
 addEventListener('resize', () => { try { lastPill = null; lastX = null; const nav = document.querySelector('.mtab'); pill(nav, nav?.querySelector('.on'), false); } catch { } });
 })();
+const PFX = { k: 'orbis.pf.', busy: false };
+function pfRec(p) { const v = S.view; if (!v || !S.me || !p?.url) return; const u = String(p.url); const hd = p.headers; const acc = (hd && (hd.get ? hd.get('Accept') : (hd.Accept || hd.accept))) || '';
+const key = PFX.k + S.me.id + '.' + v; let L = []; try { L = JSON.parse(localStorage.getItem(key) || '[]'); } catch { }
+if (L.some(x => x[0] === u)) return; L.push([u, acc]); while (L.length > 30) L.shift(); try { localStorage.setItem(key, JSON.stringify(L)); } catch { } }
+async function pfRun(views) { if (PFX.busy || !S.me || navigator.onLine === false || navigator.connection?.saveData) return; PFX.busy = true;
+try { const tok = (await sb.auth.getSession())?.data?.session?.access_token; if (!tok) return;
+const jobs = []; for (const v of views) { if (v === S.view) continue; let L = []; try { L = JSON.parse(localStorage.getItem(PFX.k + S.me.id + '.' + v) || '[]'); } catch { } for (const [u, acc] of L) { const k = qcKey(u), c = QC.mem.get(k); if (c && Date.now() - c.t < 60000) continue; jobs.push([u, acc, k]); } }
+const go = async () => { while (jobs.length) { const [u, acc, k] = jobs.shift(); if (Date.now() - QC.lastWrite < 20000) return;
+try { const r = await fetch(u, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, Accept: acc || 'application/json' } }); if (r.ok) { const d = r.status === 204 ? null : await r.json(); qcSet(k, d); } } catch { } } };
+await Promise.all([go(), go(), go()]); } finally { PFX.busy = false; } }
+{ const _rPf = render; render = async function () { const ch = S.view !== S.pfV; S.pfV = S.view; if (ch && S.view !== 'punch') S.navFast = true; try { return await _rPf.apply(this, arguments); } finally { S.navFast = false; } }; }
+setTimeout(function pfLoop() { try { if (S.me && document.visibilityState === 'visible') pfRun([...(typeof TABS !== 'undefined' ? TABS.map(t => t[0]) : []), 'my', 'plan', 'team', 'pay']); } catch { } setTimeout(pfLoop, 90000); }, 2500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => { try { pfRun((typeof TABS !== 'undefined' ? TABS.map(t => t[0]) : [])); } catch { } }, 1200); });
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
