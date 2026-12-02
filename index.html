@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796227535"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796227907"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -6663,6 +6663,18 @@ try { if (S.view === 'news' && S.me && !busy && (S.ann || []).length) { const un
 const rows = un.map(a => ({ ann_id: a.id, employee_id: S.me.id }));
 q(sb.from('announcement_reads').upsert(rows, { onConflict: 'ann_id,employee_id', ignoreDuplicates: true })).then(() => { (S.annReads = S.annReads || []).push(...rows); S.badge = { ...(S.badge || {}), news: 0 }; refreshBadges(); }).catch(() => { }).finally(() => { busy = false; }); } } } catch { }
 return r; }; }
+let nfU = null, nfUT = 0;
+async function nfUnread() { if (!nfU || Date.now() - nfUT > 20000) { nfUT = Date.now(); nfU = await q(sb.from('notifications').select('id,tag').eq('employee_id', S.me.id).is('read_at', null).limit(200)).catch(() => []); } return nfU || []; }
+async function nfClear(test) { if (!S.me) return;
+try { const L = await nfUnread(), hit = L.filter(n => test(String(n.tag || '')));
+if (hit.length) { const t = new Date().toISOString(), ids = hit.map(n => n.id); nfU = L.filter(n => !ids.includes(n.id)); (S.nf || []).forEach(n => { if (ids.includes(n.id)) n.read_at = t; });
+await q(sb.from('notifications').update({ read_at: t }).in('id', ids)); try { refreshBadges(); } catch { } } } catch { }
+try { const r = await navigator.serviceWorker?.ready; ((r && await r.getNotifications()) || []).forEach(n => { if (test(String(n.tag || n.data?.tag || ''))) n.close(); }); } catch { } }
+const NFV = { news: /^(ann|pol|wsh)/, pay: /^pay$/, leave: /^lv/, my: /^fx/, plan: /^(wpo|prv)/, setup: /^drq$/, team: /^(appr|brkm|brt|nout)/, help: /^tkn$/,
+punch: /^(in|out|r820|r1800|brk)$|^(xb|eo)[0-9a-f-]{36}$/ };
+{ const _rNr = render; render = async function () { const r = await _rNr.apply(this, arguments); try { const re = NFV[S.view]; if (re && S.me) nfClear(t => re.test(t)); } catch { } return r; }; }
+{ const _tdN = tkDet; tkDet = function (id, ...a) { const r = _tdN.call(this, id, ...a); if (id) nfClear(t => t.endsWith(id)); return r; }; }
+if (typeof tkOpen === 'function') { const _toN = tkOpen; tkOpen = async function (id, ...a) { const r = await _toN.call(this, id, ...a); if (id) nfClear(t => t === 'tkm' + id); return r; }; }
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
