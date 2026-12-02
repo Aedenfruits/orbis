@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796198761"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796199421"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -5805,7 +5805,9 @@ return `<div class="stack"><div class="pgh"><div><button class="btn sm" data-gam
 <div class="card pbcard" id="mdCard"><div class="pbwrap" id="mdWrap"><canvas id="mdC"></canvas>
 <div class="pbov" id="mdOv"><div class="pbt">🥭 Mango Dash</div><p>Run and jump through the crate world!<br>Collect fruit 🍎 and stars ⭐, <b>jump on bugs</b> 🪲 to stomp them, reach the <b>Aeden flag</b>.</p><p class="small">Phone: ◀ ▶ to run, ⤒ to jump · Computer: arrow keys + space</p><button class="btn pri big" data-gstart="mango">▶ Play</button><div class="small" style="margin-top:10px;opacity:.8">Your best: <b>${gBest('mario')}</b></div></div></div><div class="mdpad"><div><button data-mdk="L">◀</button><button data-mdk="R">▶</button></div><button data-mdk="J" class="j">⤒ Jump</button></div></div>${gLbCard('Mango Dash heroes')}</div>`; };
 }
-async function openWelcome() { if (S.inWelcome) { if (location.hash === '#welcome') location.hash = '#punch'; return; } S.inWelcome = true; try { await Promise.race([splash(), new Promise(r => setTimeout(r, 15000))]); } catch { } finally { S.inWelcome = false; } if (location.hash === '#welcome') location.hash = '#punch'; else route(); }
+async function openWelcome() { if (S.inWelcome && document.querySelector('.authbox.splash')) return; S.inWelcome = true;
+const watch = new Promise(r => { const chk = () => { if (!S.inWelcome) return; if (!document.querySelector('.authbox.splash')) return r(); setTimeout(chk, 2500); }; setTimeout(chk, 2500); });
+try { await Promise.race([splash(), watch]); } catch { } finally { S.inWelcome = false; } if (location.hash === '#welcome') location.hash = '#punch'; else route(); }
 VIEWS.welcome = async () => { setTimeout(openWelcome, 0); return '<div class="center muted" style="padding:40px">Opening…</div>'; };
 { const _nw = navList; navList = function () { const n = _nw(); if (!n.some(x => x[0] === 'welcome')) n.push(['welcome', 'Welcome screen', '✨']); return n; };
 const me = MGROUPS.find(g => g[0] === 'Me'); if (me && !me[1].includes('welcome')) me[1].unshift('welcome');
