@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796233945"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796234232"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -6702,7 +6702,7 @@ const css = document.createElement('style'); css.textContent = `
 .spill{position:absolute;left:0;top:0;border-radius:10px;background:rgba(255,255,255,.12);box-shadow:inset 3px 0 0 var(--pink);pointer-events:none;z-index:0}
 .sslide>a.on{background:transparent!important;box-shadow:none!important}
 #main.pmpush{box-shadow:-18px 0 40px rgba(16,24,40,.10)}
-#main.stale{opacity:.82!important;transition:opacity .3s ease!important}`;
+#main.stale{opacity:1!important;transition:none!important;animation:pmDim .16s ease .12s both}@keyframes pmDim{from{opacity:1}to{opacity:.5}}`;
 document.head.appendChild(css);
 const IOS = 'cubic-bezier(.32,.72,0,1)', SOFT = 'cubic-bezier(.2,.8,.2,1)', SPRING = 'cubic-bezier(.34,1.45,.64,1)';
 let back = false, lastPill = null, lastX = null, snap = null;
@@ -6715,23 +6715,23 @@ const c = m.cloneNode(true); c.classList.remove('stale'); c.querySelectorAll('[i
 return { c, r: { top: r.top, left: r.left, width: r.width, vh: innerHeight } }; }
 function pill(nav, on, animate) { if (!nav || !on) return; const nr = nav.getBoundingClientRect(), r = on.getBoundingClientRect(); const x = r.left - nr.left + 4, w = r.width - 8;
 let p = nav.querySelector('.mpill'); if (!p) { p = document.createElement('i'); p.className = 'mpill'; nav.prepend(p); } p.style.width = w + 'px';
-if (animate && lastPill != null && Math.abs(lastPill - x) > 2) p.animate([{ transform: `translateX(${lastPill}px)` }, { transform: `translateX(${x}px)` }], { duration: 520, easing: SPRING, fill: 'forwards' });
+if (animate && lastPill != null && Math.abs(lastPill - x) > 2) p.animate([{ transform: `translateX(${lastPill}px)` }, { transform: `translateX(${x}px)` }], { duration: 380, easing: SPRING, fill: 'forwards' });
 else p.style.transform = `translateX(${x}px)`;
 const mx = r.left - nr.left + r.width / 2 - 13;
 if (animate && lastX != null && Math.abs(lastX - mx) > 2) { const ind = document.createElement('i'); ind.className = 'mind'; nav.appendChild(ind); nav.classList.add('mslide');
-const a = ind.animate([{ transform: `translateX(${lastX}px) scaleX(1)` }, { transform: `translateX(${(lastX + mx) / 2}px) scaleX(2.4)`, offset: .45 }, { transform: `translateX(${mx}px) scaleX(1)` }], { duration: 460, easing: SOFT, fill: 'forwards' });
+const a = ind.animate([{ transform: `translateX(${lastX}px) scaleX(1)` }, { transform: `translateX(${(lastX + mx) / 2}px) scaleX(2.4)`, offset: .45 }, { transform: `translateX(${mx}px) scaleX(1)` }], { duration: 340, easing: SOFT, fill: 'forwards' });
 a.onfinish = () => { nav.classList.remove('mslide'); ind.remove(); }; }
-if (animate) on.querySelector('svg')?.animate([{ transform: 'scale(.78)' }, { transform: 'translateY(-2px) scale(1.22)', offset: .5 }, { transform: 'translateY(-1px) scale(1.08)' }], { duration: 520, easing: SOFT });
+if (animate) on.querySelector('svg')?.animate([{ transform: 'scale(.78)' }, { transform: 'translateY(-2px) scale(1.22)', offset: .5 }, { transform: 'translateY(-1px) scale(1.08)' }], { duration: 360, easing: SOFT });
 lastPill = x; lastX = mx; }
 function counters(m) { m.querySelectorAll('.kpis b').forEach(b => { const s = b.textContent.trim(); if (!/^\d{1,5}$/.test(s) || +s < 2) return; const n = +s, t0 = performance.now(), D = 700;
 const step = now => { if (!b.isConnected) return; const p = Math.min(1, (now - t0) / D); b.textContent = p < 1 ? Math.round(n * (1 - Math.pow(1 - p, 4))) : s; if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
 function stagger(m, base) { const box = m.querySelector(':scope > .stack') || m; [...box.children].filter(k => !k.classList.contains('backbar') && k.offsetHeight > 0 && k.getBoundingClientRect().top < innerHeight).slice(0, 8)
-.forEach((k, i) => k.animate([{ opacity: 0, transform: 'translateY(22px) scale(.97)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 560, delay: base + i * 55, easing: SOFT, fill: 'backwards' })); }
+.forEach((k, i) => k.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay: base + i * 22, easing: SOFT, fill: 'backwards' })); }
 let lastSide = null;
 function sidePill(animate) { const on = document.querySelector('nav.side a.on'); if (!on) { lastSide = null; return; } const par = on.parentElement; const y = on.offsetTop, x = on.offsetLeft, w = on.offsetWidth, h = on.offsetHeight;
 if (animate && lastSide && lastSide.par === par.className && Math.abs(lastSide.y - y) > 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
 const p = document.createElement('i'); p.className = 'spill'; Object.assign(p.style, { left: x + 'px', width: w + 'px', height: h + 'px' }); par.prepend(p); par.classList.add('sslide');
-const a = p.animate([{ transform: `translateY(${lastSide.y}px)` }, { transform: `translateY(${y}px)` }], { duration: 480, easing: SPRING, fill: 'forwards' }); a.onfinish = () => { par.classList.remove('sslide'); p.remove(); }; }
+const a = p.animate([{ transform: `translateY(${lastSide.y}px)` }, { transform: `translateY(${y}px)` }], { duration: 360, easing: SPRING, fill: 'forwards' }); a.onfinish = () => { par.classList.remove('sslide'); p.remove(); }; }
 lastSide = { y, par: par.className }; }
 function pmNav() { const m = $('#main'); const nav = document.querySelector('.mtab'), on = nav?.querySelector('.on');
 if (S.pmV === S.view) { pill(nav, on, false); try { sidePill(false); } catch { } snap = null; return; }
@@ -6745,19 +6745,21 @@ try {
 let ov = null; if (old) { ov = document.createElement('div'); ov.className = 'pmold'; Object.assign(ov.style, { top: old.r.top + 'px', left: old.r.left + 'px', width: old.r.width + 'px', height: (old.r.vh - old.r.top) + 'px' }); const inn = document.createElement('div'); inn.className = 'pmin'; inn.appendChild(old.c); ov.appendChild(inn); document.body.appendChild(ov); }
 const done = () => ov?.remove();
 if (kind === 'tab') {
-if (ov) ov.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'scale(.975)', filter: 'blur(3px)' }], { duration: 200, easing: SOFT, fill: 'forwards' }).onfinish = done;
-m.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: SOFT }); stagger(m, 40);
+if (ov) ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'ease-out', fill: 'forwards' }).onfinish = done;
+m.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 160, easing: SOFT }); stagger(m, 0);
 } else {
 const d = kind === 'push' ? 1 : -1; m.classList.add('pmpush');
-if (ov) { ov.style.zIndex = d > 0 ? 24 : 26; ov.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${d > 0 ? '-30%' : '100%'})`, opacity: d > 0 ? .55 : 1 }], { duration: 460, easing: IOS, fill: 'forwards' }).onfinish = done; }
-const a = m.animate([{ transform: `translateX(${d > 0 ? '100%' : '-30%'})`, opacity: d > 0 ? 1 : .6 }, { transform: 'none', opacity: 1 }], { duration: 460, easing: IOS }); a.onfinish = () => m.classList.remove('pmpush');
-stagger(m, 160);
+if (ov) { ov.style.zIndex = d > 0 ? 24 : 26; ov.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${d > 0 ? '-30%' : '100%'})`, opacity: d > 0 ? .55 : 1 }], { duration: 340, easing: IOS, fill: 'forwards' }).onfinish = done; }
+const a = m.animate([{ transform: `translateX(${d > 0 ? '100%' : '-30%'})`, opacity: d > 0 ? 1 : .6 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: IOS }); a.onfinish = () => m.classList.remove('pmpush');
+stagger(m, 90);
 }
-document.querySelector('.mtop .mt')?.animate([{ opacity: 0, transform: 'translateY(8px)', filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 380, easing: SOFT });
+document.querySelector('.mtop .mt')?.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: SOFT });
 counters(m);
 } catch { } }
+document.addEventListener('pointerdown', e => { if (e.button) return; const a = e.target.closest('.mtab a[href^="#"]') || (e.pointerType === 'mouse' && e.target.closest('nav.side a[href^="#"]')); if (!a) return;
+const h = a.getAttribute('href'); if (h && h.length > 1 && location.hash !== h) { location.hash = h; try { navigator.vibrate?.(6); } catch { } } }, { capture: true, passive: true });
 window.pmNav = pmNav; try { pmEnter = pmNav; } catch { }
-const _rPn = render; render = async function () { if (S.me && S.pmV != null && S.view !== S.pmV && !snap) snap = takeSnap(); const r = await _rPn.apply(this, arguments); try { pmNav(); } catch { } return r; };
+const _rPn = render; render = async function () { if (S.me && S.pmV != null && S.view !== S.pmV && !snap && !wide() && !(tabs().includes(S.view) && tabs().includes(S.pmV))) snap = takeSnap(); const r = await _rPn.apply(this, arguments); try { pmNav(); } catch { } return r; };
 addEventListener('resize', () => { try { lastPill = null; lastX = null; const nav = document.querySelector('.mtab'); pill(nav, nav?.querySelector('.on'), false); } catch { } });
 })();
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
