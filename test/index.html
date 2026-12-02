@@ -720,6 +720,23 @@ html.ltOn .mtop .mt{opacity:0;transform:translateY(6px);transition:opacity .2s,t
 html.ltOn.ltShow .mtop .mt{opacity:1;transform:none}
 #astb{width:48px;height:48px;font-size:20px;right:16px;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
 html.astHide #astb{transform:translateY(24px) scale(.5);opacity:0;pointer-events:none}}
+.tkboard{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.tkcol{background:#eef1f7;border-radius:16px;padding:10px;min-height:160px;scroll-snap-align:start;transition:background .15s}
+.tkcol.over{background:#e3e9f7;outline:2px dashed var(--pink,#e01664)}
+.tkch{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 10px}.tkch span{background:#fff;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700;color:var(--muted)}
+.tkbc{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 3px rgba(20,30,60,.08);cursor:pointer;border-left:3px solid transparent;display:flex;flex-direction:column;gap:5px}
+.tkbc.high{border-left-color:#e2336b}.tkbc.medium{border-left-color:#f0a500}.tkbc.drag{opacity:.5}
+.tkbc b{font-size:14px;line-height:1.3}.tkbc .d{font-size:11.5px;font-weight:700;color:var(--muted)}.tkbc .d.od{color:#e2336b}.tkbc .d.td{color:#b57a00}
+.tkbp{font-size:12px;background:#f1f3f8;border-radius:99px;padding:1px 8px}.tkbi{font-size:12px;color:var(--muted)}
+.tkpj{align-self:flex-start}.tkpj,.tkpp{font-size:11.5px;background:#eef1fb;color:#3c4a78;border-radius:99px;padding:1px 8px;display:inline-block;margin:1px 3px 1px 0}
+.tkce{font-size:12.5px;color:var(--muted);text-align:center;padding:18px 6px;border:1.5px dashed #d5dbe8;border-radius:12px}
+.tkpro .tkpr{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line,#eef0f5)}.tkpro .tkpr:last-child{border-bottom:0}
+.tkpro .tkpr small{color:var(--muted);font-weight:600}.tkpro select{max-width:220px;padding:6px 10px}
+.tkpick{max-height:180px;overflow:auto;border:1px solid var(--line,#e6e9f0);border-radius:12px;padding:6px 10px;margin:6px 0}
+.tkdx{margin:6px 0}.tkdx summary{cursor:pointer;font-weight:600;padding:6px 0}
+.tkbar{height:6px;background:#eef1f7;border-radius:99px;overflow:hidden;margin-top:4px}.tkbar i{display:block;height:100%;background:linear-gradient(90deg,#1d2b53,#e01664)}
+.tkfl2{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media (max-width:760px){.tkboard{grid-template-columns:repeat(4,82vw)}.tkpro .tkpr{grid-template-columns:96px 1fr}}
 .testbar{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#ff8a00;color:#fff;font:800 11px/1 Poppins,sans-serif;letter-spacing:.14em;padding:5px 14px 6px;border-radius:0 0 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}html{box-shadow:inset 0 3px 0 #ff8a00}</style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
@@ -2461,7 +2478,7 @@ return `<div class="stack narrow"><div><span class="eyebrow">Salary</span><h2>My
 ${rows.length ? `<div class="card"><div class="stack" style="gap:6px">${rows.map(s => `<div class="li"><div><b>${esc(monthName(s.month))}${s.month > seen ? ' <span class="chip pink" style="vertical-align:2px;margin-left:4px">New</span>' : ''}</b><small>${s.data?.payable} paid days · gross ${inr(s.data?.gross)}</small></div><div class="hstack"><b>${inr(s.data?.net)}</b><button class="btn sm pri" data-myslip="${s.id}">Open</button></div></div>`).join('')}</div></div>` : '<div class="card muted">No payslips yet. They appear here when HR publishes the month’s salary.</div>'}</div>`;
 };
 const TST = { open: ['Pending', '', '⏳'], doing: ['Ongoing', 'warn', '🔄'], review: ['Under review', 'info', '👀'], done: ['Completed', 'good', '✅'] };
-function taskPeople() { const md = S.me.dept || '', ids = isAdmin() ? S.emps.filter(e => e.active).map(e => e.id) : [S.me.id, ...(S.team || []), ...(md ? S.emps.filter(e => e.active && e.dept === md).map(e => e.id) : [])]; return S.emps.filter(e => e.active && ids.includes(e.id)); }
+function taskPeople() { const ids = isAdmin() ? S.emps.filter(e => e.active).map(e => e.id) : [S.me.id, ...S.team]; return S.emps.filter(e => e.active && ids.includes(e.id)); }
 function tkPill(id) { const e = empById(id), me = id === S.me.id; return `<span class="tkp${me ? ' me' : ''}"><i>${esc(initials(e?.name || '?'))}</i>${me ? 'You' : esc(String(e?.name || '—').split(' ')[0])}</span>`; }
 function taskCard(t) {
 const mine = t.assigned_to === S.me.id, gave = t.assigned_by === S.me.id, today = todayStr(); const od = t.due && t.status !== 'done' && t.due < today;
@@ -2499,7 +2516,7 @@ if (a === 'add') { const title = $('#tk_t').value.trim(); if (!title) return toa
 const mode = document.querySelector('.tkmode .on')?.dataset.tkmo || 'one', ppl = taskPeople().filter(p => p.id !== S.me.id);
 const to = mode === 'many' ? [...document.querySelectorAll('.tkpl input:checked')].map(x => x.value) : mode === 'dept' ? ppl.filter(p => (p.dept || 'Other') === $('#tk_dep').value).map(p => p.id) : [$('#tk_to').value];
 if (!to.length) return toast(mode === 'many' ? 'Tick at least one person' : 'Nobody in that department', true);
-const base = { title, notes: $('#tk_n').value.trim(), assigned_by: S.me.id, due: $('#tk_d').value || null, priority: $('#tk_p').value, checklist: ckLines('tk_c'), review_req: $('#tk_rv') ? $('#tk_rv').value !== '0' : true };
+const base = { title, notes: $('#tk_n').value.trim(), assigned_by: S.me.id, due: $('#tk_d').value || null, priority: $('#tk_p').value, checklist: ckLines('tk_c'), review_req: $('#tk_rv') ? $('#tk_rv').value !== '0' : true, ...(typeof tkExtra === 'function' ? tkExtra() : {}) };
 b.disabled = true; await q(sb.from('tasks').insert(to.map(id => ({ ...base, assigned_to: id }))));
 closeDlg(); toast(to.length > 1 ? `✓ Task sent to ${to.length} people` : to[0] === S.me.id ? 'Task added' : '✓ Task sent'); if (to.length > 1 || to[0] !== S.me.id) S.tkTab = 'given'; render(); refreshBadges(); }
 if (a === 'reply') { const t = S.tasks.find(x => x.id === id); dlg('Reply / update', `<p><b>${esc(t.title)}</b></p><label>Your note for ${esc(empById(t.assigned_by)?.name || 'the sender')}<textarea id="tk_r" rows="3">${esc(t.reply || '')}</textarea></label>`, `<button class="btn pri" data-tk="rsave" data-id="${id}">Save</button>`); }
@@ -6626,7 +6643,7 @@ return _celF.apply(this, arguments); }; }
 const old = await _tvT(); if (!Array.isArray(S.tasks)) return old;
 const t = todayStr(), rows = S.tasks, tab = S.tkS || 'pend', side = S.tkTab || 'mine';
 const mine = rows.filter(x => x.assigned_to === S.me.id), given = rows.filter(x => x.assigned_by === S.me.id && x.assigned_to !== S.me.id);
-const list = side === 'mine' ? mine : given, ord = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high');
+const list = (side === 'mine' ? mine : side === 'help' && typeof tkHW === 'function' ? rows.filter(tkHW) : given).filter(typeof tkPF === 'function' ? tkPF : () => true), ord = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high');
 const open = list.filter(x => x.status !== 'done').sort(ord), today = open.filter(x => x.due === t), done = list.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at)));
 const row = x => { const od = x.due && x.status !== 'done' && x.due < t, o = S.tkOpenId === x.id, w = empById(side === 'mine' ? x.assigned_by : x.assigned_to), st = TST[x.status] || TST.open;
 return o ? `<div class="tkro"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</div>`
@@ -6641,19 +6658,20 @@ return `<div class="card flush tkct"><table><thead><tr>${H.map(([c, l]) => `<th 
 return `<tr data-tkrow="${x.id}" class="${S.tkOpenId === x.id ? 'on' : ''}"><td class="id">${tid(x)}</td><td class="tt">${esc(x.title)}</td><td>${esc(x.assigned_by === x.assigned_to ? 'Own task' : nm(x.assigned_by))}</td><td>${esc(nm(x.assigned_to))}</td><td><span class="tks ${x.status}">${x.status === 'review' ? 'In review' : st[0]}</span></td><td class="pr ${x.priority || ''}">${x.priority === 'high' ? 'High' : x.priority === 'medium' ? 'Medium' : 'Normal'}</td><td class="${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '—') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</td></tr>${S.tkOpenId === x.id ? `<tr class="tkcx"><td colspan="7"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</td></tr>` : ''}`; }).join('')}</tbody></table></div>`; };
 const show = (L, empty) => vw === 'cols' ? tbl(L, empty) : box(L, empty);
 let body;
-if (tab === 'today') body = show(today, 'Nothing due today 🎉');
+if (vw === 'board' && tab !== 'rep' && typeof tkBoard === 'function') body = tkBoard(list, t);
+else if (tab === 'today') body = show(today, 'Nothing due today 🎉');
 else if (tab === 'done') body = show(done.slice(0, 60), 'No completed tasks yet.');
 else if (tab === 'rep') { const dn = done.length, late = done.filter(x => x.due && tkLate(x) > 0).length, over = open.filter(x => x.due && x.due < t).length, n = list.length;
 const K = [['Total', n, ''], ['Pending', open.length, 'o'], ['Overdue', over, 'r'], ['Completed', dn, 'g'], ['On time', dn - late, 'g'], ['Late', late, 'r']];
 const ppl = side === 'given' ? [...new Set(given.map(x => x.assigned_to))].map(id => { const m = given.filter(x => x.assigned_to === id), d = m.filter(x => x.status === 'done'); return { nm: empById(id)?.name || '—', n: m.length, p: m.length - d.length, o: m.filter(x => x.status !== 'done' && x.due && x.due < t).length, d: d.length, l: d.filter(x => x.due && tkLate(x) > 0).length }; }).sort((a, b) => b.n - a.n) : [];
-body = `<div class="tkk2 r6">${K.map(([l, v, c]) => `<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div>${n ? `<div class="card"><b>${Math.round(dn / n * 100)}% completed</b><div class="small muted">${dn} of ${n} task${n === 1 ? '' : 's'} finished${dn ? ` · ${dn - late} on time, ${late} late` : ''}.</div></div>` : ''}
+body = `<div class="tkk2 r6">${K.map(([l, v, c]) => `<div><small>${l}</small><b class="${c}">${v}</b></div>`).join('')}</div>${typeof tkRepX === 'function' ? tkRepX(list) : ''}${n ? `<div class="card"><b>${Math.round(dn / n * 100)}% completed</b><div class="small muted">${dn} of ${n} task${n === 1 ? '' : 's'} finished${dn ? ` · ${dn - late} on time, ${late} late` : ''}.</div></div>` : ''}
 ${ppl.length ? `<div class="card flush" style="overflow-x:auto"><table><thead><tr><th>Person</th><th>Tasks</th><th>Pending</th><th>Overdue</th><th>Done</th><th>Late</th></tr></thead><tbody>${ppl.map(p => `<tr><td><b>${esc(p.nm)}</b></td><td>${p.n}</td><td>${p.p}</td><td>${p.o ? `<b style="color:var(--crit,#e2336b)">${p.o}</b>` : 0}</td><td>${p.d}</td><td>${p.l}</td></tr>`).join('')}</tbody></table></div>` : ''}`; }
 else body = show(open, side === 'mine' ? 'No open tasks 🎉' : 'You have not given any open tasks.');
 const canGive = taskPeople().length > 1 || given.length;
 const head = { today: ['Today\'s tasks', 'Tasks due today.'], pend: ['Pending tasks', 'Tasks not finished yet · late ones on top.'], done: ['Completed tasks', 'Finished tasks, newest first.'], rep: ['Task report', 'How the tasks are going.'] }[tab] || ['Tasks', ''];
-return `<div class="stack ${vw === 'cols' && tab !== 'rep' ? 'tkwide' : 'narrow'}"><div class="row"><div><span class="eyebrow">Tasks</span><h2>${head[0]}</h2><p class="small muted" style="margin:2px 0 0">${head[1]}${tab !== 'rep' ? ' Tap a task to open it.' : ''}</p></div><button class="btn pri" data-tk="new">+ New task</button></div>
+return `<div class="stack ${(vw === 'cols' || vw === 'board') && tab !== 'rep' ? 'tkwide' : 'narrow'}"><div class="row"><div><span class="eyebrow">Tasks</span><h2>${head[0]}</h2><p class="small muted" style="margin:2px 0 0">${head[1]}${tab !== 'rep' ? ' Tap a task to open it.' : ''}</p></div><button class="btn pri" data-tk="new">+ New task</button></div>
 <div class="row"><div class="seg"><button class="${tab === 'today' ? 'on' : ''}" data-tks="today">Today ${today.length ? `<span class="sbadge">${today.length}</span>` : ''}</button><button class="${tab === 'pend' ? 'on' : ''}" data-tks="pend">Pending ${open.length ? `<span class="sbadge">${open.length}</span>` : ''}</button><button class="${tab === 'done' ? 'on' : ''}" data-tks="done">Completed</button><button class="${tab === 'rep' ? 'on' : ''}" data-tks="rep">Report</button></div>
-<div class="hstack">${tab !== 'rep' ? `<div class="tkvw"><button class="${vw !== 'cols' ? 'on' : ''}" data-tkvw="list">☰ List</button><button class="${vw === 'cols' ? 'on' : ''}" data-tkvw="cols">▦ Columns</button></div>` : ''}${canGive ? `<select id="tkSide" style="max-width:190px"><option value="mine" ${side === 'mine' ? 'selected' : ''}>My tasks</option><option value="given" ${side === 'given' ? 'selected' : ''}>Given by me</option></select>` : ''}</div></div>
+<div class="hstack">${tab !== 'rep' ? `<div class="tkvw"><button class="${vw !== 'cols' ? 'on' : ''}" data-tkvw="list">☰ List</button><button class="${vw === 'cols' ? 'on' : ''}" data-tkvw="cols">▦ Columns</button>${typeof tkBoard === 'function' ? `<button class="${vw === 'board' ? 'on' : ''}" data-tkvw="board">▤ Board</button>` : ''}</div>` : ''}${typeof tkProjSel === 'function' ? tkProjSel() : ''}${canGive ? `<select id="tkSide" style="max-width:190px"><option value="mine" ${side === 'mine' ? 'selected' : ''}>My tasks</option><option value="given" ${side === 'given' ? 'selected' : ''}>Given by me</option>${typeof tkHW === 'function' ? `<option value="help" ${side === 'help' ? 'selected' : ''}>Helping / watching</option>` : ''}</select>` : ''}</div></div>
 ${body}</div>`; };
 document.addEventListener('click', e => { const v = e.target.closest('[data-tkvw]'); if (v) { S.tkVw = v.dataset.tkvw; lsSet('tkvw', S.tkVw); S.tkOpenId = ''; return render(); }
 const so = e.target.closest('[data-tksort]'); if (so && S.view === 'tasks') { const k = so.dataset.tksort, c = S.tkSort || { k: 'due', d: 1 }; S.tkSort = { k, d: c.k === k ? -c.d : 1 }; return render(); } });
@@ -6668,7 +6686,7 @@ const F = [['Task ID', tkId(x) || '—'], ['Status', `<span class="tks ${x.statu
 ['Created', fmtD(ymd(x.created_at))], [x.status === 'done' ? 'Completed' : 'Review', x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) + (x.due ? (tkLate(x) > 0 ? ` · ${tkLate(x)} day${tkLate(x) > 1 ? 's' : ''} late` : ' · on time') : '') : '—') : (x.assigned_by === x.assigned_to ? '—' : x.review_req === false ? 'Not needed' : 'Needed')]];
 if (x.parent_id) { const p = (S.tasks || []).find(y => y.id === x.parent_id); F.push(['Part of', p ? esc((tkId(p) ? tkId(p) + ' · ' : '') + p.title) : 'Another task']); }
 if (x.due_edits) F.push(['Deadline changed', `${x.due_edits}×${x.first_due ? ' (first ' + fmtD(x.first_due) + ')' : ''}`]);
-return `<div class="tkdb" data-tkdb="${x.id}"><div class="tkdg">${F.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+return `<div class="tkdb" data-tkdb="${x.id}"><div class="tkdg">${F.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>${typeof tkProDet === 'function' ? tkProDet(x) : ''}
 ${x.notes ? `<div class="tkdsec"><h4>Details</h4><div class="tkdn">${esc(x.notes)}</div></div>` : ''}${x.reply ? `<div class="tkdsec"><h4>Reply</h4><div class="tkdn">${esc(x.reply)}</div></div>` : ''}
 <div class="tkdsec tkdact"><h4>Work on this task</h4>${taskCard(x)}</div>
 <div class="tkdsec"><h4>Updates${L.length ? ` <span class="chip">${L.length}</span>` : ''}</h4>${L.length ? `<div class="tkdu">${[...L].reverse().map(c => `<div><span class="tkav">${esc(initials(empById(c.author)?.name || '?'))}</span><div class="grow"><div class="row" style="justify-content:flex-start;gap:8px"><b>${c.author === S.me.id ? 'You' : esc(empById(c.author)?.name || '—')}</b><small class="muted">${fmtD(ymd(c.created_at))} · ${new Date(c.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</small>${c.status && TST[c.status] ? `<span class="tks ${c.status}">${TST[c.status][0]}</span>` : ''}</div>${c.body ? `<div class="small">${esc(c.body)}</div>` : ''}${c.file_name ? `<div class="small muted">📎 ${esc(c.file_name)}</div>` : ''}</div></div>`).join('')}</div>` : '<p class="small muted">No updates yet. Use 💬 to add one.</p>'}</div></div>`; }
@@ -6737,6 +6755,77 @@ if (todayStr() !== day) { day = todayStr(); try { await loadCore(); } catch { } 
 await render(); } catch { } finally { going = false; } };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); return; } const long = hid && Date.now() - hid > 5 * 60000; hid = 0; if (long || todayStr() !== day) fresh(); });
 setInterval(() => { if (!document.hidden && todayStr() !== day) fresh(); }, 60000); }
+const tkHW = x => (x.helpers || []).includes(S.me?.id) || (x.watchers || []).includes(S.me?.id);
+const tkPF = x => !S.tkProj || x.project_id === S.tkProj;
+const tkProjOf = id => (S.tkProjects || []).find(p => p.id === id);
+const tkCan = x => x.assigned_to === S.me.id || (x.helpers || []).includes(S.me.id) || x.assigned_by === S.me.id || isAdmin();
+const tkBoss = x => x.assigned_by === S.me.id || isAdmin();
+const tkHM = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`; };
+const tkSpent = x => (x.time_spent || 0) + (x.timer_at ? (Date.now() - new Date(x.timer_at)) / 1000 : 0);
+const tkRepL = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
+{ const _tvP = VIEWS.tasks; VIEWS.tasks = async () => { try { S.tkProjects = await q(sb.from('task_projects').select('*').eq('active', true).order('name')); } catch { S.tkProjects = S.tkProjects || []; } return _tvP(); }; }
+function tkProjSel() { const P = S.tkProjects || []; return `<select id="tkProj" style="max-width:190px"><option value="">All projects</option>${P.map(p => `<option value="${p.id}" ${S.tkProj === p.id ? 'selected' : ''}>📁 ${esc(p.name)}</option>`).join('')}<option value="+new">＋ New project…</option></select>`; }
+function tkPeopleAll() { return S.emps.filter(e => e.active && e.access !== 'dev').sort((a, b) => a.name.localeCompare(b.name)); }
+function tkPick(id, sel) { return `<div class="tkpick" id="${id}">${tkPeopleAll().filter(p => p.id !== S.me.id).map(p => `<label class="chk"><input type="checkbox" value="${p.id}" ${(sel || []).includes(p.id) ? 'checked' : ''}> ${esc(p.name)} <span class="small muted">· ${esc(p.dept || '')}</span></label>`).join('')}</div>`; }
+document.addEventListener('click', e => { if (!e.target.closest('[data-tk="new"]')) return; setTimeout(() => { const rv = $('#tk_rv')?.closest('label'); if (!rv || $('#tk_rep')) return;
+rv.insertAdjacentHTML('afterend', `<div class="grid2"><label>Project<select id="tk_proj"><option value="">No project</option>${(S.tkProjects || []).map(p => `<option value="${p.id}" ${S.tkProj === p.id ? 'selected' : ''}>📁 ${esc(p.name)}</option>`).join('')}</select></label>
+<label>Repeat<select id="tk_rep"><option value="">Does not repeat</option><option value="daily">🔁 Every day</option><option value="weekly">🔁 Every week</option><option value="monthly">🔁 Every month</option></select></label></div>
+<details class="tkdx"><summary>👥 Helpers <span class="small muted">— people who help with this task</span></summary>${tkPick('tk_hlp')}</details>
+<details class="tkdx"><summary>👁 Watchers <span class="small muted">— people who follow it and get updates</span></summary>${tkPick('tk_wch')}</details>`); }, 0); });
+function tkExtra() { if (!$('#tk_rep')) return {}; const ids = s => [...document.querySelectorAll(s + ' input:checked')].map(i => i.value);
+return { repeat: $('#tk_rep').value || null, project_id: $('#tk_proj').value || null, helpers: ids('#tk_hlp'), watchers: ids('#tk_wch') }; }
+function tkBoard(list, t) { const wk = new Date(Date.now() - 14 * 864e5).toISOString();
+const cols = [['open', 'To do'], ['doing', 'In progress'], ['review', 'Review'], ['done', 'Done']];
+const card = x => { const od = x.due && x.status !== 'done' && x.due < t, L = Array.isArray(x.checklist) ? x.checklist : [], dn = L.filter(c => c.d).length, pj = tkProjOf(x.project_id);
+return `<div class="tkbc ${x.priority || ''}" draggable="${tkCan(x)}" data-tkrow="${x.id}" data-tkdrag="${x.id}"><div class="row"><small class="muted">${tkId(x) || ''}</small>${x.due ? `<span class="d ${od ? 'od' : x.due === t ? 'td' : ''}">${x.due === t ? 'Today' : fmtD(x.due)}</span>` : ''}</div>
+<b>${esc(x.title)}</b>${pj ? `<span class="tkpj">📁 ${esc(pj.name)}</span>` : ''}
+<div class="row"><span class="tkbp">${esc((empById(x.assigned_to)?.name || '—').split(' ')[0])}</span><span class="tkbi">${x.repeat ? '🔁' : ''}${(x.helpers || []).length ? ` 👥${x.helpers.length}` : ''}${L.length ? ` ☑${dn}/${L.length}` : ''}${x.time_spent || x.timer_at ? ` ⏱${tkHM(tkSpent(x))}` : ''}</span></div></div>`; };
+return `<div class="tkboard">${cols.map(([k, l]) => { const L = list.filter(x => x.status === k || (k === 'open' && !TST[x.status])).filter(x => k !== 'done' || String(x.done_at || '') > wk).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, k === 'done' ? 20 : 200);
+return `<div class="tkcol" data-tkdrop="${k}"><div class="tkch"><b>${l}</b><span>${L.length}</span></div>${L.map(card).join('') || '<div class="tkce">Drop tasks here</div>'}</div>`; }).join('')}</div>`; }
+document.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-tkdrag]'); if (c) { e.dataTransfer.setData('text/plain', c.dataset.tkdrag); c.classList.add('drag'); } });
+document.addEventListener('dragend', e => e.target.closest?.('[data-tkdrag]')?.classList.remove('drag'));
+document.addEventListener('dragover', e => { const c = e.target.closest?.('[data-tkdrop]'); if (c) { e.preventDefault(); document.querySelectorAll('.tkcol.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); } });
+document.addEventListener('drop', async e => { const c = e.target.closest?.('[data-tkdrop]'); if (!c) return; e.preventDefault(); c.classList.remove('over');
+const id = e.dataTransfer.getData('text/plain'), x = (S.tasks || []).find(y => y.id === id); let st = c.dataset.tkdrop; if (!x || x.status === st) return;
+if (!tkCan(x)) return toast('Only the person working on it, or who gave it, can move this task', true);
+if (st === 'done' && !tkBoss(x) && x.assigned_by !== x.assigned_to && x.review_req !== false) { st = 'review'; toast('Sent for review — the person who gave it will approve'); }
+try { await q(sb.from('tasks').update({ status: st, done_at: st === 'done' ? new Date().toISOString() : null }).eq('id', id)); if (st === 'done') toast('✅ Nice work!'); refreshBadges(); render(); } catch (er) { toast(errMsg(er), true); } });
+function tkProDet(x) { const nm = id => esc(empById(id)?.name || '—'), pj = tkProjOf(x.project_id), boss = tkBoss(x), work = x.assigned_to === S.me.id || (x.helpers || []).includes(S.me.id);
+const files = ((S.tcom || {})[x.id] || []).filter(c => c.file_path), running = !!x.timer_at;
+const pills = L => L && L.length ? L.map(id => `<span class="tkpp">${nm(id)}</span>`).join('') : '<span class="muted">None</span>';
+return `<div class="tkdsec tkpro"><div class="tkpr"><small>📁 Project</small>${boss ? `<select data-tkpe="project_id" data-id="${x.id}"><option value="">No project</option>${(S.tkProjects || []).map(p => `<option value="${p.id}" ${x.project_id === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : `<b>${pj ? esc(pj.name) : '—'}</b>`}</div>
+<div class="tkpr"><small>🔁 Repeat</small>${boss ? `<select data-tkpe="repeat" data-id="${x.id}"><option value="">Does not repeat</option>${Object.entries(tkRepL).map(([k, l]) => `<option value="${k}" ${x.repeat === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : `<b>${tkRepL[x.repeat] || 'Does not repeat'}</b>`}</div>
+<div class="tkpr"><small>👥 Helpers</small><div>${pills(x.helpers)}${boss ? ` <button class="btn sm" data-tkhw="helpers" data-id="${x.id}">Edit</button>` : ''}</div></div>
+<div class="tkpr"><small>👁 Watchers</small><div>${pills(x.watchers)}${boss ? ` <button class="btn sm" data-tkhw="watchers" data-id="${x.id}">Edit</button>` : ''}</div></div>
+<div id="tkhwBox"></div>
+<div class="tkpr"><small>⏱ Time spent</small><div><b id="tkTime" data-tkt="${x.id}">${tkHM(tkSpent(x))}</b>${running ? ` <span class="small muted">running · ${esc((empById(x.timer_by)?.name || '').split(' ')[0])}</span>` : ''}${work && x.status !== 'done' ? ` <button class="btn sm ${running ? '' : 'pri'}" data-tktimer="${x.id}">${running ? '⏸ Stop' : '▶ Start'}</button>` : ''}</div></div>
+<div class="tkpr"><small>📎 Files</small><div class="tkfl2">${files.map(c => `<button class="btn sm" data-tkfile="${esc(c.file_path)}">⬇ ${esc(c.file_name || 'file')}</button>`).join('') || '<span class="muted">No files</span>'}${tkCan(x) || tkHW(x) ? ` <label class="btn sm">📎 Add file<input type="file" data-tkadd="${x.id}" hidden></label>` : ''}</div></div></div>`; }
+setInterval(() => { const el = document.querySelector('#tkTime'); if (!el) return; const x = (S.tasks || []).find(y => y.id === el.dataset.tkt); if (x && x.timer_at) el.textContent = tkHM(tkSpent(x)); }, 15000);
+document.addEventListener('change', async e => { const s = e.target.closest('[data-tkpe]'); if (!s) return; const x = (S.tasks || []).find(y => y.id === s.dataset.id); if (!x) return;
+try { const v = s.value || null; await q(sb.from('tasks').update({ [s.dataset.tkpe]: v }).eq('id', x.id)); x[s.dataset.tkpe] = v; toast('Saved ✓'); render(); } catch (er) { toast(errMsg(er), true); } });
+document.addEventListener('change', async e => { if (e.target.id !== 'tkProj') return; const v = e.target.value;
+if (v === '+new') { const n = (prompt('Project name (e.g. December audit)') || '').trim(); if (n.length < 2) { e.target.value = S.tkProj || ''; return; }
+try { const r = await q(sb.from('task_projects').insert({ name: n.slice(0, 80), owner: S.me.id, dept: S.me.dept || null }).select()); S.tkProj = r[0].id; toast('📁 Project created'); } catch (er) { toast(errMsg(er), true); } }
+else S.tkProj = v; render(); });
+document.addEventListener('click', async e => {
+const h = e.target.closest('[data-tkhw]'); if (h) { const x = (S.tasks || []).find(y => y.id === h.dataset.id), k = h.dataset.tkhw; if (!x) return;
+$('#tkhwBox').innerHTML = `<div class="card soft"><b>${k === 'helpers' ? '👥 Helpers' : '👁 Watchers'}</b>${tkPick('tkhwPick', x[k])}<div class="hstack"><button class="btn pri sm" data-tkhws="${k}" data-id="${x.id}">Save</button><button class="btn sm" data-tkhwx>Cancel</button></div></div>`; return; }
+if (e.target.closest('[data-tkhwx]')) { $('#tkhwBox').innerHTML = ''; return; }
+const sv = e.target.closest('[data-tkhws]'); if (sv) { const x = (S.tasks || []).find(y => y.id === sv.dataset.id), k = sv.dataset.tkhws, ids = [...document.querySelectorAll('#tkhwPick input:checked')].map(i => i.value);
+sv.disabled = true; try { await q(sb.from('tasks').update({ [k]: ids }).eq('id', x.id)); x[k] = ids; toast('Saved ✓'); render(); } catch (er) { sv.disabled = false; toast(errMsg(er), true); } return; }
+const tm = e.target.closest('[data-tktimer]'); if (tm) { const x = (S.tasks || []).find(y => y.id === tm.dataset.tktimer); if (!x) return; tm.disabled = true;
+const ch = x.timer_at ? { time_spent: Math.round(tkSpent(x)), timer_at: null, timer_by: null } : { timer_at: new Date().toISOString(), timer_by: S.me.id };
+try { await q(sb.from('tasks').update(ch).eq('id', x.id)); Object.assign(x, ch); toast(ch.timer_at ? '⏱ Timer started' : `⏱ Stopped · ${tkHM(ch.time_spent)} in total`); render(); } catch (er) { tm.disabled = false; toast(errMsg(er), true); } return; }
+});
+document.addEventListener('change', async e => { const f = e.target.closest('[data-tkadd]'); if (!f || !f.files[0]) return; const id = f.dataset.tkadd, fl = f.files[0];
+if (fl.size > 10 * 1048576) return toast('File is too big (max 10 MB)', true);
+try { toast('Uploading…'); const file_name = fl.name.slice(0, 120), file_path = `${id}/${Date.now()}-${fl.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80)}`;
+const { error: ue } = await sb.storage.from('orbis-tasks').upload(file_path, fl, { contentType: fl.type || 'application/octet-stream' }); if (ue) throw ue;
+const r = await q(sb.from('task_comments').insert({ task_id: id, author: S.me.id, body: '📎 Added a file', file_path, file_name }).select()); (S.tcom[id] = S.tcom[id] || []).push(r[0]); toast('📎 File added'); render(); } catch (er) { toast(errMsg(er), true); } });
+function tkRepX(list) { const t = todayStr(), m0 = t.slice(0, 7), P = (S.tkProjects || []).map(p => { const L = list.filter(x => x.project_id === p.id), d = L.filter(x => x.status === 'done').length; return { p, n: L.length, d, o: L.filter(x => x.status !== 'done' && x.due && x.due < t).length }; }).filter(r => r.n);
+const spent = list.reduce((s, x) => s + tkSpent(x), 0), doneM = list.filter(x => x.status === 'done' && String(x.done_at || '').slice(0, 7) === m0).length;
+return `<div class="tkk2 r6" style="margin-top:4px"><div><small>Done this month</small><b class="g">${doneM}</b></div><div><small>Time logged</small><b>${tkHM(spent)}</b></div><div><small>Repeating</small><b>${list.filter(x => x.repeat).length}</b></div></div>
+${P.length ? `<div class="card"><b>📁 Projects</b><div class="stack" style="gap:10px;margin-top:8px">${P.map(r => `<div><div class="row"><span>${esc(r.p.name)}</span><span class="small muted">${r.d}/${r.n} done${r.o ? ` · <b style="color:var(--crit,#e2336b)">${r.o} overdue</b>` : ''}</span></div><div class="tkbar"><i style="width:${Math.round(r.d / r.n * 100)}%"></i></div></div>`).join('')}</div></div>` : ''}`; }
 const eoMgr = () => { const m = empById(S.me?.reports_to); return m ? m.name.split(' ')[0] : 'HR'; };
 async function eoMine() { try { return (await q(sb.from('early_outs').select('*').eq('employee_id', S.me.id).eq('day', todayStr()).order('created_at', { ascending: false })))[0] || null; } catch { return null; } }
 async function eoStatus() { const r = await eoMine(), el = $('#eoSt'), b = $('#eoAsk'); if (!el || !r || r.status === 'cancelled') return;
