@@ -4022,7 +4022,12 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-ptad
 if (e.target.closest('[data-ptall]')) { const t = todayStr(), inP = new Set((S.planT || []).map(x => x.taskId)); planAddTasks((S.planTasks || []).filter(k => k.status !== 'done' && k.due && k.due <= t && !inP.has(k.id)).map(k => k.id)).catch(er => toast(errMsg(er), true)); }
 const g = e.target.closest('[data-tkplan]'); if (g) { S.planTasks = S.tasks; planAddTasks([g.dataset.tkplan]).then(() => toast('📌 Added to today\'s work plan')).catch(er => toast(errMsg(er), true)); } });
 document.addEventListener('change', async e => { const s = e.target.closest('[data-wst]'); if (!s) return; const it = [...(S.planT || []), ...(S.planY || [])].find(x => x.id === s.dataset.wst); if (!it?.taskId || !P2T[s.value]) return;
-try { await q(sb.from('tasks').update({ status: P2T[s.value], done_at: s.value === 'done' ? new Date().toISOString() : null }).eq('id', it.taskId)); if (s.value === 'done') toast('✅ Task closed too'); refreshBadges(); } catch { } }, true);
+const k = [...(S.planTasks || []), ...(S.tasks || [])].find(z => z.id === it.taskId); let st = P2T[s.value];
+if (st === 'done' && k && k.assigned_by && k.assigned_by !== S.me.id && k.review_req !== false) st = 'review';
+try { await q(sb.from('tasks').update({ status: st, done_at: st === 'done' ? new Date().toISOString() : null }).eq('id', it.taskId)); refreshBadges();
+if (k) { k.status = st; if (!(S.tasks || []).some(z => z.id === k.id)) (S.tasks = S.tasks || []).push(k); }
+if (st === 'done' || st === 'review') { toast(st === 'done' ? '✅ Task completed too — add a note if needed' : '🔍 Task sent for review — add a note or file'); setTimeout(() => { try { if (typeof loadTC === 'function') loadTC().catch(() => { }); } catch { } tcDlg(it.taskId, st); }, 350); } }
+catch (er) { toast('Task not updated: ' + errMsg(er), true); } }, true);
 const _taskCardL = taskCard;
 taskCard = function (t) { const h = _taskCardL(t); if (t.assigned_to !== S.me.id || t.status === 'done') return h; const inP = (S.planT || []).some(x => x.taskId === t.id && S.planDay === todayStr());
 return h.replace('<small class="muted">', `<small class="muted">${inP ? '<span class="ptag">In today\'s plan</span> ' : `<button class="btn sm ptbtn" data-tkplan="${t.id}">＋ Today's plan</button> `}`); };
