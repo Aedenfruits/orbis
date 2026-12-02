@@ -381,7 +381,7 @@ body.hdragging .hdrop,.msg~.hdrop{display:block}.hdrop.over{border-color:#e01664
 .hup{font-size:11px;color:#7a82a0;margin-bottom:6px;background:#f6f7fb;border-radius:99px;padding:2px 10px;white-space:nowrap}.hup b{color:#1D2B53}
 .htree li:has(>.hup)::before,.htree li:has(>.hup)::after{top:0}
 .hdhead{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:10px;border-bottom:3px solid var(--c)}.hdhead b{font-size:17px;color:var(--c)}.hdhead span{color:#7a82a0;font-size:13px;flex:1}
-.hdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}.hdbox{padding:16px;overflow:hidden}.hdbox .hierwrap{padding:4px 0 10px;overflow:auto}
+.hdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:16px}.seg.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}.seg.more.atl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 82%,transparent)}.seg.more.atr{-webkit-mask-image:none;mask-image:none}.seg.more.atl.atr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%);mask-image:linear-gradient(90deg,transparent,#000 14%)}.hdbox{padding:16px;overflow:hidden}.hdbox .hierwrap{padding:4px 0 10px;overflow:auto}
 .hup.over{background:#ffe4ef;color:#e01664;box-shadow:0 0 0 3px rgba(224,22,100,.2)}body.hdragging .hup{outline:2px dashed #e01664;outline-offset:2px}
 .ht.dh{background:#0d9488;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dhgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.dhgrid label{display:flex;flex-direction:column;gap:3px;margin:0}.dhgrid span{font-size:12px;font-weight:700;color:var(--c)}.dhgrid select{font-size:13px;padding:6px 8px}
@@ -2284,7 +2284,7 @@ ${isMgr() ? `<div class="card"><h3>Post to my team</h3><p class="small muted">On
 ${list.length ? list.map(a => { const seen = annSeen(a), aud = audience(a), sc = aud.filter(e => annSeen(a, e.id)).length;
 return `<div class="card ann ${a.pinned ? 'pin' : ''} ${seen ? '' : 'unread'}"><div class="row"><div class="anh">${a.author_label ? `<span class="av anav">${esc(initials(a.author_label))}</span>` : empById(a.created_by) ? avatarHTML(empById(a.created_by)) : '<span class="av anav">HR</span>'}<div><b class="at">${a.pinned ? '📌 ' : ''}${esc(a.title)}</b><div class="small muted">${esc(a.author_label || empById(a.created_by)?.name || 'HR')} · ${fmtD(ymd(a.created_at))}${a.office ? ' · ' + esc(a.office) + ' only' : ''}${a.team_of ? ` · <span class="chip">👥 ${a.team_of === S.me.id ? 'My team' : esc((empById(a.team_of)?.name || '').split(' ')[0]) + "'s team"}</span>` : ''}</div></div></div>${a.created_by === S.me.id ? '<span class="chip">📢 Posted by you</span>' : seen ? '<span class="chip good">✓ Seen</span>' : `<button class="btn sm pri" data-anseen="${a.id}">Mark as seen</button>`}</div>
 ${a.body ? `<p style="white-space:pre-wrap;margin:8px 0 0">${esc(a.body)}</p>` : ''}${rxBox('an', a.id)}
-${annCanManage(a) ? `<div class="row small" style="margin-top:8px"><a href="#" data-anwho="${a.id}">Seen by ${sc} of ${aud.length}</a><span class="hstack"><button class="btn sm" data-anpin="${a.id}" data-v="${a.pinned ? 0 : 1}">${a.pinned ? 'Unpin' : 'Pin'}</button><button class="btn sm" data-andel="${a.id}">Delete</button></span></div>` : ''}</div>`; }).join('')
+${annCanManage(a) ? `<div class="row small" style="margin-top:8px"><a href="#" data-anwho="${a.id}">Seen by ${sc} of ${aud.length}</a><span class="hstack"><button class="btn sm" data-anedit="${a.id}">✏️ Edit</button><button class="btn sm" data-anpin="${a.id}" data-v="${a.pinned ? 0 : 1}">${a.pinned ? 'Unpin' : 'Pin'}</button><button class="btn sm" data-andel="${a.id}">Delete</button></span></div>` : ''}</div>`; }).join('')
 : '<div class="card muted center">No announcements yet.</div>'}
 ${soon.length ? `<div class="card"><h3>Coming up</h3>${soon.map(c => `<div class="li"><div class="row" style="justify-content:flex-start;gap:10px">${avatarHTML(c.e, 'sm')}<div><b>${esc(c.txt)}</b><small>${DOW[dowOf(c.d)]} ${fmtD(c.d)}</small></div></div></div>`).join('')}</div>` : ''}
 ${holCard()}</div>`;
@@ -6781,6 +6781,21 @@ punch: /^(in|out|r820|r1800|brk)$|^(xb|eo)[0-9a-f-]{36}$/ };
 { const _rNr = render; render = async function () { const r = await _rNr.apply(this, arguments); try { const re = NFV[S.view]; if (re && S.me) nfClear(t => re.test(t)); } catch { } return r; }; }
 { const _tdN = tkDet; tkDet = function (id, ...a) { const r = _tdN.call(this, id, ...a); if (id) nfClear(t => t.endsWith(id)); return r; }; }
 if (typeof tkOpen === 'function') { const _toN = tkOpen; tkOpen = async function (id, ...a) { const r = await _toN.call(this, id, ...a); if (id) nfClear(t => t === 'tkm' + id); return r; }; }
+function segHint(root = document) { root.querySelectorAll('.seg').forEach(s => { const upd = () => { const more = s.scrollWidth > s.clientWidth + 2; s.classList.toggle('more', more); s.classList.toggle('atl', more && s.scrollLeft > 4); s.classList.toggle('atr', more && s.scrollLeft + s.clientWidth >= s.scrollWidth - 4); };
+if (!s.dataset.sh) { s.dataset.sh = 1; s.addEventListener('scroll', upd, { passive: true }); const on = s.querySelector('button.on'); if (on && s.scrollWidth > s.clientWidth + 2) { const L = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; s.scrollLeft = Math.max(0, L); } }
+upd(); }); }
+{ const _rSh = render; render = async function () { const r = await _rSh.apply(this, arguments); try { segHint(); } catch { } return r; }; }
+addEventListener('resize', () => { try { segHint(); } catch { } });
+document.addEventListener('click', async e => {
+const b = e.target.closest('[data-anedit]'); if (b) { e.preventDefault(); const a = (S.ann || []).find(x => x.id === b.dataset.anedit); if (!a) return;
+return dlg('✏️ Edit announcement', `<label>Title<input id="ane_t" maxlength="160" value="${esc(a.title)}"></label><label>Message<textarea id="ane_b" rows="8">${esc(a.body || '')}</textarea></label><p class="small muted" style="margin:0">Staff won't get a second notification for the change.</p>`,
+`<button class="btn pri" data-anesave="${a.id}">Save changes</button>`); }
+const s = e.target.closest('[data-anesave]'); if (!s) return; const a = (S.ann || []).find(x => x.id === s.dataset.anesave); if (!a) return;
+const title = $('#ane_t').value.trim(), body = $('#ane_b').value.trim(); if (!title) return toast('Write a title', true);
+if (title === a.title && body === (a.body || '')) return closeDlg();
+s.disabled = true; try { await q(sb.from('announcements').update({ title, body }).eq('id', a.id)); Object.assign(a, { title, body }); closeDlg(); toast('✓ Announcement updated'); render(); }
+catch (er) { s.disabled = false; toast(errMsg(er), true); }
+});
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
