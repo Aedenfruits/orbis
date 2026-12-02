@@ -6832,26 +6832,26 @@ if (fl.size > 10 * 1048576) return toast('File is too big (max 10 MB)', true);
 try { toast('Uploading…'); const file_name = fl.name.slice(0, 120), file_path = `${id}/${Date.now()}-${fl.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80)}`;
 const { error: ue } = await sb.storage.from('orbis-tasks').upload(file_path, fl, { contentType: fl.type || 'application/octet-stream' }); if (ue) throw ue;
 const r = await q(sb.from('task_comments').insert({ task_id: id, author: S.me.id, body: '📎 Added a file', file_path, file_name }).select()); (S.tcom[id] = S.tcom[id] || []).push(r[0]); toast('📎 File added'); render(); } catch (er) { toast(errMsg(er), true); } });
-S.tkF = S.tkF || {};
-const tkFOK = x => { const f = S.tkF || {}, t = todayStr(), wk = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+S.tkFlt = S.tkFlt || {};
+const tkFOK = x => { const f = S.tkFlt || {}, t = todayStr(), wk = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
 if (f.q) { const s = f.q.toLowerCase(), hay = [tkId(x), x.title, x.notes, empById(x.assigned_by)?.name, empById(x.assigned_to)?.name, tkProjOf(x.project_id)?.name].join(' ').toLowerCase(); if (!s.split(/\s+/).every(w => hay.includes(w))) return false; }
 if (f.by && x.assigned_by !== f.by) return false; if (f.resp && x.assigned_to !== f.resp && !(x.helpers || []).includes(f.resp)) return false;
 if (f.st && x.status !== f.st) return false; if (f.pr && (x.priority || 'normal') !== f.pr) return false;
 if (f.due) { const d = x.due; if (f.due === 'od' && !(d && d < t && x.status !== 'done')) return false; if (f.due === 'today' && d !== t) return false; if (f.due === 'week' && !(d && d >= t && d <= wk)) return false; if (f.due === 'none' && d) return false; }
 return true; };
-function tkFilterBar() { const f = S.tkF || {}, R = S.tasks || [], ppl = k => [...new Set(R.map(x => x[k]).filter(Boolean))].map(id => [id, empById(id)?.name || '—']).sort((a, b) => a[1].localeCompare(b[1]));
-const sel = (k, all, opts) => `<select data-tkf="${k}" class="${f[k] ? 'on' : ''}"><option value="">${all}</option>${opts.map(([v, l]) => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${esc(all.split(':')[0])}: ${esc(l)}</option>`).join('')}</select>`;
+function tkFilterBar() { const f = S.tkFlt || {}, R = S.tasks || [], ppl = k => [...new Set(R.map(x => x[k]).filter(Boolean))].map(id => [id, empById(id)?.name || '—']).sort((a, b) => a[1].localeCompare(b[1]));
+const sel = (k, all, opts) => `<select data-tf="${k}" class="${f[k] ? 'on' : ''}"><option value="">${all}</option>${opts.map(([v, l]) => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${esc(all.split(':')[0])}: ${esc(l)}</option>`).join('')}</select>`;
 const n = Object.values(f).filter(Boolean).length;
-return `<div class="tkfb"><input data-tkf="q" placeholder="🔍 Search task, ID, name, project" value="${esc(f.q || '')}">
+return `<div class="tkfb"><input data-tf="q" placeholder="🔍 Search task, ID, name, project" value="${esc(f.q || '')}">
 ${sel('by', 'Given by: all', ppl('assigned_by'))}${sel('resp', 'Responsible: all', ppl('assigned_to'))}
 ${sel('st', 'Status: all', [['open', 'Pending'], ['doing', 'Ongoing'], ['review', 'In review'], ['done', 'Done']])}
 ${sel('pr', 'Priority: all', [['high', 'High'], ['medium', 'Medium'], ['normal', 'Normal']])}
 ${sel('due', 'Due: any', [['od', 'Overdue'], ['today', 'Today'], ['week', 'Next 7 days'], ['none', 'No due date']])}
-${n ? `<button class="btn sm" data-tkfx>✕ Clear (${n})</button>` : ''}</div>`; }
-{ let tmr = 0; document.addEventListener('input', e => { const i = e.target.closest('input[data-tkf]'); if (!i) return; S.tkF.q = i.value; clearTimeout(tmr);
-tmr = setTimeout(async () => { const p = i.selectionStart; await render(); const n = document.querySelector('input[data-tkf="q"]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch { } } }, 300); }); }
-document.addEventListener('change', e => { const s = e.target.closest('select[data-tkf]'); if (!s) return; S.tkF[s.dataset.tkf] = s.value; render(); });
-document.addEventListener('click', e => { if (e.target.closest('[data-tkfx]')) { S.tkF = {}; render(); } });
+${n ? `<button class="btn sm" data-tfclr>✕ Clear (${n})</button>` : ''}</div>`; }
+{ let tmr = 0; document.addEventListener('input', e => { const i = e.target.closest('input[data-tf]'); if (!i) return; S.tkFlt.q = i.value; clearTimeout(tmr);
+tmr = setTimeout(async () => { const p = i.selectionStart; await render(); const n = document.querySelector('input[data-tf="q"]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch { } } }, 300); }); }
+document.addEventListener('change', e => { const s = e.target.closest('select[data-tf]'); if (!s) return; S.tkFlt[s.dataset.tf] = s.value; render(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-tfclr]')) { S.tkFlt = {}; render(); } });
 { const _tvX = VIEWS.tasks; VIEWS.tasks = async () => { try { const r = await q(sb.from('task_extensions').select('*').order('created_at', { ascending: false }).limit(400)); S.tkExt = {}; r.forEach(x => (S.tkExt[x.task_id] = S.tkExt[x.task_id] || []).push(x)); } catch { S.tkExt = S.tkExt || {}; } return _tvX(); }; }
 const tkExtOpen = x => ((S.tkExt || {})[x.id] || []).find(r => r.status === 'pending');
 const tkCanGive = x => x.assigned_by === S.me.id || isAdmin() || (S.team || []).includes(x.assigned_to);
