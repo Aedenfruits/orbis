@@ -544,7 +544,7 @@ dialog.gmdlg .btn.big{flex:1;padding:12px 18px;font-size:16px}
 .rdb b{font-size:24px;line-height:1.1}.rdb span{font-size:12.5px;color:#667}
 .rdb.grn b{color:#16a34a}.rdb.amb b{color:#d97706}.rdb.pur b{color:#7c3aed}.rdb.blu b{color:#2563eb}.rdb.red b{color:#e11d48}
 .rdb.on{border-color:#1e2a5a}
-.rdt td,.rdt th{white-space:nowrap}@media (max-width:1400px){.rdt td:nth-child(-n+2){white-space:normal;min-width:130px}.rdt td,.rdt th{padding-left:10px;padding-right:10px}.rdt td .small{line-height:1.3}.rdt td:first-child .row{flex-wrap:nowrap}}.rdt tr.rdd td{background:#f4f6fb;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#667}
+.tkedbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.rdt td,.rdt th{white-space:nowrap}@media (max-width:1400px){.rdt td:nth-child(-n+2){white-space:normal;min-width:130px}.rdt td,.rdt th{padding-left:10px;padding-right:10px}.rdt td .small{line-height:1.3}.rdt td:first-child .row{flex-wrap:nowrap}}.rdt tr.rdd td{background:#f4f6fb;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#667}
 .rst{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700}
 .rst.grn{background:#e9f8ee;color:#15803d}.rst.amb{background:#fff4e0;color:#b45309}.rst.pur{background:#f1ebff;color:#6d28d9}.rst.blu{background:#e8f0ff;color:#1d4ed8}.rst.red{background:#fdecf1;color:#be123c}.rst.mut{background:#eef0f5;color:#667}
 .rdnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.rdnav .rdin{width:150px}.tp12{display:flex;align-items:center;gap:4px}.tp12 select{flex:1;min-width:0;padding-left:8px;padding-right:4px}.tp12 b{color:var(--mut,#888)}
@@ -2518,7 +2518,7 @@ if (b.dataset.tkt) { S.tkTab = b.dataset.tkt; return render(); }
 const a = b.dataset.tk, id = b.dataset.id;
 try {
 if (a === 'new') { const ppl = taskPeople();
-dlg('New task', `<label>Task<input id="tk_t" maxlength="160" placeholder="e.g. Send GST working to auditor"></label><label>Details (optional)<textarea id="tk_n" rows="3"></textarea></label>
+dlg('New task', `<label>Task<input id="tk_t" maxlength="160" placeholder="e.g. Send GST working to auditor"></label><label>Details (optional)<textarea id="tk_n" rows="3"></textarea></label><label>📎 Attach documents (optional)<input type="file" id="tk_f" multiple></label>
 ${(() => { const oth = ppl.filter(p => p.id !== S.me.id), deps = [...new Set(oth.map(p => p.dept || 'Other'))].sort();
 return oth.length > 1 ? `<label>Give to</label><div class="seg tkmode"><button type="button" class="on" data-tkmo="one">One person</button><button type="button" data-tkmo="many">Many people</button><button type="button" data-tkmo="dept">Department</button></div>
 <div id="tkm_many" hidden><input id="tk_q" placeholder="Search name or department"><div class="iclist tkpl">${oth.map(p => `<label class="chk" data-tkn="${esc((p.name + ' ' + (p.dept || '')).toLowerCase())}"><input type="checkbox" value="${p.id}"> ${esc(p.name)} <span class="small muted">· ${esc(p.dept || 'Other')}</span></label>`).join('')}</div><div class="small muted" id="tk_cnt">0 selected</div></div>
@@ -2529,7 +2529,9 @@ const mode = document.querySelector('.tkmode .on')?.dataset.tkmo || 'one', ppl =
 const to = mode === 'many' ? [...document.querySelectorAll('.tkpl input:checked')].map(x => x.value) : mode === 'dept' ? ppl.filter(p => (p.dept || 'Other') === $('#tk_dep').value).map(p => p.id) : [$('#tk_to').value];
 if (!to.length) return toast(mode === 'many' ? 'Tick at least one person' : 'Nobody in that department', true);
 const base = { title, notes: $('#tk_n').value.trim(), assigned_by: S.me.id, due: $('#tk_d').value || null, priority: $('#tk_p').value, checklist: ckLines('tk_c'), review_req: $('#tk_rv') ? $('#tk_rv').value !== '0' : true, ...(typeof tkExtra === 'function' ? tkExtra() : {}) };
-b.disabled = true; await q(sb.from('tasks').insert(to.map(id => ({ ...base, assigned_to: id }))));
+const _fl = [...($('#tk_f')?.files || [])]; if (_fl.some(f => f.size > 10485760)) return toast('A file is bigger than 10 MB', true);
+b.disabled = true; const _ins = await q(sb.from('tasks').insert(to.map(id => ({ ...base, assigned_to: id }))).select('id'));
+if (_fl.length) { b.textContent = 'Uploading…'; try { for (const r of _ins || []) for (const f of _fl) await tkUpFile(r.id, f, '📎 Task document'); } catch (er) { toast('Task sent, but the file did not upload: ' + errMsg(er), true); } }
 closeDlg(); toast(to.length > 1 ? `✓ Task sent to ${to.length} people` : to[0] === S.me.id ? 'Task added' : '✓ Task sent'); if (to.length > 1 || to[0] !== S.me.id) S.tkTab = 'given'; render(); refreshBadges(); }
 if (a === 'reply') { const t = S.tasks.find(x => x.id === id); dlg('Reply / update', `<p><b>${esc(t.title)}</b></p><label>Your note for ${esc(empById(t.assigned_by)?.name || 'the sender')}<textarea id="tk_r" rows="3">${esc(t.reply || '')}</textarea></label>`, `<button class="btn pri" data-tk="rsave" data-id="${id}">Save</button>`); }
 if (a === 'rsave') { await q(sb.from('tasks').update({ reply: $('#tk_r').value.trim().slice(0, 500) }).eq('id', id)); closeDlg(); render(); }
@@ -6717,6 +6719,38 @@ dlg(`${tkId(x) ? `<span class="tkdid">${tkId(x)}</span>` : ''}${esc(x.title)}`, 
 $('#dlg')?.addEventListener('close', () => { $('#dlg').classList.remove('tkdlg'); S.tkDet = ''; });
 { const _rTd = render; render = async function () { const r = await _rTd.apply(this, arguments);
 try { const b = document.querySelector('#dlg[open] .tkdb'); if (b && S.tkDet) { const x = (S.tasks || []).find(t => t.id === S.tkDet); if (x) b.outerHTML = tkDetBody(x); else closeDlg(); } } catch { } return r; }; }
+const tkCanEdit = x => !!x && (x.assigned_by === S.me.id || isAdmin()) && x.status !== 'done';
+async function tkUpFile(id, fl, body) { const file_name = fl.name.slice(0, 120), file_path = `${id}/${Date.now()}-${fl.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80)}`;
+const { error: ue } = await sb.storage.from('orbis-tasks').upload(file_path, fl, { contentType: fl.type || 'application/octet-stream' }); if (ue) throw ue;
+const r = await q(sb.from('task_comments').insert({ task_id: id, author: S.me.id, body, file_path, file_name }).select()); S.tcom = S.tcom || {}; if (r && r[0]) (S.tcom[id] = S.tcom[id] || []).push(r[0]); }
+{ const _tdb = tkDetBody; tkDetBody = x => { const h = _tdb(x); if (!tkCanEdit(x)) return h;
+return h.replace('<div class="tkdg">', `<div class="tkedbar"><button class="btn sm pri" data-tked="${x.id}">✏️ Edit task</button><label class="btn sm">📎 Attach document<input type="file" data-tkadd="${x.id}" hidden></label></div><div class="tkdg">`); }; }
+document.addEventListener('click', async e => {
+const b = e.target.closest('[data-tked]'); if (b) { const x = (S.tasks || []).find(y => y.id === b.dataset.tked); if (!x) return;
+const ppl = [...taskPeople()]; if (!ppl.some(p => p.id === x.assigned_to)) { const o = empById(x.assigned_to); if (o) ppl.push(o); }
+const PR = [['normal', 'Normal'], ['medium', '🔸 Medium'], ['high', '⚡ High']];
+dlg('✏️ Edit task', `<label>Task<input id="tke_t" maxlength="160" value="${esc(x.title)}"></label><label>Details<textarea id="tke_n" rows="4">${esc(x.notes || '')}</textarea></label>
+<div class="grid3"><label>Responsible person<select id="tke_to">${ppl.map(p => `<option value="${p.id}" ${p.id === x.assigned_to ? 'selected' : ''}>${p.id === S.me.id ? 'Me' : esc(p.name)}</option>`).join('')}</select></label><label>Due date<input type="date" id="tke_d" value="${x.due || ''}"></label><label>Priority<select id="tke_p">${PR.map(([v, l]) => `<option value="${v}" ${(x.priority || 'normal') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+<label>When the work is finished<select id="tke_rv"><option value="1">🔍 Submit for review – I check and approve</option><option value="0" ${x.review_req === false ? 'selected' : ''}>✅ No review needed – they can close it</option></select></label>
+<label>📎 Attach documents (optional)<input type="file" id="tke_f" multiple></label><p class="small muted" style="margin:0">PDF, Excel, Word or photos, up to 10 MB each. The responsible person and helpers can open them.</p>`,
+`<button class="btn" data-tkedx="${x.id}">‹ Back</button><button class="btn pri" data-tkeds="${x.id}">Save changes</button>`); return; }
+const c = e.target.closest('[data-tkedx]'); if (c) { tkDet(c.dataset.tkedx); return; }
+const s = e.target.closest('[data-tkeds]'); if (!s) return; const id = s.dataset.tkeds, x = (S.tasks || []).find(y => y.id === id); if (!x) return;
+const title = $('#tke_t').value.trim(); if (!title) return toast('Write the task', true);
+const fls = [...($('#tke_f').files || [])]; if (fls.some(f => f.size > 10485760)) return toast('A file is bigger than 10 MB', true);
+const ch = { title, notes: $('#tke_n').value.trim(), assigned_to: $('#tke_to').value, due: $('#tke_d').value || null, priority: $('#tke_p').value, review_req: $('#tke_rv').value !== '0' };
+const cur = { title: x.title, notes: x.notes || '', assigned_to: x.assigned_to, due: x.due || null, priority: x.priority || 'normal', review_req: x.review_req !== false };
+const diff = Object.fromEntries(Object.entries(ch).filter(([k, v]) => cur[k] !== v));
+if (!Object.keys(diff).length && !fls.length) { tkDet(id); return; }
+const LBL = { title: 'task name', notes: 'details', assigned_to: 'responsible person', due: 'due date', priority: 'priority', review_req: 'review setting' };
+s.disabled = true;
+try { if (Object.keys(diff).length) { await q(sb.from('tasks').update(diff).eq('id', id)); Object.assign(x, diff);
+const msg = '✏️ Task edited: ' + Object.keys(diff).map(k => k === 'due' ? `due date ${diff.due ? fmtD(diff.due) : 'removed'}` : k === 'assigned_to' ? `now given to ${empById(diff.assigned_to)?.name || ''}` : LBL[k]).join(', ');
+try { const r = await q(sb.from('task_comments').insert({ task_id: id, author: S.me.id, body: msg.slice(0, 500) }).select()); S.tcom = S.tcom || {}; if (r && r[0]) (S.tcom[id] = S.tcom[id] || []).push(r[0]); } catch { } }
+for (const f of fls) { s.textContent = 'Uploading…'; await tkUpFile(id, f, '📎 Task document'); }
+toast('✓ Task updated' + (fls.length ? ` · ${fls.length} file${fls.length > 1 ? 's' : ''} attached` : '')); refreshBadges(); tkDet(id); render(); }
+catch (er) { s.disabled = false; s.textContent = 'Save changes'; toast(errMsg(er), true); }
+});
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if ((m = tag.match(/^(?:tkd|tdn|tcm|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
