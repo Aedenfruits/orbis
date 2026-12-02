@@ -6796,6 +6796,32 @@ if (title === a.title && body === (a.body || '')) return closeDlg();
 s.disabled = true; try { await q(sb.from('announcements').update({ title, body }).eq('id', a.id)); Object.assign(a, { title, body }); closeDlg(); toast('✓ Announcement updated'); render(); }
 catch (er) { s.disabled = false; toast(errMsg(er), true); }
 });
+(function () {
+const css = document.createElement('style'); css.textContent = '.mtab .mind{position:absolute;top:0;left:0;width:26px;height:3px;border-radius:0 0 4px 4px;background:var(--pink);pointer-events:none;z-index:2}.mtab.mslide .on::before{opacity:0}#main.stale{opacity:.7!important;transition:opacity .25s ease!important}';
+document.head.appendChild(css);
+let lastX = null, back = false; const E = 'cubic-bezier(.2,.8,.2,1)';
+document.addEventListener('click', e => { if (e.target.closest('[data-goback]')) back = true; }, true);
+addEventListener('popstate', () => { back = true; });
+const idx = v => { const o = (typeof TABS !== 'undefined' ? TABS : []).map(t => t[0]); const i = o.indexOf(v); return i < 0 ? o.length : i; };
+function pmNav() { if (S.pmV === S.view) return; const prev = S.pmV; S.pmV = S.view; const m = $('#main'); if (!m || !m.animate) return;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { back = false; return; }
+let dir = prev == null ? 0 : Math.sign(idx(S.view) - idx(prev)) || 1; if (back && prev != null) dir = -1; back = false;
+try { m.animate([{ opacity: 0, transform: `translateX(${dir * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: E });
+const box = m.querySelector(':scope > .stack') || m, kids = [...box.children].filter(k => !k.classList.contains('backbar') && k.offsetHeight > 0 && k.getBoundingClientRect().top < innerHeight).slice(0, 8);
+kids.forEach((k, i) => k.animate([{ opacity: 0, transform: 'translateY(16px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 30 + i * 50, easing: E, fill: 'backwards' }));
+const t = document.querySelector('.mtop .mt'); t?.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: E });
+const nav = document.querySelector('.mtab'), on = nav?.querySelector('.on');
+if (nav && on) { const nr = nav.getBoundingClientRect(), r = on.getBoundingClientRect(), x = r.left - nr.left + r.width / 2 - 13;
+if (lastX != null && Math.abs(lastX - x) > 2) { const ind = document.createElement('i'); ind.className = 'mind'; nav.appendChild(ind); nav.classList.add('mslide');
+const a = ind.animate([{ transform: `translateX(${lastX}px) scaleX(1)` }, { transform: `translateX(${(lastX + x) / 2}px) scaleX(2.2)`, offset: .5 }, { transform: `translateX(${x}px) scaleX(1)` }], { duration: 380, easing: E, fill: 'forwards' });
+a.onfinish = () => { nav.classList.remove('mslide'); ind.remove(); }; }
+lastX = x; on.querySelector('svg')?.animate([{ transform: 'scale(.8)' }, { transform: 'translateY(-2px) scale(1.2)', offset: .55 }, { transform: 'translateY(-1px) scale(1.08)' }], { duration: 460, easing: E }); }
+m.querySelectorAll('.kpis b').forEach(b => { const t0txt = b.textContent.trim(); if (!/^\d{1,5}$/.test(t0txt) || +t0txt < 2) return; const n = +t0txt, t0 = performance.now(), D = 600;
+const step = now => { if (!b.isConnected) return; const p = Math.min(1, (now - t0) / D); b.textContent = p < 1 ? Math.round(n * (1 - Math.pow(1 - p, 3))) : t0txt; if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+} catch { } }
+window.pmNav = pmNav; try { pmEnter = pmNav; } catch { }
+const _rPn = render; render = async function () { const r = await _rPn.apply(this, arguments); try { pmNav(); } catch { } return r; };
+})();
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
