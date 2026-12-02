@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796197202"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796198761"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -777,7 +777,7 @@ const idx = JSON.parse(localStorage.getItem('orbis.qcidx') || '[]').filter(x => 
 catch { try { for (const x of JSON.parse(localStorage.getItem('orbis.qcidx') || '[]').splice(0, 40)) localStorage.removeItem('orbis.qc.' + x); } catch { } } }
 function qcClear() { QC.mem.clear(); try { for (const k of Object.keys(localStorage)) if (k.startsWith('orbis.qc')) localStorage.removeItem(k); } catch { } }
 function qcPill(on) { let el = document.getElementById('qcPill');
-if (on) { QC.slow = Date.now(); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="qcPill">⏳ Taking a little longer · showing saved data · updating…</div>'); } }
+if (on) { QC.slow = Date.now(); clearTimeout(QC.ph); QC.ph = setTimeout(() => document.getElementById('qcPill')?.remove(), 9000); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="qcPill">⏳ Taking a little longer · showing saved data · updating…</div>'); } }
 else if (el && Date.now() - QC.slow > 600) el.remove(); }
 function qcRerender() { clearTimeout(QC.rr); QC.rr = setTimeout(async () => { qcPill(false);
 const ae = document.activeElement; if (document.querySelector('dialog[open]') || (ae && /input|textarea|select/i.test(ae.tagName)) || S.view === 'games') return;
@@ -787,7 +787,7 @@ async function q(p) {
 const isGet = p && p.method === 'GET' && p.url && S.me;
 if (!isGet) { const { data, error } = await p; if (p && p.method && p.method !== 'GET') QC.lastWrite = Date.now(); if (error) throw error; return data; }
 const key = qcKey(String(p.url)), cached = Date.now() - QC.lastWrite > 20000 ? qcGet(key) : null;
-const net = (async () => { const { data, error } = await p; if (error) throw error; qcSet(key, data); return data; })();
+const net = (async () => { const { data, error } = await p; if (error) throw error; qcSet(key, data); if (document.getElementById('qcPill') && Date.now() - QC.slow > 1500) document.getElementById('qcPill').remove(); return data; })();
 if (!cached) return Promise.race([net, new Promise((_, no) => setTimeout(() => no(new Error('Request timed out')), 20000))]);
 const fast = net.then(d => ({ d }), e => ({ e }));
 const r = await Promise.race([fast, new Promise(res => setTimeout(() => res(null), 80))]);
