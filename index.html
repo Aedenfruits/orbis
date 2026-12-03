@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796273132"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796273374"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1963,7 +1963,7 @@ if (window.qrcode) return Promise.resolve(window.qrcode);
 return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.onload = () => ok(window.qrcode); s.onerror = () => bad(new Error('Could not load the QR code maker.')); document.head.appendChild(s); });
 }
 const blobToData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
-function idCfg() { return { company: 'Aeden Fruits International Pvt Ltd', address: '', phone: '', website: 'www.aedenfruits.com', signatory: 'Authorised Signatory', ...(C().idcard || {}) }; }
+function idCfg() { const c = { company: 'Aeden Fruits International Pvt Ltd', address: '', phone: '', website: 'www.aedenfruits.com', signatory: 'Authorised Signatory', ...(C().idcard || {}) }; if (!String(c.address || '').trim()) c.address = 'Bldg No. 503/A, Service Rd, Madavana, Panangad, Ernakulam, Kerala 682506'; return c; }
 function idDlg() {
 const c = idCfg(), list = S.emps.filter(e => e.active);
 dlg('🪪 Company ID cards', `<p class="small muted">Pick the employees, check the company details, then <b>Create cards</b>. A print page opens: front side first, back side after — print on thick card paper (or save as PDF for a card printer), cut and laminate. Size: standard ID card, 54 × 86 mm.</p>
@@ -2351,7 +2351,7 @@ table{width:100%;border-collapse:collapse}th{background:#1D2B53;color:#fff;text-
 .net{margin-top:16px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#1D2B53,#FF004D);color:#fff;border-radius:12px;padding:14px 18px}.net b{font-size:22px}.w{margin-top:6px;color:#444}
 .ft{margin-top:22px;color:#888;font-size:11px;text-align:center}.pb{text-align:center;margin:14px}.pb button{font:inherit;padding:9px 18px;border-radius:8px;border:0;background:#1D2B53;color:#fff;cursor:pointer}
 @media print{body{background:#fff;padding:0}.pg{box-shadow:none}.pb{display:none}}</style></head><body><div class="pb"><button onclick="print()">🖨 Print / Save as PDF</button></div><div class="pg">
-<div class="hd">${LOGO}<div><h1>${esc(co.company)}</h1><small>${esc(co.address || co.website || '')}</small></div><div class="tt"><small>PAYSLIP</small><b>${esc(monthName(ym))}</b></div></div>
+<div class="hd">${LOGO}<div><h1>${esc(co.company)}</h1><small>${esc(co.address).replace(/\n/g, ', ')}${co.website ? `<br>${esc(co.website)}` : ''}</small></div><div class="tt"><small>PAYSLIP</small><b>${esc(monthName(ym))}</b></div></div>
 <div class="info">${kv('Employee', d.name)}${kv('Employee code', d.code)}${kv('Designation', d.desig)}${kv('Department', d.dept)}${kv('Office', d.office)}${kv('Date of joining', d.doj && fmtD(d.doj))}${kv('PAN', d.pan)}${kv('UAN', d.uan)}${kv('ESI no.', d.esino)}${kv('Bank', d.bank && d.acct4 ? `${d.bank} ••${d.acct4}` : d.bank)}</div>
 <div class="att"><div><b>${d.cal}</b><small>Days in month</small></div><div><b>${d.present}</b><small>Present</small></div>${(d.leave || []).map(([k, n]) => `<div><b>${n}</b><small>${esc(k)} leave</small></div>`).join('')}<div><b>${d.lop}</b><small>Absent (LOP)</small></div>${d.xlv ? `<div><b>${d.xlv}</b><small>Extra leave cut</small></div>` : ''}${d.lateCut ? `<div><b>${d.lateCut}</b><small>Late cut (${d.late} lates)</small></div>` : ''}<div><b>${d.payable}</b><small>Paid days</small></div></div>
 <table><thead><tr><th>Earnings</th><th class="n">Amount</th><th>Deductions</th><th class="n">Amount</th></tr></thead><tbody>${tr}</tbody><tfoot><tr><td>Total earnings</td><td class="n">${inr(d.gross)}</td><td>Total deductions</td><td class="n">${inr(d.totalDed)}</td></tr></tfoot></table>
