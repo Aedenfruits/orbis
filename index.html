@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796270332"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796271689"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -6789,6 +6789,7 @@ const pbb = g2.closest('.pbb'); if (pbb && !pbb.nextElementSibling?.classList.co
 S.coT = setTimeout(() => { S.coReady = null; if (S.view === 'punch') render(); }, Math.max(1000, at - 60000 - Date.now() + 500)); }
 { const css = document.createElement('style'); css.textContent = '.pbgo.colock{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px dashed rgba(255,255,255,.45)!important;box-shadow:none!important;font-weight:600;display:flex!important;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;white-space:normal!important;text-align:center}.pbgo.colock small{font-size:12px;font-weight:500;opacity:.85;margin-top:2px}.cohint{margin-top:8px;font-size:12.5px;opacity:.8;text-align:center;color:inherit}'; document.head.appendChild(css); }
 { const _rCl = render; render = async function () { const r = await _rCl.apply(this, arguments); try { coLock(); } catch { } return r; }; }
+{ let t = 0; new MutationObserver(() => { const g = document.getElementById('pbGo'); if (!g || g.classList.contains('colock') || !/Check Out/.test(g.textContent)) return; clearTimeout(t); t = setTimeout(() => { try { coLock(); } catch { } }, 60); }).observe(document.body, { childList: true, subtree: true }); }
 document.addEventListener('click', e => { if (!e.target.closest('#pbGo')) return; let n = 0; const iv = setInterval(() => { n++; const d = document.querySelector('#dlg[open]');
 if (d && /Not yet time to check out/.test(d.querySelector('.dh')?.textContent || '')) { clearInterval(iv); if (d.querySelector('#eoAsk')) return;
 d.querySelectorAll('.db p').forEach(p => { if (/Need to leave early\?/.test(p.textContent)) p.textContent = 'Need to leave early? Ask your manager below — once approved you can check out straight away.'; });
