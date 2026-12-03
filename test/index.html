@@ -6921,6 +6921,7 @@ setTimeout(() => { if (row.isConnected && row.classList.contains('aprgo')) { row
 { const css = document.createElement('style'); css.textContent = '.aprgo{opacity:.55;pointer-events:none;transition:opacity .15s ease;filter:saturate(.6)}.aprgo .aprbtn{opacity:1}'; document.head.appendChild(css); }
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
+if (tag === 'sum' || /^(brkm|brt|nout)/.test(tag)) { S.tmTab = 'today'; return; }
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
 if ((m = tag.match(/^txd([0-9a-f-]{36})$/))) { q(sb.from('task_extensions').select('task_id').eq('id', m[1]).maybeSingle()).then(x => { if (x?.task_id) { S.tkGo = x.task_id; if (S.view === 'tasks') render(); } }).catch(() => { }); return; }
 if ((m = tag.match(/^tkm([0-9a-f-]{36})$/))) { S.hlGo = m[1]; S.helpTab = 'ask'; return; }
