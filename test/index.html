@@ -6895,6 +6895,16 @@ const pbb = g2.closest('.pbb'); if (pbb && !pbb.nextElementSibling?.classList.co
 S.coT = setTimeout(() => { S.coReady = null; if (S.view === 'punch') render(); }, Math.max(1000, at - 60000 - Date.now() + 500)); }
 { const css = document.createElement('style'); css.textContent = '.pbgo.colock{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px dashed rgba(255,255,255,.45)!important;box-shadow:none!important;font-weight:600;display:flex!important;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;white-space:normal!important;text-align:center}.pbgo.colock small{font-size:12px;font-weight:500;opacity:.85;margin-top:2px}.cohint{margin-top:8px;font-size:12.5px;opacity:.8;text-align:center;color:inherit}'; document.head.appendChild(css); }
 { const _rCl = render; render = async function () { const r = await _rCl.apply(this, arguments); try { coLock(); } catch { } return r; }; }
+document.addEventListener('click', e => { if (!e.target.closest('#pbGo')) return; let n = 0; const iv = setInterval(() => { n++; const d = document.querySelector('#dlg[open]');
+if (d && /Not yet time to check out/.test(d.querySelector('.dh')?.textContent || '')) { clearInterval(iv); if (d.querySelector('#eoAsk')) return;
+d.querySelectorAll('.db p').forEach(p => { if (/Need to leave early\?/.test(p.textContent)) p.textContent = 'Need to leave early? Ask your manager below — once approved you can check out straight away.'; });
+d.querySelector('.db')?.insertAdjacentHTML('beforeend', '<div id="eoSt" style="margin-top:10px"></div>'); d.querySelector('.df')?.insertAdjacentHTML('afterbegin', '<button class="btn pri" id="eoAsk">🙋 Ask manager to leave early</button>');
+try { eoStatus(); } catch { } } else if (n > 40) clearInterval(iv); }, 100); }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-dl="approved"],[data-dfx="approved"],[data-deo="approved"],[data-tkrv="ok"]'); if (!b || b.disabled) return;
+let row = b.parentElement; for (let i = 0; i < 6 && row && row.parentElement; i++) { if (/row|item|ibi|lv|card/i.test(row.className || '') && row.offsetWidth > b.offsetWidth * 3) break; row = row.parentElement; }
+if (!row) return; row.classList.add('aprgo'); const lab = b.textContent; b.textContent = '✓ Approving…'; b.classList.add('aprbtn');
+setTimeout(() => { if (row.isConnected && row.classList.contains('aprgo')) { row.classList.remove('aprgo'); b.textContent = lab; b.classList.remove('aprbtn'); } }, 15000); }, true);
+{ const css = document.createElement('style'); css.textContent = '.aprgo{opacity:.55;pointer-events:none;transition:opacity .15s ease;filter:saturate(.6)}.aprgo .aprbtn{opacity:1}'; document.head.appendChild(css); }
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
@@ -7090,7 +7100,7 @@ function tkRepX(list, noTiles) { const t = todayStr(), m0 = t.slice(0, 7), P = (
 const spent = list.reduce((s, x) => s + tkSpent(x), 0), doneM = list.filter(x => x.status === 'done' && String(x.done_at || '').slice(0, 7) === m0).length;
 return `${noTiles ? '' : `<div class="tkk2 r6" style="margin-top:4px"><div><small>Done this month</small><b class="g">${doneM}</b></div><div><small>Time logged</small><b>${tkHM(spent)}</b></div><div><small>Repeating</small><b>${list.filter(x => x.repeat).length}</b></div></div>`}
 ${P.length ? `<div class="card"><b>📁 Projects</b><div class="stack" style="gap:10px;margin-top:8px">${P.map(r => `<div><div class="row"><span>${esc(r.p.name)}</span><span class="small muted">${r.d}/${r.n} done${r.o ? ` · <b style="color:var(--crit,#e2336b)">${r.o} overdue</b>` : ''}</span></div><div class="tkbar"><i style="width:${Math.round(r.d / r.n * 100)}%"></i></div></div>`).join('')}</div></div>` : ''}`; }
-const eoMgr = () => { const m = empById(S.me?.reports_to); return m ? m.name.split(' ')[0] : 'HR'; };
+const eoMgr = () => { const m = empById(S.me?.reports_to); return m && !(C().noApprove || []).includes(m.id) ? m.name.split(' ')[0] : 'HR'; };
 async function eoMine() { try { return (await q(sb.from('early_outs').select('*').eq('employee_id', S.me.id).eq('day', todayStr()).order('created_at', { ascending: false })))[0] || null; } catch { return null; } }
 async function eoStatus() { const r = await eoMine(), el = $('#eoSt'), b = $('#eoAsk'); if (!el || !r || r.status === 'cancelled') return;
 if (r.status === 'pending') { el.innerHTML = `<div class="msg">🟡 Your request to leave early is waiting for <b>${esc(eoMgr())}</b> to approve. You'll get a notification.</div>`; b?.remove(); }
