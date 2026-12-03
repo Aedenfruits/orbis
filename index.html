@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796271689"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796272835"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -2590,7 +2590,7 @@ return r.length ? `<div class="card"><h3>💻 Company items with me</h3><div cla
 }
 const _docsV = VIEWS.docs; VIEWS.docs = async () => { const h = await _docsV(); if (isAdmin()) return h; return h + `<div class="narrow" style="margin-top:14px">${await myAssetsCard()}</div>`; };
 const EXST = { notice: ['Serving notice', 'warn'], settled: ['Settlement ready', ''], closed: ['Closed', 'good'] };
-const EX_ITEMS = [['handover', 'Work handed over'], ['idcard', 'ID card returned'], ['access', 'Keys / access cards returned'], ['login', 'ORBIS, email & software access removed'], ['dues', 'Advances / dues checked'], ['att', 'Final attendance checked'], ['exitint', 'Exit talk done']];
+const EX_ITEMS = [['handover', 'Work handed over'], ['idcard', 'ID card returned'], ['access', 'Keys / access cards returned'], ['assets', 'All company assets collected (laptop, phone, SIM, tools, uniform)'], ['login', 'ORBIS, email & software access removed'], ['dues', 'Advances / dues checked'], ['att', 'Final attendance checked'], ['exitint', 'Exit talk done']];
 const noticeDays = () => Number(C().noticeDays ?? 30);
 VIEWS.exits = async () => {
 let rows; try { rows = await q(sb.from('exits').select('*').order('last_day', { ascending: false })); } catch { return p4Missing(); }
@@ -2605,7 +2605,7 @@ async function exitOpen(id) {
 const x = S.exits.find(z => z.id === id), e = empById(x.employee_id) || {}; const as = await q(sb.from('assets').select('*').eq('assigned_to', x.employee_id)).catch(() => []);
 const ck = x.checklist || {}; const st = x.settlement || {};
 dlg(`🚪 ${esc(e.name)} — exit`, `<div class="grid3"><label>Resigned on<input type="date" id="ex_r" value="${x.resign_date}"></label><label>Last working day<input type="date" id="ex_l" value="${x.last_day}"></label><label>Reason<input id="ex_why" value="${esc(x.reason)}"></label></div>
-<h4>Return checklist</h4><div class="stack" style="gap:4px">${EX_ITEMS.map(([k, l]) => `<label class="chk"><input type="checkbox" data-ck="${k}" ${ck[k] ? 'checked' : ''}> ${l}</label>`).join('')}
+<h4>Return checklist</h4><div class="stack" style="gap:4px">${EX_ITEMS.map(([k, l]) => `<label class="chk"><input type="checkbox" data-ck="${k}" ${ck[k] ? 'checked' : ''}> ${l}${k === 'assets' ? ` <small id="ex_asn" class="${as.length ? 'pink' : 'muted'}">· ${as.length ? as.length + ' item' + (as.length > 1 ? 's' : '') + ' still with this person in the asset register — mark returned below' : 'asset register shows nothing pending'}</small>` : ''}</label>`).join('')}
 ${as.map(a => `<div class="li"><span>💻 ${esc(a.kind)} · ${esc(a.name || a.tag)} <small class="muted">${esc(a.tag)}</small></span><button class="btn sm" data-ex="aret" data-a="${a.id}" data-id="${id}">↩ Mark returned</button></div>`).join('') || '<p class="small muted">✓ No company items are with this person.</p>'}</div>
 <h4>Full & final settlement</h4>${st.net != null ? `<div class="msg">Prepared: net ${st.net < 0 ? 'recoverable' : 'payable'} <b>${inr(Math.abs(st.net))}</b></div>` : '<p class="small muted">Needs the vault password (salary is encrypted).</p>'}
 <div class="hstack wrap"><button class="btn" data-ex="ff" data-id="${id}">🧮 ${st.net != null ? 'Edit' : 'Prepare'} settlement</button>${st.net != null ? `<button class="btn" data-ex="ffprint" data-id="${id}">🖨 F&F statement</button>` : ''}<button class="btn" data-ex="rel" data-id="${id}">🖨 Relieving letter</button><button class="btn" data-ex="exp" data-id="${id}">🖨 Experience letter</button></div>`,
@@ -2648,7 +2648,7 @@ if (a === 'close') { const miss = EX_ITEMS.filter(([k]) => !checklist[k]).length
 if (!confirm(`${miss ? miss + ' checklist item(s) are not ticked. ' : ''}${as.length ? as.length + ' company item(s) are still with this person. ' : ''}Close the exit and switch off ${empById(x.employee_id)?.name}'s ORBIS login?`)) return;
 row.status = 'closed'; await q(sb.from('employees').update({ active: false }).eq('id', x.employee_id)); }
 await q(sb.from('exits').update(row).eq('id', id)); closeDlg(); toast(a === 'close' ? '✓ Exit closed — login switched off' : 'Saved'); if (a === 'close') await loadCore(); render(); }
-if (a === 'aret') { await q(sb.from('assets').update({ assigned_to: null, assigned_at: null, status: 'stock' }).eq('id', b.dataset.a)); toast('↩ Returned'); b.closest('.li').remove(); }
+if (a === 'aret') { await q(sb.from('assets').update({ assigned_to: null, assigned_at: null, status: 'stock' }).eq('id', b.dataset.a)); toast('↩ Returned'); const box = b.closest('.stack'); b.closest('.li').remove(); const left = box ? box.querySelectorAll('[data-ex="aret"]').length : 0; const n = $('#ex_asn'); if (n) { n.className = left ? 'pink' : 'muted'; n.textContent = left ? `· ${left} item${left > 1 ? 's' : ''} still with this person in the asset register — mark returned below` : '· all asset-register items returned'; } }
 if (a === 'ff') { if (!(await needDek(() => { exitOpen(id).then(() => document.querySelector(`[data-ex="ff"][data-id="${id}"]`)?.click()); }))) return; const f = x.settlement?.net != null ? { ...x.settlement } : await ffCalc(x); ffDlg(x, f); }
 if (a === 'ffsave') { const t = ffTotals(S.ff); await q(sb.from('exits').update({ settlement: t, status: x.status === 'closed' ? 'closed' : 'settled' }).eq('id', id)); toast('Settlement saved'); S.exits = await q(sb.from('exits').select('*').order('last_day', { ascending: false })); exitOpen(id); }
 if (a === 'del') { if (!confirm('Delete this exit record?')) return; await q(sb.from('exits').delete().eq('id', id)); closeDlg(); render(); }
