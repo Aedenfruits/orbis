@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796274674"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796274251"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1963,7 +1963,7 @@ if (window.qrcode) return Promise.resolve(window.qrcode);
 return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.onload = () => ok(window.qrcode); s.onerror = () => bad(new Error('Could not load the QR code maker.')); document.head.appendChild(s); });
 }
 const blobToData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
-function idCfg() { return { company: 'Aeden Fruits International Pvt Ltd', address: '', phone: '', website: 'www.aedenfruits.com', signatory: 'Authorised Signatory', ...(C().idcard || {}) }; }
+function idCfg() { const c = { company: 'Aeden Fruits International Pvt Ltd', address: '', phone: '', website: 'www.aedenfruits.com', signatory: 'Authorised Signatory', ...(C().idcard || {}) }; if (!String(c.address || '').trim()) c.address = 'Bldg No. 503/A, Service Rd, Madavana, Panangad, Ernakulam, Kerala 682506'; return c; }
 function idDlg() {
 const c = idCfg(), list = S.emps.filter(e => e.active);
 dlg('🪪 Company ID cards', `<p class="small muted">Pick the employees, check the company details, then <b>Create cards</b>. A print page opens: front side first, back side after — print on thick card paper (or save as PDF for a card printer), cut and laminate. Size: standard ID card, 54 × 86 mm.</p>
@@ -2351,7 +2351,7 @@ table{width:100%;border-collapse:collapse}th{background:#1D2B53;color:#fff;text-
 .net{margin-top:16px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#1D2B53,#FF004D);color:#fff;border-radius:12px;padding:14px 18px}.net b{font-size:22px}.w{margin-top:6px;color:#444}
 .ft{margin-top:22px;color:#888;font-size:11px;text-align:center}.pb{text-align:center;margin:14px}.pb button{font:inherit;padding:9px 18px;border-radius:8px;border:0;background:#1D2B53;color:#fff;cursor:pointer}
 @media print{body{background:#fff;padding:0}.pg{box-shadow:none}.pb{display:none}}</style></head><body><div class="pb"><button onclick="print()">🖨 Print / Save as PDF</button></div><div class="pg">
-<div class="hd">${LOGO}<div><h1>${esc(co.company)}</h1><small>${esc(co.address || co.website || '')}</small></div><div class="tt"><small>PAYSLIP</small><b>${esc(monthName(ym))}</b></div></div>
+<div class="hd">${LOGO}<div><h1>${esc(co.company)}</h1><small>${esc(co.address).replace(/\n/g, ', ')}${co.website ? `<br>${esc(co.website)}` : ''}</small></div><div class="tt"><small>PAYSLIP</small><b>${esc(monthName(ym))}</b></div></div>
 <div class="info">${kv('Employee', d.name)}${kv('Employee code', d.code)}${kv('Designation', d.desig)}${kv('Department', d.dept)}${kv('Office', d.office)}${kv('Date of joining', d.doj && fmtD(d.doj))}${kv('PAN', d.pan)}${kv('UAN', d.uan)}${kv('ESI no.', d.esino)}${kv('Bank', d.bank && d.acct4 ? `${d.bank} ••${d.acct4}` : d.bank)}</div>
 <div class="att"><div><b>${d.cal}</b><small>Days in month</small></div><div><b>${d.present}</b><small>Present</small></div>${(d.leave || []).map(([k, n]) => `<div><b>${n}</b><small>${esc(k)} leave</small></div>`).join('')}<div><b>${d.lop}</b><small>Absent (LOP)</small></div>${d.xlv ? `<div><b>${d.xlv}</b><small>Extra leave cut</small></div>` : ''}${d.lateCut ? `<div><b>${d.lateCut}</b><small>Late cut (${d.late} lates)</small></div>` : ''}<div><b>${d.payable}</b><small>Paid days</small></div></div>
 <table><thead><tr><th>Earnings</th><th class="n">Amount</th><th>Deductions</th><th class="n">Amount</th></tr></thead><tbody>${tr}</tbody><tfoot><tr><td>Total earnings</td><td class="n">${inr(d.gross)}</td><td>Total deductions</td><td class="n">${inr(d.totalDed)}</td></tr></tfoot></table>
@@ -2535,8 +2535,21 @@ try { const r = await q(sb.from('plan_reviews').select('created_at').eq('employe
 S.badge = b; paintBadges(); return b;
 };
 const p4Missing = () => p3Missing().replace('Phase 3', 'Phase 4');
-function letterHTML(title, body, ym) {
+function letterHTML(title, body, ym, opt) {
 const co = idCfg();
+if (opt && opt.lh) { const u = f => location.origin + '/' + f;
+return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>*{box-sizing:border-box}@page{size:A4;margin:0}html,body{margin:0}body{font:14px/1.65 system-ui,Segoe UI,Arial;color:#1b2440;background:#e9ecf3}
+.sheet{position:relative;width:210mm;min-height:297mm;margin:16px auto;background:#fff;box-shadow:0 2px 18px #0002;overflow:hidden}
+.lhh{position:absolute;top:8mm;left:0;width:210mm}.lhf{position:absolute;bottom:4mm;left:12mm;width:186mm}.lhw{position:absolute;top:50%;left:50%;width:150mm;transform:translate(-50%,-50%);pointer-events:none}
+.lht{position:relative;z-index:1;width:100%;border-collapse:collapse}.lht td{padding:0 22mm}.lhsp-t{height:44mm}.lhsp-b{height:42mm}
+.dt{text-align:right;color:#555;margin-bottom:8px}h2{font-size:16px;text-align:center;letter-spacing:.08em;margin:4px 0 18px;color:#1D2B53;text-decoration:underline;text-underline-offset:5px}
+table.d{width:100%;border-collapse:collapse;margin:10px 0}table.d th{background:#1D2B53;color:#fff;text-align:left;padding:6px 9px}table.d td{padding:5px 9px;border-bottom:1px solid #eee}.n{text-align:right}table.d tfoot td{font-weight:700;background:#f4f6fb}
+.net{display:flex;justify-content:space-between;background:linear-gradient(90deg,#1D2B53,#FF004D);color:#fff;border-radius:10px;padding:10px 16px;margin-top:10px}.net b{font-size:19px}.sig{margin-top:54px;display:flex;justify-content:space-between;break-inside:avoid}.sig div{border-top:1px solid #999;padding-top:6px;min-width:200px;text-align:center}.sig span{min-width:200px}
+.pb{text-align:center;margin:14px}.pb button{font:inherit;padding:9px 18px;border-radius:8px;border:0;background:#1D2B53;color:#fff;cursor:pointer}
+@media print{body{background:#fff}.pb{display:none}.sheet{margin:0;box-shadow:none;overflow:visible;min-height:0;width:auto}.lhh,.lhf,.lhw{position:fixed}}</style></head><body>
+<div class="pb"><button onclick="print()">🖨 Print / Save as PDF</button></div>
+<div class="sheet"><img class="lhh" src="${u('lh-head.png')}" alt=""><img class="lhw" src="${u('lh-mark.png')}" alt=""><img class="lhf" src="${u('lh-foot.png')}" alt="">
+<table class="lht"><thead><tr><td><div class="lhsp-t"></div></td></tr></thead><tfoot><tr><td><div class="lhsp-b"></div></td></tr></tfoot><tbody><tr><td><div class="dt">Date: ${fmtD(todayStr())}</div><h2>${esc(title.toUpperCase())}</h2>${body.replace(/<table>/g, '<table class="d">')}</td></tr></tbody></table></div></body></html>`; }
 return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>*{box-sizing:border-box}body{font:14px/1.6 system-ui,Segoe UI,Arial;color:#1b2440;margin:0;padding:24px;background:#f4f6fb}.pg{max-width:780px;margin:auto;background:#fff;border-radius:14px;padding:36px 44px;box-shadow:0 2px 14px #0001}
 .hd{display:flex;gap:14px;align-items:center;border-bottom:3px solid #1D2B53;padding-bottom:14px;margin-bottom:22px}.hd svg{height:34px;width:auto;color:#1D2B53}.hd h1{font-size:18px;margin:0}.hd small{color:#666}.hd .r{margin-left:auto;text-align:right;color:#666;font-size:12px}
 h2{font-size:17px;text-align:center;letter-spacing:.06em;margin:6px 0 20px;color:#1D2B53}table{width:100%;border-collapse:collapse;margin:10px 0}th{background:#1D2B53;color:#fff;text-align:left;padding:7px 9px}td{padding:6px 9px;border-bottom:1px solid #eee}.n{text-align:right}tfoot td{font-weight:700;background:#f4f6fb}
@@ -2590,7 +2603,7 @@ return r.length ? `<div class="card"><h3>💻 Company items with me</h3><div cla
 }
 const _docsV = VIEWS.docs; VIEWS.docs = async () => { const h = await _docsV(); if (isAdmin()) return h; return h + `<div class="narrow" style="margin-top:14px">${await myAssetsCard()}</div>`; };
 const EXST = { notice: ['Serving notice', 'warn'], settled: ['Settlement ready', ''], closed: ['Closed', 'good'] };
-const EX_ITEMS = [['handover', 'Work handed over'], ['idcard', 'ID card returned'], ['access', 'Keys / access cards returned'], ['login', 'ORBIS, email & software access removed'], ['dues', 'Advances / dues checked'], ['att', 'Final attendance checked'], ['exitint', 'Exit talk done']];
+const EX_ITEMS = [['handover', 'Work handed over'], ['idcard', 'ID card returned'], ['access', 'Keys / access cards returned'], ['assets', 'All company assets collected (laptop, phone, SIM, tools, uniform)'], ['login', 'ORBIS, email & software access removed'], ['dues', 'Advances / dues checked'], ['att', 'Final attendance checked'], ['exitint', 'Exit talk done']];
 const noticeDays = () => Number(C().noticeDays ?? 30);
 VIEWS.exits = async () => {
 let rows; try { rows = await q(sb.from('exits').select('*').order('last_day', { ascending: false })); } catch { return p4Missing(); }
@@ -2605,7 +2618,7 @@ async function exitOpen(id) {
 const x = S.exits.find(z => z.id === id), e = empById(x.employee_id) || {}; const as = await q(sb.from('assets').select('*').eq('assigned_to', x.employee_id)).catch(() => []);
 const ck = x.checklist || {}; const st = x.settlement || {};
 dlg(`🚪 ${esc(e.name)} — exit`, `<div class="grid3"><label>Resigned on<input type="date" id="ex_r" value="${x.resign_date}"></label><label>Last working day<input type="date" id="ex_l" value="${x.last_day}"></label><label>Reason<input id="ex_why" value="${esc(x.reason)}"></label></div>
-<h4>Return checklist</h4><div class="stack" style="gap:4px">${EX_ITEMS.map(([k, l]) => `<label class="chk"><input type="checkbox" data-ck="${k}" ${ck[k] ? 'checked' : ''}> ${l}</label>`).join('')}
+<h4>Return checklist</h4><div class="stack" style="gap:4px">${EX_ITEMS.map(([k, l]) => `<label class="chk"><input type="checkbox" data-ck="${k}" ${ck[k] ? 'checked' : ''}> ${l}${k === 'assets' ? ` <small id="ex_asn" class="${as.length ? 'pink' : 'muted'}">· ${as.length ? as.length + ' item' + (as.length > 1 ? 's' : '') + ' still with this person in the asset register — mark returned below' : 'asset register shows nothing pending'}</small>` : ''}</label>`).join('')}
 ${as.map(a => `<div class="li"><span>💻 ${esc(a.kind)} · ${esc(a.name || a.tag)} <small class="muted">${esc(a.tag)}</small></span><button class="btn sm" data-ex="aret" data-a="${a.id}" data-id="${id}">↩ Mark returned</button></div>`).join('') || '<p class="small muted">✓ No company items are with this person.</p>'}</div>
 <h4>Full & final settlement</h4>${st.net != null ? `<div class="msg">Prepared: net ${st.net < 0 ? 'recoverable' : 'payable'} <b>${inr(Math.abs(st.net))}</b></div>` : '<p class="small muted">Needs the vault password (salary is encrypted).</p>'}
 <div class="hstack wrap"><button class="btn" data-ex="ff" data-id="${id}">🧮 ${st.net != null ? 'Edit' : 'Prepare'} settlement</button>${st.net != null ? `<button class="btn" data-ex="ffprint" data-id="${id}">🖨 F&F statement</button>` : ''}<button class="btn" data-ex="rel" data-id="${id}">🖨 Relieving letter</button><button class="btn" data-ex="exp" data-id="${id}">🖨 Experience letter</button></div>`,
@@ -2649,7 +2662,7 @@ if (a === 'close') { const miss = EX_ITEMS.filter(([k]) => !checklist[k]).length
 if (!confirm(`${miss ? miss + ' checklist item(s) are not ticked. ' : ''}${as.length ? as.length + ' company item(s) are still with this person. ' : ''}Close the exit and switch off ${empById(x.employee_id)?.name}'s ORBIS login?`)) return;
 row.status = 'closed'; await q(sb.from('employees').update({ active: false }).eq('id', x.employee_id)); }
 await q(sb.from('exits').update(row).eq('id', id)); closeDlg(); toast(a === 'close' ? '✓ Exit closed — login switched off' : 'Saved'); if (a === 'close') await loadCore(); render(); }
-if (a === 'aret') { await q(sb.from('assets').update({ assigned_to: null, assigned_at: null, status: 'stock' }).eq('id', b.dataset.a)); toast('↩ Returned'); b.closest('.li').remove(); }
+if (a === 'aret') { await q(sb.from('assets').update({ assigned_to: null, assigned_at: null, status: 'stock' }).eq('id', b.dataset.a)); toast('↩ Returned'); const box = b.closest('.stack'); b.closest('.li').remove(); const left = box ? box.querySelectorAll('[data-ex="aret"]').length : 0; const n = $('#ex_asn'); if (n) { n.className = left ? 'pink' : 'muted'; n.textContent = left ? `· ${left} item${left > 1 ? 's' : ''} still with this person in the asset register — mark returned below` : '· all asset-register items returned'; } }
 if (a === 'ff') { if (!(await needDek(() => { exitOpen(id).then(() => document.querySelector(`[data-ex="ff"][data-id="${id}"]`)?.click()); }))) return; const f = x.settlement?.net != null ? { ...x.settlement } : await ffCalc(x); ffDlg(x, f); }
 if (a === 'ffsave') { const t = ffTotals(S.ff); await q(sb.from('exits').update({ settlement: t, status: x.status === 'closed' ? 'closed' : 'settled' }).eq('id', id)); toast('Settlement saved'); S.exits = await q(sb.from('exits').select('*').order('last_day', { ascending: false })); exitOpen(id); }
 if (a === 'del') { if (!confirm('Delete this exit record?')) return; await q(sb.from('exits').delete().eq('id', id)); closeDlg(); render(); }
@@ -2660,9 +2673,9 @@ if (a === 'ffprint') { const t = x.settlement; const rows = Math.max(t.earn.leng
 openDoc(letterHTML('Full and final settlement', `${intro}<p>Joined ${em.join_date ? fmtD(em.join_date) : '—'} · resigned ${fmtD(x.resign_date)} · last working day ${fmtD(x.last_day)} · monthly salary ${inr(t.ctc)}</p>
 <table><thead><tr><th>Payable</th><th class="n">Amount</th><th>Recoverable</th><th class="n">Amount</th></tr></thead><tbody>${[...Array(rows)].map((_, i) => `<tr><td>${esc(t.earn[i]?.[0] || '')}</td><td class="n">${t.earn[i] ? inr(t.earn[i][1]) : ''}</td><td>${esc(t.ded[i]?.[0] || '')}</td><td class="n">${t.ded[i] ? inr(t.ded[i][1]) : ''}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="n">${inr(t.tE)}</td><td>Total</td><td class="n">${inr(t.tD)}</td></tr></tfoot></table>
 <div class="net"><span>Net ${t.net < 0 ? 'recoverable' : 'payable'}</span><b>${inr(Math.abs(t.net))}</b></div><p>Rupees ${esc(inWords(t.net))} only.</p><p>I have received the above amount in full and final settlement and have no further claims on the company.</p>
-<div class="sig"><div>Employee signature</div><div>For ${esc(co.company)}<br>${esc(co.signatory)}</div></div>`)); }
-if (a === 'rel') openDoc(letterHTML('Relieving letter', `<p>To,</p>${intro}<p>Dear ${esc((em.name || '').split(' ')[0])},</p><p>This is to confirm that your resignation dated ${fmtD(x.resign_date)} has been accepted and you are relieved from the services of ${esc(co.company)} at the close of business on <b>${fmtD(x.last_day)}</b>.</p><p>We confirm that you have handed over your responsibilities and company property. We thank you for your contribution and wish you success in the future.</p>${sig}`));
-if (a === 'exp') openDoc(letterHTML('Experience certificate', `<p><b>To whom it may concern</b></p><p>This is to certify that <b>${esc(em.name)}</b> (Employee code ${esc(em.code)}) worked with ${esc(co.company)}${em.join_date ? ` from <b>${fmtD(em.join_date)}</b>` : ''} to <b>${fmtD(x.last_day)}</b>${em.desig ? ` as <b>${esc(em.desig)}</b>` : ''}${em.dept ? ` in the ${esc(em.dept)} department` : ''}.</p><p>During this period we found ${he === 'her' ? 'her' : 'him'} sincere and hard-working. We wish ${he === 'her' ? 'her' : 'him'} the very best in ${he} future career.</p>${sig}`)); }
+<div class="sig"><div>Employee signature</div><div>For ${esc(co.company)}<br>${esc(co.signatory)}</div></div>`, null, { lh: 1 })); }
+if (a === 'rel') openDoc(letterHTML('Relieving letter', `<p>To,</p>${intro}<p>Dear ${esc((em.name || '').split(' ')[0])},</p><p>This is to confirm that your resignation dated ${fmtD(x.resign_date)} has been accepted and you are relieved from the services of ${esc(co.company)} at the close of business on <b>${fmtD(x.last_day)}</b>.</p><p>We confirm that you have handed over your responsibilities and company property. We thank you for your contribution and wish you success in the future.</p>${sig}`, null, { lh: 1 }));
+if (a === 'exp') openDoc(letterHTML('Experience certificate', `<p><b>To whom it may concern</b></p><p>This is to certify that <b>${esc(em.name)}</b> (Employee code ${esc(em.code)}) worked with ${esc(co.company)}${em.join_date ? ` from <b>${fmtD(em.join_date)}</b>` : ''} to <b>${fmtD(x.last_day)}</b>${em.desig ? ` as <b>${esc(em.desig)}</b>` : ''}${em.dept ? ` in the ${esc(em.dept)} department` : ''}.</p><p>During this period we found ${he === 'her' ? 'her' : 'him'} sincere and hard-working. We wish ${he === 'her' ? 'her' : 'him'} the very best in ${he} future career.</p>${sig}`, null, { lh: 1 })); }
 } catch (er) { toast(errMsg(er), true); }
 });
 const MOODS = { 4: ['😀', 'Great'], 3: ['🙂', 'Good'], 2: ['😐', 'Okay'], 1: ['🙁', 'Tough'] };
@@ -3800,7 +3813,7 @@ if (kind === 'offer') openDoc(letterHTML('Offer of employment', `${to}<p>Dear ${
 <p>You will be on probation for ${Number(g('lt_p')) || 6} months. Your working hours will be ${sh.start} to ${sh.end}, with ${esc(wo)} as weekly off.</p>
 <p>This offer is subject to verification of your documents and references. Please bring your ID proof, address proof, education and experience certificates, bank details and two passport-size photographs on your joining day.</p>
 <p>Please confirm your acceptance by signing a copy of this letter on or before <b>${fmtD(g('lt_x'))}</b>.</p><p>We look forward to welcoming you to the Aeden family.</p>
-<div class="sig"><div>Accepted by<br>${esc(name)}</div><div>For ${esc(co.company)}<br>${esc(co.signatory)}</div></div>`));
+<div class="sig"><div>Accepted by<br>${esc(name)}</div><div>For ${esc(co.company)}<br>${esc(co.signatory)}</div></div>`, null, { lh: 1 }));
 else openDoc(letterHTML('Appointment letter', `${to}<p>Dear ${esc(name.split(' ')[0])},</p>
 <p>With reference to your application and the interview you had with us, we are pleased to appoint you as <b>${esc(g('lt_d'))}</b> in the <b>${esc(g('lt_dp'))}</b> department of ${esc(co.company)}, at our <b>${esc(g('lt_o'))}</b> office, with effect from <b>${fmtD(g('lt_j'))}</b>${e?.code ? ` (employee code <b>${esc(e.code)}</b>)` : ''}, on the following terms:</p>
 <ol><li><b>Salary:</b> your monthly gross salary is ${inr(sal)}, as detailed below. Salary is paid monthly to your bank account.${ltrPay(sal)}</li>
@@ -3812,7 +3825,7 @@ else openDoc(letterHTML('Appointment letter', `${to}<p>Dear ${esc(name.split(' '
 <li><b>Conduct:</b> you will follow the company's HR policies, as published in ORBIS and updated from time to time.</li>
 <li><b>Documents:</b> this appointment is subject to verification of the documents and information you have provided.</li></ol>
 <p>Please sign the duplicate copy of this letter as a token of your acceptance.</p>
-<div class="sig"><div>Accepted by<br>${esc(name)}</div><div>For ${esc(co.company)}<br>${esc(co.signatory)}</div></div>`));
+<div class="sig"><div>Accepted by<br>${esc(name)}</div><div>For ${esc(co.company)}<br>${esc(co.signatory)}</div></div>`, null, { lh: 1 }));
 closeDlg(); if (e) onbTick(e.id, kind === 'offer' ? 'offer' : 'appt', true, true);
 }
 const onbQ = {};
@@ -6803,6 +6816,7 @@ setTimeout(() => { if (row.isConnected && row.classList.contains('aprgo')) { row
 { const css = document.createElement('style'); css.textContent = '.aprgo{opacity:.55;pointer-events:none;transition:opacity .15s ease;filter:saturate(.6)}.aprgo .aprbtn{opacity:1}'; document.head.appendChild(css); }
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
+if (tag === 'sum' || /^(brkm|brt|nout)/.test(tag)) { S.tmTab = 'today'; return; }
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
 if ((m = tag.match(/^txd([0-9a-f-]{36})$/))) { q(sb.from('task_extensions').select('task_id').eq('id', m[1]).maybeSingle()).then(x => { if (x?.task_id) { S.tkGo = x.task_id; if (S.view === 'tasks') render(); } }).catch(() => { }); return; }
 if ((m = tag.match(/^tkm([0-9a-f-]{36})$/))) { S.hlGo = m[1]; S.helpTab = 'ask'; return; }
