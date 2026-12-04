@@ -807,7 +807,7 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const dowOf = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); const x = new Date(y, m - 1, d + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
 const mins = (a, b) => Math.max(0, Math.round(((b ? new Date(b) : new Date()) - new Date(a)) / 60000));
-const hmm = m => `${Math.floor(m / 60)}h ${pad(m % 60)}m`;
+const hmm = m => { m = Math.max(0, Math.round(+m || 0)); return `${Math.floor(m / 60)}h ${pad(m % 60)}m`; };
 const mmss = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
 const hhmmss = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
 const PW = p => String(p ?? '');
@@ -1232,7 +1232,7 @@ S.myAtt = att; const by = Object.fromEntries(att.map(a => [a.day, a])); const fi
 let present = 0, late = 0, worked = 0;
 const rows = []; for (let d = last; d >= 1; d--) {
 const ds = `${ym}-${pad(d)}`; if (ds > todayStr()) continue; const a = by[ds]; const bm = brk.filter(b => b.day === ds).reduce((s, b) => s + mins(b.start_at, b.end_at), 0);
-const w = a?.in_at && a?.out_at ? mins(a.in_at, a.out_at) - (brkRuleOn(S.me) ? brkCounted(brk.filter(b => b.day === ds), S.me) : bm) : 0; if (a?.in_at) { present++; worked += w; if (hm(a.in_at) > lateLim(S.me, ds)) late++; }
+const w = a?.in_at && a?.out_at ? mins(a.in_at, a.out_at) - Math.round(brkRuleOn(S.me) ? brkCounted(brk.filter(b => b.day === ds), S.me) : bm) : 0; if (a?.in_at) { present++; worked += w; if (hm(a.in_at) > lateLim(S.me, ds)) late++; }
 rows.push(`<tr class="${isWeekOff(ds) ? 'wo' : ''}"><td>${DOW[dowOf(ds)]} ${fmtD(ds)}</td><td>${a?.in_at ? hm12(a.in_at) : '—'}</td><td>${a?.out_at ? hm12(a.out_at) : a?.in_at ? (ds < todayStr() ? `<button class="btn sm regbtn" data-fix="${ds}">⚠ Missed · Regularise</button>` : '<span class="chip warn">not yet</span>') : '—'}</td><td>${bm ? bm + ' min' : '—'}${brk.some(b => b.day === ds) ? ` <button class="btn sm" data-bfix="${ds}" title="Regularise break">✏️</button>` : ''}</td><td>${w ? hmm(w) : holOn(ds, S.me.office) && !a ? '🎉 ' + esc(holOn(ds, S.me.office).name) : '—'}</td><td><button class="btn sm" data-fix="${ds}" title="Request a correction">✏️</button></td></tr>`);
 }
 const missM = missCard(await missedOuts());
@@ -4935,7 +4935,7 @@ $('#cropZ').oninput = e => zoomTo(Number(e.target.value)); $('#cropR').onclick =
 function cropOut() { const c2 = S.crop, k = 480 / c2.W, s = c2.base * c2.z, c = document.createElement('canvas'); c.width = 480; c.height = 600;
 const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, 480, 600); x.drawImage(c2.img, c2.x * k, c2.y * k, c2.iw * s * k, c2.ih * s * k);
 return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('crop')), 'image/jpeg', 0.9)); }
-const _dmin = m => m >= 60 ? `${Math.floor(m / 60)}h ${pad(m % 60)}m` : `${m} min`;
+const _dmin = m => (m = Math.max(0, Math.round(+m || 0))) >= 60 ? `${Math.floor(m / 60)}h ${pad(m % 60)}m` : `${m} min`;
 function inDiff(at, sh) { const d = toMin(hm(at)) - toMin(sh?.start || '09:00'), g = Number(sh?.grace) || 0;
 if (d > g) return `<em class="pbdf bad">${_dmin(d)} late</em>`; if (d > 0) return `<em class="pbdf ok">${d} min · in grace</em>`; if (d < 0) return `<em class="pbdf good">${_dmin(-d)} early</em>`; return '<em class="pbdf good">on time</em>'; }
 function outDiff(at, sh) { const d = toMin(hm(at)) - toMin(sh?.end || '18:00');
@@ -5965,7 +5965,7 @@ return `${dh}<tr class="ehrow" data-eh="${r.e.id}" title="Open full history"><td
 <td>${(() => { const s = shiftOf(r.e, ds); return s ? `<b class="rsh">${esc(s.name)}</b><div class="small muted">${brT12(s.start)} – ${brT12(s.end)}${r.e.shift_locked ? ' · 🔒' : ''}</div>` : '—'; })()}</td>
 <td><span class="rst ${r.st.c}">${esc(r.st.t)}</span>${r.place ? `<div class="small muted">${esc(r.place)}</div>` : ''}${r.fdLoc ? `<a class="geot" data-gl="${r.fdLoc.split('q=')[1]}" data-gk="started here" href="${r.fdLoc}" target="_blank" rel="noopener">📍 Where they started</a>` : ''}</td>
 <td>${r.a?.in_at ? hm12(r.a.in_at) + geoFld(r.a.in_geo) : '—'}</td><td>${r.a?.out_at ? hm12(r.a.out_at) + geoFld(r.a.out_geo) : r.a?.in_at ? '<span class="small muted">working</span>' : '—'}</td>
-<td>${r.bm ? `<span class="rbk ${r.bm > brCfg().reduce((s, b) => s + b.min, 0) ? 'over' : ''}">${r.bm >= 60 ? `${Math.floor(r.bm / 60)}h ${r.bm % 60}m` : r.bm + ' min'}</span>` : '—'}</td><td>${r.a?.in_at ? hmz(r.wk) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Nobody in this list.</td></tr>'}
+<td>${r.bm ? `<span class="rbk ${r.bm > brCfg().reduce((s, b) => s + b.min, 0) ? 'over' : ''}">${Math.round(r.bm) >= 60 ? `${Math.floor(Math.round(r.bm) / 60)}h ${Math.round(r.bm) % 60}m` : Math.round(r.bm) + ' min'}</span>` : '—'}</td><td>${r.a?.in_at ? hmz(r.wk) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Nobody in this list.</td></tr>'}
 </tbody></table></div><p class="small muted">Tap a box to filter. Orange = late (after shift start + grace). ${fmtD(ds)}.</p></div>`;
 };
 document.addEventListener('click', async e => {
@@ -6151,7 +6151,7 @@ const cd = id => empById(id)?.code || '';
 const days = (f, t) => { const o = []; for (let d = f; d <= t; d = addDays(d, 1)) o.push(d); return o; };
 const shTxt = (e, d) => { const s = shiftOf(e, d); return s ? `${s.name} (${brT12(s.start)}–${brT12(s.end)})` : ''; };
 const ist = ts => ts ? new Date(ts).toLocaleString('en-IN', { timeZone: TZ, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-const hrs = m => m > 0 ? `${Math.floor(m / 60)}h ${pad(Math.round(m % 60))}m` : '';
+const hrs = m => (m = Math.round(+m || 0)) > 0 ? `${Math.floor(m / 60)}h ${pad(m % 60)}m` : '';
 const dmy = d => d ? fmtD(d) : '';
 const mapL = (la, ln) => la && ln ? `https://www.google.com/maps?q=${la},${ln}` : '';
 let RC = {};
@@ -7166,8 +7166,8 @@ function ruleFree(e) { e = e || S.me; return !e || ['md', 'dev'].includes(e.acce
 function brkRuleOn(e) { e = e || S.me; return !ruleFree(e) && (C().breakRuleOffices || ['Kochi']).includes(e?.office || ''); }
 const brkCfgL = () => C().breaks || [{ k: 'lunch', min: 45 }, { k: 'tea', min: 15 }];
 function brkUsed(rows) { const u = {}; (rows || []).forEach(b => { u[b.kind] = (u[b.kind] || 0) + Math.max(0, (new Date(b.end_at || Date.now()) - new Date(b.start_at)) / 60000); }); return u; }
-function brkCounted(rows, e) { const tot = Object.values(brkUsed(rows)).reduce((s, m) => s + m, 0); return brkRuleOn(e) ? Math.max(tot, brkAllowMin()) : tot; }
-function brkOver(rows, e) { const tot = Object.values(brkUsed(rows)).reduce((s, m) => s + m, 0); return brkRuleOn(e) ? Math.max(0, tot - brkAllowMin()) : 0; }
+function brkCounted(rows, e) { const tot = Object.values(brkUsed(rows)).reduce((s, m) => s + m, 0); return Math.round(brkRuleOn(e) ? Math.max(tot, brkAllowMin()) : tot); }
+function brkOver(rows, e) { const tot = Object.values(brkUsed(rows)).reduce((s, m) => s + m, 0); return Math.round(brkRuleOn(e) ? Math.max(0, tot - brkAllowMin()) : 0); }
 function brkCount(m, e) { return brkRuleOn(e) ? Math.max(Number(m) || 0, brkAllowMin()) : (Number(m) || 0); }
 document.addEventListener('click', async e => { const g = e.target.closest('#pbGo'); const a = S.today;
 if (!g || S.outGo || !a?.in_at || a.out_at || ruleFree() || todayStr() < (C().checkoutRuleFrom || '2026-12-02')) return;
