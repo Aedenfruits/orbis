@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796382603"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796384948"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -5901,7 +5901,7 @@ return `${dh}<tr class="ehrow" data-eh="${r.e.id}" title="Open full history"><td
 <td>${(() => { const s = shiftOf(r.e, ds); return s ? `<b class="rsh">${esc(s.name)}</b><div class="small muted">${brT12(s.start)} – ${brT12(s.end)}${r.e.shift_locked ? ' · 🔒' : ''}</div>` : '—'; })()}</td>
 <td><span class="rst ${r.st.c}">${esc(r.st.t)}</span>${r.place ? `<div class="small muted">${esc(r.place)}</div>` : ''}${r.fdLoc ? `<a class="geot" data-gl="${r.fdLoc.split('q=')[1]}" data-gk="started here" href="${r.fdLoc}" target="_blank" rel="noopener">📍 Where they started</a>` : ''}</td>
 <td>${r.a?.in_at ? hm12(r.a.in_at) + geoFld(r.a.in_geo) : '—'}</td><td>${r.a?.out_at ? hm12(r.a.out_at) + geoFld(r.a.out_geo) : r.a?.in_at ? '<span class="small muted">working</span>' : '—'}</td>
-<td>${r.bm ? `<span class="rbk ${r.bm > brCfg().reduce((s, b) => s + b.min, 0) ? 'over' : ''}">${Math.round(r.bm) >= 60 ? `${Math.floor(Math.round(r.bm) / 60)}h ${Math.round(r.bm) % 60}m` : Math.round(r.bm) + ' min'}</span>` : '—'}</td><td>${r.a?.in_at ? hmz(r.wk) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Nobody in this list.</td></tr>'}
+<td>${r.bm ? `<span class="rbk ${r.bm > brCfg().reduce((s, b) => s + b.min, 0) ? 'over' : ''}">${Math.round(r.bm)} min</span>` : '—'}</td><td>${r.a?.in_at ? hmz(r.wk) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Nobody in this list.</td></tr>'}
 </tbody></table></div><p class="small muted">Tap a box to filter. Orange = late (after shift start + grace). ${fmtD(ds)}.</p></div>`;
 };
 document.addEventListener('click', async e => {
@@ -6341,7 +6341,7 @@ $('#dlg .db').innerHTML = `<div class="row ehtop"><div class="small muted">${esc
 <h4>Day-wise · ${new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long' })}</h4>
 <div class="scroll ehwrap"><table class="eht"><thead><tr><th>Date</th><th>Status</th><th>In</th><th>Out</th><th>Breaks</th><th>Break time</th><th>Worked</th><th>Notes</th></tr></thead><tbody>
 ${rows.map(r => `<tr class="${r.sun ? 'off' : ''}"><td><b>${DOW[dowOf(r.ds)]} ${Number(r.ds.slice(8))}</b></td><td><span class="rst ${({ good: 'grn', warn: 'amb', crit: 'red', info: 'pur' })[r.c] || 'mut'}">${esc(r.st)}</span></td><td>${r.a?.in_at ? hm12(r.a.in_at) : '—'}</td><td>${r.a?.out_at ? hm12(r.a.out_at) : r.a?.in_at ? (r.ds === t ? 'working' : '—') : '—'}</td>
-<td class="small">${brTxt(r)}</td><td>${r.bm ? r.bm + ' min' + (r.bm > allow ? ` <span style="color:var(--crit)">(+${r.bm - allow})</span>` : '') : '—'}</td><td><b>${r.wm ? hmm(r.wm) : '—'}</b></td>
+<td class="small">${brTxt(r)}</td><td>${r.bm ? Math.round(r.bm) + ' min' + (Math.round(r.bm) > allow ? ` <span style="color:var(--crit)">(+${Math.round(r.bm) - allow})</span>` : '') : '—'}</td><td><b>${r.wm ? hmm(r.wm) : '—'}</b></td>
 <td class="small muted">${[r.f ? '🚗 Field: ' + esc(r.f.purpose || '') : '', r.a?.out_geo?.place ? '📍 ' + esc(r.a.out_geo.place) : '', ...r.fxs.map(x => `✏️ Correction ${esc(x.status)}${x.reason ? ': ' + esc(x.reason) : ''}`), r.a?.note ? esc(r.a.note) : ''].filter(Boolean).join('<br>')}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">No days yet.</td></tr>'}</tbody></table></div>
 <h4>Leave · ${y}</h4><div class="ehlbs">${lvt}</div>
 ${lvY.length ? `<div class="scroll ehwrap"><table class="eht"><thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th><th>Reason</th></tr></thead><tbody>${lvY.map(l => `<tr><td>${esc(ltName(l.type))}${l.half ? ' (½)' : ''}</td><td>${fmtD(l.from_date)}</td><td>${fmtD(l.to_date)}</td><td>${Number(l.days)}</td><td><span class="rst ${l.status === 'approved' ? 'grn' : l.status === 'pending' ? 'amb' : 'red'}">${esc(l.status)}</span></td><td class="small">${esc(l.reason || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">No leave this year.</p>'}`;
