@@ -745,7 +745,30 @@ html.astHide #astb{transform:translateY(24px) scale(.5);opacity:0;pointer-events
 .tkrt td,.tkrt th{white-space:nowrap}.tkrt tr[data-tkrow]{cursor:pointer}.tkrt b.g{color:#1e9e57}
 @media (max-width:760px){.tkrep3{grid-template-columns:1fr}}
 .tksubs{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.tksub{display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer;padding:6px 10px;border:1px solid var(--line,#e6e9f0);border-radius:10px;width:100%}.tksub b{font-size:13.5px}
-.testbar{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#ff8a00;color:#fff;font:800 11px/1 Poppins,sans-serif;letter-spacing:.14em;padding:5px 14px 6px;border-radius:0 0 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}html{box-shadow:inset 0 3px 0 #ff8a00}</style>
+.testbar{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#ff8a00;color:#fff;font:800 11px/1 Poppins,sans-serif;letter-spacing:.14em;padding:5px 14px 6px;border-radius:0 0 10px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}html{box-shadow:inset 0 3px 0 #ff8a00}
+/* SMOOTH-WELCOME v1: every welcome / launch animation uses only transform + opacity (runs on the GPU, no repaint per frame) */
+@keyframes logoIn{0%{opacity:0;transform:translateY(14px) scale(.82)}60%{opacity:1;transform:translateY(-3px) scale(1.04)}100%{opacity:1;transform:none}}
+@keyframes logoGlow{0%,100%{opacity:1}50%{opacity:1}}
+@keyframes chIn{0%{opacity:0;transform:translateY(-46px) rotateX(95deg) scale(.5)}65%{opacity:1;transform:translateY(5px) rotateX(-12deg) scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes shine{0%,100%{opacity:1}}
+@keyframes twIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes lwOut{30%{opacity:1}100%{opacity:0;transform:scale(1.08)}}
+@keyframes chOut{to{opacity:0;transform:translateY(-34px) scale(1.5) rotateX(-80deg)}}
+@keyframes wtOut{to{opacity:0;transform:translate(var(--tx,0),var(--ty,40px)) scale(.55) rotate(var(--tr,0deg))}}
+@keyframes goPulse{0%,100%{transform:none}50%{transform:scale(1.03)}}
+@keyframes inGlow{0%{transform:none}70%{transform:scale(1.03)}100%{transform:scale(1.08)}}
+@keyframes wliGlow{from{transform:scale(1.08)}to{transform:scale(1.03)}}
+@keyframes inName{0%,100%{opacity:1}50%{opacity:.85}}
+@keyframes wpul{0%{transform:scale(1);opacity:1}70%,100%{transform:scale(1.25);opacity:.75}}
+@keyframes wglow{0%,100%{transform:none}50%{transform:scale(1.12)}}
+@keyframes wkGlow{0%,100%{transform:none}50%{transform:scale(1.04)}}
+@keyframes waur{0%,100%{opacity:1}}
+@keyframes wsw{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+.wt::before{background-size:100% 100%!important;background-position:0 0!important;transform:translateX(-130%);will-change:transform}
+.orbis-t .ch{color:#fff;-webkit-text-fill-color:#fff}
+.wt.now{background-position:0 40%!important}.wt.now::after,.fxlayer::before,.fxlayer i,.fxring{will-change:transform,opacity}
+.authbox.launch .wt::before,.authbox.launch .wt.now::after{animation:none!important}
+</style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
 @media (min-width:900px){body .authbox.splash.wl{width:min(1320px,94vw);column-gap:clamp(56px,7vw,120px)}
@@ -996,18 +1019,20 @@ let fxPt = null; addEventListener('pointerdown', e => { fxPt = [e.clientX, e.cli
 async function launchFx() {
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 const box = $('.authbox'); if (!box) return;
-const W = innerWidth, H = innerHeight, [cx, cy] = fxPt && fxPt[1] > 0 ? fxPt : [W / 2, H / 2], far = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+/* SMOOTH: every moving piece is animated with fixed numbers on the GPU (Web Animations), nothing is laid out or repainted per frame */
+const W = innerWidth, H = innerHeight, [cx, cy] = fxPt && fxPt[1] > 0 ? fxPt : [W / 2, H / 2], far = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)), mob = onMobile();
 const fx = document.createElement('div'); fx.className = 'fxlayer'; fx.style.setProperty('--cx', cx + 'px'); fx.style.setProperty('--cy', cy + 'px'); fx.style.setProperty('--far', far * 2.2 + 'px');
-const ring = document.createElement('b'); ring.className = 'fxring'; fx.appendChild(ring); if (!onMobile()) { const ring2 = ring.cloneNode(); ring2.style.animationDelay = '.18s'; fx.appendChild(ring2); }
-const n = onMobile() ? 34 : Math.min(60, Math.round(W * H / 14000) + 24);
+const rings = 1; for (let k = 0; k < rings; k++) { const ring = document.createElement('b'); ring.className = 'fxring'; ring.style.animation = 'none'; fx.appendChild(ring); ring.animate([{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], { duration: 1100, delay: k * 180, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }); }
+const n = mob ? 22 : 30;
 for (let i = 0; i < n; i++) {
-const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = far * (.35 + Math.random() * .85);
-s.style.cssText = `left:${cx}px;top:${cy}px;--dx:${(Math.cos(a) * d) | 0}px;--dy:${(Math.sin(a) * d) | 0}px;--r:${(Math.random() * 900 - 450) | 0}deg;--s:${(0.6 + Math.random() * 2.4).toFixed(2)};animation-delay:${(0.05 + Math.random() * .3).toFixed(2)}s`;
-if (i % 3 === 0) s.className = 'w'; fx.appendChild(s);
+const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = far * (.35 + Math.random() * .85), dx = (Math.cos(a) * d) | 0, dy = (Math.sin(a) * d) | 0, r = (Math.random() * 900 - 450) | 0, sc = (0.6 + Math.random() * 2.4).toFixed(2);
+s.style.cssText = `left:${cx}px;top:${cy}px;animation:none;opacity:0`; if (i % 3 === 0) s.className = 'w'; fx.appendChild(s);
+s.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.2)' }, { opacity: 1, offset: .12 }, { opacity: 0, transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(${r}deg) scale(${sc})` }], { duration: 1100, delay: 50 + Math.random() * 300, easing: 'cubic-bezier(.12,.7,.3,1)', fill: 'both' });
 }
-box.querySelectorAll('.wt').forEach((t, i) => { const q2 = t.getBoundingClientRect(), dx = q2.left + q2.width / 2 - cx, dy = q2.top + q2.height / 2 - cy, L = Math.hypot(dx, dy) || 1, k = Math.max(W, H) * .7 / L;
-t.style.setProperty('--tx', (dx * k) | 0 + 'px'); t.style.setProperty('--tx', ((dx * k) | 0) + 'px'); t.style.setProperty('--ty', ((dy * k) | 0) + 'px'); t.style.setProperty('--tr', ((Math.random() * 30 - 15) | 0) + 'deg'); t.style.setProperty('--td', (.08 + L / Math.max(W, H) * .25).toFixed(2) + 's'); });
+const tiles = [...box.querySelectorAll('.wt')].map(t => { const q2 = t.getBoundingClientRect(); return [t, q2]; });
 document.body.appendChild(fx); box.classList.add('launch');
+tiles.forEach(([t, q2]) => { const dx = q2.left + q2.width / 2 - cx, dy = q2.top + q2.height / 2 - cy, L = Math.hypot(dx, dy) || 1, k = Math.max(W, H) * .7 / L;
+t.style.animation = 'none'; t.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translate(${(dx * k) | 0}px,${(dy * k) | 0}px) scale(.55) rotate(${(Math.random() * 30 - 15) | 0}deg)` }], { duration: 750, delay: (80 + L / Math.max(W, H) * 250) | 0, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }); });
 await new Promise(res => setTimeout(res, 1450)); fx.remove();
 }
 function greeting() { const h = ist(Date.now()).getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
