@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796374899"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796376207"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -2264,7 +2264,7 @@ document.addEventListener('change', e => { if (e.target.id === 'dirOff') { S.dir
 async function refreshBadges() {
 const b = {};
 try { await loadNews(); b.news = S.ann.filter(a => !annSeen(a)).length; } catch { }
-try { const ids = isAdmin() ? S.emps.filter(e => e.id !== S.me.id).map(e => e.id) : S.team;
+try { const ids = (isAdmin() ? S.emps.filter(e => e.id !== S.me.id).map(e => e.id) : S.team).filter(id => apprOk(id));
 if (ids.length) { const [lv, fx, xb] = await Promise.all([q(sb.from('leave_requests').select('employee_id,status,chain,step').eq('status', 'pending')), q(sb.from('punch_fixes').select('employee_id,status,chain,step').eq('status', 'pending')).catch(() => []), q(sb.from('extra_breaks').select('employee_id').eq('status', 'pending')).catch(() => [])]);
 const eo = await q(sb.from('early_outs').select('employee_id').eq('status', 'pending')).catch(() => []);
 if (typeof tkProDet === 'function') { const tx = await q(sb.from('task_extensions').select('requested_by, task:tasks(assigned_to,assigned_by)').eq('status', 'pending')).catch(() => []); b.team = (b.team || 0) + tx.filter(x => x.task && x.requested_by !== S.me.id && (x.task.assigned_by === S.me.id || isAdmin() || ids.includes(x.task.assigned_to))).length; }
@@ -4108,7 +4108,7 @@ q(sb.from('extra_breaks').select('*').eq('status', 'pending').order('created_at'
 q(sb.from('leave_requests').select('*').in('status', ['approved', 'pending']).gte('to_date', t)).catch(() => []),
 q(sb.from('appraisals').select('*')).catch(() => [])]);
 const since = addDays(t, -90), [rjL, rjF] = await Promise.all([q(sb.from('leave_requests').select('*').eq('status', 'rejected').gte('decided_at', since)).catch(() => []), q(sb.from('punch_fixes').select('*').eq('status', 'rejected').gte('decided_at', since)).catch(() => [])]);
-const mine = r => ids.includes(r.employee_id);
+const mine = r => ids.includes(r.employee_id) && apprOk(r.employee_id);
 const pd = r => mine(r) && r.status === 'pending', L = lv.filter(r => pd(r) && chainMine(r)), F = fx.filter(r => pd(r) && chainMine(r)), X = xb.filter(r => pd(r) && byMgr(r));
 const EO = (await q(sb.from('early_outs').select('*').eq('status', 'pending').order('created_at')).catch(() => [])).filter(r => pd(r) && byMgr(r));
 const EOw = isAdmin() ? (await q(sb.from('early_outs').select('*').eq('status', 'pending').order('created_at')).catch(() => [])).filter(r => pd(r) && !byMgr(r)) : [];
@@ -7025,6 +7025,7 @@ function tkRepX(list, noTiles) { const t = todayStr(), m0 = t.slice(0, 7), P = (
 const spent = list.reduce((s, x) => s + tkSpent(x), 0), doneM = list.filter(x => x.status === 'done' && String(x.done_at || '').slice(0, 7) === m0).length;
 return `${noTiles ? '' : `<div class="tkk2 r6" style="margin-top:4px"><div><small>Done this month</small><b class="g">${doneM}</b></div><div><small>Time logged</small><b>${tkHM(spent)}</b></div><div><small>Repeating</small><b>${list.filter(x => x.repeat).length}</b></div></div>`}
 ${P.length ? `<div class="card"><b>📁 Projects</b><div class="stack" style="gap:10px;margin-top:8px">${P.map(r => `<div><div class="row"><span>${esc(r.p.name)}</span><span class="small muted">${r.d}/${r.n} done${r.o ? ` · <b style="color:var(--crit,#e2336b)">${r.o} overdue</b>` : ''}</span></div><div class="tkbar"><i style="width:${Math.round(r.d / r.n * 100)}%"></i></div></div>`).join('')}</div></div>` : ''}`; }
+const apprOk = id => { const sc = (C().apprScope || {})[S.me?.id]; if (!sc) return true; if (id === S.me?.id) return false; let e = empById(id), n = 0; const dept = e?.dept || ''; while (e && n++ < 12) { if (e.reports_to === S.me?.id) return true; e = empById(e.reports_to); } return sc.includes(dept); };
 const mgrOk = id => { const e = empById(id), m = e && empById(e.reports_to); return m && m.id !== id && m.active !== false && !(C().noApprove || []).includes(m.id) ? m : null; };
 const byMgr = r => { const m = mgrOk(r.employee_id); return !m || m.id === S.me?.id; };
 const eoMgr = () => { const m = empById(S.me?.reports_to); return m && !(C().noApprove || []).includes(m.id) ? m.name.split(' ')[0] : 'HR'; };
