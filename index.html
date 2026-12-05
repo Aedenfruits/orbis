@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796461947"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><meta name="orbis-build" content="1796491075"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -892,7 +892,7 @@ if (!S.session) { await INTRO; return renderLogin(); }
 if (/[?&]n=1/.test(location.search)) S.splashed = true; try { if (sessionStorage.getItem('orbis.quiet') === '1') { sessionStorage.removeItem('orbis.quiet'); S.splashed = true; } } catch { }
 let early = null; { const mc = lsGet('meCache', null);
 if (mc && mc.uid === S.session.user.id && mc.me?.name && !S.splashed && !matchMedia('(prefers-reduced-motion: reduce)').matches) { S.splashed = true; S.me = mc.me; early = INTRO.then(() => splash()); } }
-try { await loadCore(); } catch (e) {
+try { await Promise.race([loadCore(), new Promise((_, j) => setTimeout(() => j(new Error('Network timed out while loading ORBIS')), 15000))]); } catch (e) {
 const authBad = /JWT|No suitable key|wrong key type|invalid.*token|token.*expired|401|not authorized|refresh token/i.test(String(e?.message || e) + ' ' + (e?.code || '') + ' ' + (e?.status || ''));
 if (!authBad) return renderFatal(e);
 try { const { error } = await sb.auth.refreshSession(); if (error) throw error; await loadCore(); }
@@ -2223,7 +2223,7 @@ catch { S.star = null; }
 return S.star;
 }
 async function loadNews() {
-try { const [ann, reads] = await Promise.all([q(sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(60)), q(sb.from('announcement_reads').select('*'))]);
+try { const [ann, reads] = await Promise.all([q(sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(60)), q(isAdmin() ? sb.from('announcement_reads').select('*') : sb.from('announcement_reads').select('*').eq('employee_id', S.me.id))]);
 S.ann = ann.filter(a => !a.office || a.office === S.me.office || isAdmin()); S.annReads = reads; }
 catch { S.ann = []; S.annReads = []; }
 return S.ann;
@@ -4351,7 +4351,7 @@ const _teamWP = VIEWS.team;
 VIEWS.team = async () => {
 if (isAdmin() && !isDev()) { try { S.planIds = await rpc('plan_team_ids'); } catch { S.planIds = []; } }
 if (isAdmin() && !isDev() && !(S.planIds || []).length && S.tmTab === 'plans') S.tmTab = 'today';
-if (S.me.access === 'hr' && S.tmTab === 'ttasks') S.tmTab = 'today';
+if (S.me.access === 'hr' && S.tmTab === 'ttasks') S.tmTab = 'today'; if (noTasks() && ['ttasks', 'plans', 'week'].includes(S.tmTab)) S.tmTab = 'today';
 let h = await _teamWP();
 if ((isAdmin() && !isDev() && !(S.planIds || []).length) || noTasks()) return h.replace(/<button class="[^"]*" data-tm="plans">Work plans<\/button>/, '');
 if (S.tmTab !== 'plans') return h;
@@ -4398,7 +4398,7 @@ else if (hs && hs !== '#punch' && !/access_token|type=|error|code=/.test(hs)) hi
 { let hidAt = 0; document.addEventListener('visibilitychange', () => {
 if (document.visibilityState === 'hidden') { hidAt = Date.now(); return; }
 if (hidAt && Date.now() - hidAt > 10 * 60000 && S.me && S.view !== 'punch' && !document.querySelector('dialog[open], .dlg.open, .ovl')) location.hash = 'punch'; hidAt = 0; }); }
-boot(); window.__orbisUp = 1; try { sessionStorage.removeItem('orbis.wd'); } catch { }
+boot(); window.__orbisUp = 1; try { sessionStorage.removeItem('orbis.wd'); } catch { } (() => { let n = 0; setInterval(() => { const a = document.getElementById('app'); if (!a || document.hidden || document.getElementById('intro') || a.children.length || document.querySelector('dialog[open]')) { n = 0; const b = document.getElementById('wdBtn'); if (b && a && a.children.length) b.remove(); return; } if (++n !== 4 || document.getElementById('wdBtn')) return; try { logErr('blank', 'Screen empty 12s at ' + (location.hash || '/') + ' view=' + (S.view || '')); } catch { } const b = document.createElement('button'); b.id = 'wdBtn'; b.textContent = 'Taking too long. Tap to reload'; b.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;padding:14px 22px;border:0;border-radius:14px;background:#fff;color:#1D2B53;font:600 15px system-ui;box-shadow:0 8px 30px #0005;cursor:pointer'; b.onclick = () => { try { sessionStorage.setItem('orbis.updAt', Date.now()); } catch { } location.reload(); }; document.body.appendChild(b); }, 3000); })();
 {
 const _sa = stationAction;
 const durTxt = ms => { const m = Math.max(0, Math.floor(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
@@ -5041,7 +5041,7 @@ addEventListener('hashchange', () => { S.navDepth = (S.navDepth || 0) + 1; });
 { const _rBack = render; render = async function () { const r = await _rBack.apply(this, arguments);
 try { const m = $('#main'); if (m && S.me && S.view !== 'punch' && !m.querySelector('.backbar') && !KMODE()) m.insertAdjacentHTML('afterbegin', `<button class="backbar" type="button" data-goback>‹ Back</button>`); } catch { } return r; }; }
 document.addEventListener('click', e => { if (!e.target.closest('[data-goback]')) return; if ((S.navDepth || 0) > 1 && history.length > 1) { S.navDepth -= 2; history.back(); } else { S.navDepth = 0; location.hash = '#punch'; } });
-async function loadTC() { try { const r = await q(sb.from('task_comments').select('*').order('created_at').limit(3000)); S.tcom = {}; r.forEach(c => (S.tcom[c.task_id] = S.tcom[c.task_id] || []).push(c)); } catch { S.tcom = S.tcom || {}; } }
+async function loadTC() { try { const full = !S.tcom || !S.tcAt || Date.now() - (S.tcFull || 0) > 600000; let qq = sb.from('task_comments').select('*').order('created_at').limit(3000); if (!full) qq = qq.gt('created_at', S.tcAt); const r = await q(qq); if (full) { S.tcom = {}; S.tcFull = Date.now(); } const seen = new Set(Object.values(S.tcom).flat().map(c => c.id)); r.forEach(c => { if (seen.has(c.id)) return; (S.tcom[c.task_id] = S.tcom[c.task_id] || []).push(c); }); const lastC = r[r.length - 1]; if (lastC) S.tcAt = lastC.created_at; else if (full) S.tcAt = new Date(0).toISOString(); } catch { S.tcom = S.tcom || {}; } }
 function tcLast(t) { const L = (S.tcom || {})[t.id] || []; if (!L.length) return ''; const c = L[L.length - 1], who = c.author === S.me.id ? 'You' : (empById(c.author)?.name || '').split(' ')[0];
 return `<div class="tclast" data-tcom="${t.id}">💬 <b>${esc(who)}:</b> ${esc(c.body)}${c.file_path ? ' 📎' : ''} <span class="muted">· ${ago(c.created_at)}${L.length > 1 ? ` · ${L.length} updates` : ''}</span></div>`; }
 { const _tv = VIEWS.tasks; VIEWS.tasks = async () => { await loadTC(); return _tv(); }; }
