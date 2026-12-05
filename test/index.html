@@ -822,18 +822,16 @@ function textPts(){var w=1600,h=416,c=document.createElement('canvas');c.width=w
 function start(logo){
 var T=textPts(),N=mob?(lite?10000:24000):(lite?45000:(W>=1400?95000:65000)),NB=lite?1200:(mob?2600:7000),A=new Float32Array((N+NB)*12),o=0,i;
 var Lw=logo?logo.w:1000,Lh=logo?logo.h:300,LP=logo?logo.P:T.P;
-var tw2=wide*.78,up=wide*Lh/Lw*asp*.34,dn=tw2*T.h/T.w*asp*.62;
-for(i=0;i<N;i++){var g=r()<.56,a=r()*6.283,R=1.3+r()*1.6,px,py,pink=0,dl=0;
- if(g){var k=((r()*LP.length/3)|0)*3;px=(LP[k]/Lw-.5)*wide;py=-(LP[k+1]/Lh-.5)*wide*Lh/Lw*asp+up;pink=LP[k+2]}
- else{var m=((r()*T.P.length/3)|0)*3;px=(T.P[m]/T.w-.5)*tw2;py=-(T.P[m+1]/T.h-.53)*tw2*T.h/T.w*asp-dn;dl=1.3}
- A.set([Math.cos(a)*R,Math.sin(a)*R*1.3,px,py,px,py,r(),r(),1,pink,dl,0],o);o+=12}
+for(i=0;i<N;i++){var k=((r()*LP.length/3)|0)*3,ax=(LP[k]/Lw-.5)*wide,ay=-(LP[k+1]/Lh-.5)*wide*Lh/Lw*asp,pink=LP[k+2];
+ var m=((r()*T.P.length/3)|0)*3,bx=(T.P[m]/T.w-.5)*(wide*1.08),by=-(T.P[m+1]/T.h-.53)*(wide*1.08)*T.h/T.w*asp;
+ var a=r()*6.283,R=1.3+r()*1.6;A.set([Math.cos(a)*R,Math.sin(a)*R*1.3,ax,ay,bx,by,r(),r(),1,pink,0,0],o);o+=12}
 for(i=0;i<NB;i++){A.set([(r()*2-1)*1.6,(r()*2-1)*1.6,0,0,0,0,r(),r(),0,r()<.05?1:0,0,0],o);o+=12}
 function S(t,s){var q=gl.createShader(t);gl.shaderSource(q,s);gl.compileShader(q);return q}
 var pr=gl.createProgram();gl.attachShader(pr,S(gl.VERTEX_SHADER,'precision highp float;attribute vec2 aS,aA,aB,aR,aK,aE;uniform float uT,uD,uAsp,uPs;varying vec4 vC;'+
 'void main(){if(aK.x<.5){float z=fract(aR.x-uT*.11)*.95+.05;vec2 p=aS/z*.32;p.y*=uAsp<1.?1.:1.;gl_Position=vec4(p,0.,1.);float near=1.-z;'+
 'gl_PointSize=(.9+aR.y*1.1+near*near*3.4+aK.y*1.8)*uD;float fade=smoothstep(.0,.25,1.-z)*smoothstep(.0,.08,z);vec3 c=mix(vec3(.75,.82,1.),vec3(1.,.86,.72),step(.82,fract(aR.y*9.)));'+
 'vC=vec4(c*1.25,(.5+.5*near)*fade*(.75+.25*sin(uT*4.+aR.y*60.)));return;}'+
-'float k1=smoothstep(0.,1.,clamp((uT-.05-aE.x-aR.x*.7)/1.15,0.,1.));float k2=0.;'+
+'float k1=smoothstep(0.,1.,clamp((uT-.05-aE.x-aR.x*.7)/1.15,0.,1.));float k2=smoothstep(0.,1.,clamp((uT-2.15-aR.x*.45)/.95,0.,1.));'+
 'vec2 a=aA+vec2(sin(uT*3.+aA.x*30.)*.003,cos(uT*2.7+aA.y*40.)*.003);vec2 b=aB+vec2(sin(uT*3.+aB.x*30.)*.003,cos(uT*2.7+aB.y*40.)*.003);'+
 'vec2 mid=mix(a,b,k2)+vec2(sin(aR.y*40.),cos(aR.y*37.))*sin(k2*3.14159)*.18;vec2 p=mix(aS,mix(a,mid,step(.001,k2)),k1);float z=mix(2.,1.,k1);'+
 'gl_Position=vec4(p/z,0.,1.);float tw=.7+.3*sin(uT*5.+aR.y*50.);gl_PointSize=uPs*(1.5+aR.y*1.8+aK.y*1.2)*uD*mix(.6,1.,k1);'+
