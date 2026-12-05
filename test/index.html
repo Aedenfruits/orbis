@@ -835,7 +835,7 @@ var pr=gl.createProgram();gl.attachShader(pr,S(gl.VERTEX_SHADER,'precision highp
 'vec2 a=aA+vec2(sin(uT*3.+aA.x*30.)*.003,cos(uT*2.7+aA.y*40.)*.003);vec2 b=aB+vec2(sin(uT*3.+aB.x*30.)*.003,cos(uT*2.7+aB.y*40.)*.003);'+
 'vec2 mid=mix(a,b,k2)+vec2(sin(aR.y*40.),cos(aR.y*37.))*sin(k2*3.14159)*.18;vec2 p=mix(aS,mix(a,mid,step(.001,k2)),k1);float z=mix(2.,1.,k1);'+
 'gl_Position=vec4(p/z,0.,1.);float tw=.7+.3*sin(uT*5.+aR.y*50.);gl_PointSize=uPs*(1.5+aR.y*1.8+aK.y*1.2)*uD*mix(.6,1.,k1);'+
-'vec3 pk=vec3(1.,.05,.35),wh=vec3(1.,.9,.97);vec3 c=mix(vec3(.6,.55,1.),mix(wh,pk,aK.y*(1.-k2)),k1);vC=vec4(c*1.35,mix(.9,1.,k1)*tw);}'));
+'vec3 pk=vec3(1.,.05,.35),wh=vec3(.78,.84,1.);vec3 c=mix(vec3(.6,.55,1.),mix(wh,pk,aK.y*(1.-k2)),k1);vC=vec4(c*mix(1.2,.62,k1),mix(.9,.8,k1)*tw);}'));
 gl.attachShader(pr,S(gl.FRAGMENT_SHADER,'precision highp float;varying vec4 vC;void main(){vec2 q=gl_PointCoord-.5;float a=smoothstep(.5,0.,length(q));a*=a*vC.a;gl_FragColor=vec4(vC.rgb*a,a);}'));
 gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){cv.remove();el.classList.remove('fx');window.__introDur=0;return}gl.useProgram(pr);
 var bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,A,gl.STATIC_DRAW);
