@@ -829,6 +829,13 @@ html.dark nav.mtab,html.dark .mtab{background:#0f1528!important;border-color:var
 html.dark body .btn.pri{background:#e9edf8!important;border-color:#e9edf8!important;color:#1D2B53!important}
 html.dark body .btn.pri *{color:#1D2B53!important}
 html.dark .msg{background:#18213a!important;color:#cfd6ea!important;border-color:var(--line)!important}
+
+html.dark .mspanel{background:#141a2c!important;color:#e9edf8!important}
+html.dark .mspanel :is(.mlist>*,.mlist>* span,.mme b,h3,h4,b){color:#e9edf8!important}
+html.dark .mspanel .mlist>*{background:transparent!important;border-color:var(--line)!important}
+html.dark .mspanel .mlist>* .oi{color:#c9d0e6!important}html.dark .mspanel .mlist .danger,html.dark .mspanel .mlist .danger span{color:#ff6b93!important}
+html.dark .mspanel .mme{border-color:var(--line)!important}html.dark .msgrab{background:#3a4263!important}
+html.dark .mspanel a{color:#e9edf8!important}
 html.dark .htiles{background:transparent!important;box-shadow:none!important;border:0!important}
 html.dark .msg.bad{background:#3a1220!important;color:#ff9ab6!important}
 </style>
@@ -3026,7 +3033,7 @@ p.innerHTML = `<div class="msgrab"></div>${MGROUPS.map(([g, ks]) => { const it =
 } else {
 const e = S.me;
 p.innerHTML = `<div class="msgrab"></div><div class="mme">${avatarHTML(e, 'lg')}<div><b>${esc(e.name)}</b><small>${esc(e.code)}${e.desig ? ' · ' + esc(e.desig) : ''}</small><small>${esc([e.dept, e.office].filter(Boolean).join(' · '))}</small></div></div>
-<div class="mlist"><button data-photo="${e.id}" data-msclose>${ico('photo')}<span>My photo</span></button><button onclick="pwDlg()" data-msclose>${ico('key')}<span>Change password</span></button><button data-theme-cyc>${ico('settings')}<span>Appearance: <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto' }[lsTheme()]}</b></span></button>
+<div class="mlist"><button data-photo="${e.id}" data-msclose>${ico('photo')}<span>My photo</span></button><button onclick="pwDlg()" data-msclose>${ico('key')}<span>Change password</span></button><button data-theme-cyc><svg class="oi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Appearance: <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto' }[lsTheme()]}</b></span></button>
 ${S.canInstall || !isStandalone() ? `<button class="inst" data-msclose>${ico('install')}<span>Install ORBIS on this ${onMobile() ? 'phone' : 'computer'}</span></button>` : ''}<button id="notifOn" data-msclose>${ico('bell')}<span>${lsGet('pushOn', false) && window.Notification?.permission === 'granted' ? 'Notifications on · send a test' : 'Turn on notifications'}</span></button>
 <button class="danger" onclick="signOut()" data-msclose>${ico('signout')}<span>Sign out</span></button></div><p class="small muted center">ORBIS · Aeden Fruits International</p>`;
 }
