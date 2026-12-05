@@ -855,6 +855,28 @@ html.dark #toast{background:#eef1fa!important;color:#1D2B53!important;box-shadow
 }
 html.dark .card.phnudge{background:#161d33!important;border:1px solid #2a3354!important}
 html.dark .punch.hhero,html.dark .hhero{box-shadow:0 0 0 1px rgba(150,165,255,.16),0 24px 50px -24px rgba(255,0,77,.35)!important}
+
+/* TASK-CARDS-PHONE v1 */
+@media (max-width:640px){
+ .tkct{overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+ .tkct table,.tkct tbody{display:block;width:100%;min-width:0!important}
+ .tkct thead{display:none}
+ .tkct tr[data-tkrow]{display:grid;grid-template-columns:1fr auto;grid-template-areas:"id st" "tt tt" "by due" "resp pr";gap:4px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px;box-shadow:0 2px 10px rgba(29,43,83,.05)}
+ .tkct tr[data-tkrow].on{border-color:var(--pink)}
+ .tkct tr[data-tkrow] td{display:block;border:0!important;padding:0!important;background:none!important;white-space:normal;min-width:0;font-size:13px}
+ .tkct tr[data-tkrow] td:nth-child(1){grid-area:id;color:var(--muted);font-size:12px;font-weight:700}
+ .tkct tr[data-tkrow] td:nth-child(2){grid-area:tt;font-size:15.5px;font-weight:700;line-height:1.3;color:var(--navy);margin:2px 0 4px;overflow:visible;text-overflow:clip}
+ .tkct tr[data-tkrow] td:nth-child(3){grid-area:by;color:var(--muted)}.tkct tr[data-tkrow] td:nth-child(3)::before{content:'From ';font-weight:400}
+ .tkct tr[data-tkrow] td:nth-child(4){grid-area:resp;color:var(--muted)}.tkct tr[data-tkrow] td:nth-child(4)::before{content:'To ';font-weight:400}
+ .tkct tr[data-tkrow] td:nth-child(5){grid-area:st;justify-self:end}
+ .tkct tr[data-tkrow] td:nth-child(6){grid-area:pr;justify-self:end;font-size:12px}
+ .tkct tr[data-tkrow] td:nth-child(7){grid-area:due;justify-self:end;font-weight:700}.tkct tr[data-tkrow] td:nth-child(7)::before{content:'Due ';font-weight:400;color:var(--muted)}
+ .tkct tr.tkcx{display:block;margin:-4px 0 12px}.tkct tr.tkcx td{display:block;padding:0!important;border:0!important}
+}
+html.dark .tkct tr[data-tkrow] td:nth-child(2){color:#e9edf8!important}
+@media (max-width:640px){.tkct tr[data-tkrow] td.own::before{content:''}}
+html.dark .tkct td.od{color:#ff6b93!important}html.dark .tkct td.pr.high{color:#ff6b93!important}html.dark .tkct td.pr.medium{color:#ffb547!important}
+@media (max-width:640px){html.dark .tkct tr[data-tkrow]{background:var(--card)!important;border-color:var(--line)!important}}
 </style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
@@ -6884,7 +6906,7 @@ const key = { no: x => x.task_no || 0, title: x => String(x.title).toLowerCase()
 const tbl = (L, empty) => { if (!L.length) return `<div class="card muted">${empty}</div>`; const k = key[so.k] || key.due, s = [...L].sort((a, b) => { const A = k(a), B = k(b); return (A < B ? -1 : A > B ? 1 : 0) * so.d; });
 const H = [['no', 'Task ID'], ['title', 'Task'], ['by', 'Given by'], ['resp', 'Responsible person'], ['st', 'Status'], ['pr', 'Priority'], ['due', tab === 'done' ? 'Done on' : 'Due']];
 return `<div class="card flush tkct"><table><thead><tr>${H.map(([c, l]) => `<th data-tksort="${c}">${l}${so.k === c ? (so.d > 0 ? ' ▴' : ' ▾') : ''}</th>`).join('')}</tr></thead><tbody>${s.map(x => { const od = x.due && x.status !== 'done' && x.due < t, st = TST[x.status] || TST.open;
-return `<tr data-tkrow="${x.id}" class="${S.tkOpenId === x.id ? 'on' : ''}"><td class="id">${tid(x)}</td><td class="tt">${esc(x.title)}</td><td>${esc(x.assigned_by === x.assigned_to ? 'Own task' : nm(x.assigned_by))}</td><td>${esc(nm(x.assigned_to))}</td><td><span class="tks ${x.status}">${x.status === 'review' ? 'In review' : st[0]}</span></td><td class="pr ${x.priority || ''}">${x.priority === 'high' ? 'High' : x.priority === 'medium' ? 'Medium' : 'Normal'}</td><td class="${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '—') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</td></tr>${S.tkOpenId === x.id ? `<tr class="tkcx"><td colspan="7"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</td></tr>` : ''}`; }).join('')}</tbody></table></div>`; };
+return `<tr data-tkrow="${x.id}" class="${S.tkOpenId === x.id ? 'on' : ''}"><td class="id">${tid(x)}</td><td class="tt">${esc(x.title)}</td><td class="${x.assigned_by === x.assigned_to ? 'own' : ''}">${esc(x.assigned_by === x.assigned_to ? 'Own task' : nm(x.assigned_by))}</td><td>${esc(nm(x.assigned_to))}</td><td><span class="tks ${x.status}">${x.status === 'review' ? 'In review' : st[0]}</span></td><td class="pr ${x.priority || ''}">${x.priority === 'high' ? 'High' : x.priority === 'medium' ? 'Medium' : 'Normal'}</td><td class="${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '—') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</td></tr>${S.tkOpenId === x.id ? `<tr class="tkcx"><td colspan="7"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</td></tr>` : ''}`; }).join('')}</tbody></table></div>`; };
 const show = (L, empty) => vw === 'cols' ? tbl(L, empty) : box(L, empty);
 let body;
 if (vw === 'board' && tab !== 'rep' && typeof tkBoard === 'function') body = tkBoard(list, t);
