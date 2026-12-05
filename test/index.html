@@ -4227,7 +4227,7 @@ VIEWS.team = async () => {
 const ids = teamIds(), team = S.emps.filter(e => ids.includes(e.id) && e.active);
 if (!S.tmTab) S.tmTab = (S.badge || {}).team ? 'inbox' : 'today';
 const tab = S.tmTab, pend = (S.badge || {}).team || 0;
-const tabs = [['today', 'Today'], ['inbox', `Approvals${pend ? ` <span class="sbadge">${pend}</span>` : ''}`], ...((!isAdmin() || isDev() || (S.planIds || []).length) && !noTasks() ? [['plans', 'Work plans']] : []), ...(!noTasks() ? [['ttasks', 'Tasks']] : []), ['cal', 'Leave calendar'], ['trev', 'Reviews'], ['lb', 'Late & breaks'], ['week', 'Weekly summary'], ['roster', 'Shift roster']];
+const tabs = [['today', 'Today'], ['inbox', `Approvals${pend ? ` <span class="sbadge">${pend}</span>` : ''}`], ...((!isAdmin() || isDev() || (S.planIds || []).length) && !noTasks() ? [['plans', 'Work plans']] : []), ...(!noTasks() ? [['ttasks', 'Tasks']] : []), ['cal', 'Leave calendar'], ['trev', 'Reviews'], ['lb', 'Late & breaks'], ...(!noTasks() ? [['week', 'Weekly summary']] : []), ['roster', 'Shift roster']];
 const on = ['leave', 'fixes', 'extra'].includes(tab) ? 'inbox' : tab;
 const seg = `<div class="seg">${tabs.map(([k, l]) => `<button class="${on === k ? 'on' : ''}" data-tm="${k}">${l}</button>`).join('')}</div>`;
 if (['today', 'leave', 'fixes', 'extra', 'plans'].includes(tab)) {
@@ -4241,7 +4241,7 @@ if (tab === 'inbox') body = await mgrInbox(ids);
 if (tab === 'ttasks') body = noTasks() ? '' : await mgrTasks(ids, team);
 if (tab === 'cal') body = await mgrCal(ids, team);
 if (tab === 'trev') body = await mgrRev(ids);
-if (tab === 'week') body = await mgrWeek(ids, team);
+if (tab === 'week') body = noTasks() ? '' : await mgrWeek(ids, team);
 if (tab === 'lb') body = await mgrLate(ids, team);
 if (tab === 'roster') body = await rosterView(team);
 } catch (er) { body = `<div class="card"><p class="msg bad">${esc(errMsg(er))}</p></div>`; }
