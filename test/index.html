@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="glass"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en" class="glass"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS TEST</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -781,7 +781,57 @@ html.astHide #astb{transform:translateY(24px) scale(.5);opacity:0;pointer-events
 .wsky .shoot{position:absolute;top:12%;left:-20%;width:120px;height:2px;background:linear-gradient(90deg,transparent,#fff);transform:rotate(18deg) translate3d(0,0,0);opacity:0;animation:wskyShoot 9s ease-in 3s infinite;will-change:transform,opacity}
 @keyframes wskyShoot{0%{opacity:0;transform:rotate(18deg) translate3d(0,0,0)}2%{opacity:1}9%{opacity:0;transform:rotate(18deg) translate3d(160vw,0,0)}100%{opacity:0;transform:rotate(18deg) translate3d(160vw,0,0)}}
 @media (min-width:900px){.wsky .moon{width:78px;height:78px;box-shadow:inset -17px 9px 0 0 #ffe9c7}}
-.aprf{border:1px dashed var(--line,#d9deea);border-radius:12px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:6px}.aprf>small{font-weight:700;letter-spacing:.05em;color:var(--mut,#6b7593)}.aprfi{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.aprfi a{font-weight:600;word-break:break-all}.aprf label.btn{align-self:flex-start;cursor:pointer}</style>
+.aprf{border:1px dashed var(--line,#d9deea);border-radius:12px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:6px}.aprf>small{font-weight:700;letter-spacing:.05em;color:var(--mut,#6b7593)}.aprfi{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.aprfi a{font-weight:600;word-break:break-all}.aprf label.btn{align-self:flex-start;cursor:pointer}
+/* HOME-POLISH v1 */
+.misscard .li.mcx{display:none}.misscard.open .li.mcx{display:flex}.misscard .mcmore{align-self:center;margin-top:6px}
+.home>*{animation:hIn .45s cubic-bezier(.2,.8,.2,1) both}.home>*:nth-child(2){animation-delay:.05s}.home>*:nth-child(3){animation-delay:.1s}.home>*:nth-child(4){animation-delay:.15s}.home>*:nth-child(5){animation-delay:.2s}
+@keyframes hIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.home>*{animation:none}}
+.htile:active{transform:scale(.97)}
+@media (max-width:640px){
+ .htiles{grid-template-columns:repeat(3,1fr);gap:10px}
+ .htile{align-items:center;text-align:center;padding:14px 6px 12px;gap:8px;border-radius:18px}
+ .htile span{width:40px;height:40px;border-radius:12px}.htile b{font-size:12.5px}
+ input,select,textarea{font-size:16px}
+ .btn{min-height:40px}.btn.sm{min-height:34px}
+ .card{border-radius:16px}
+ .misscard .li{padding:10px 12px}
+}
+
+/* DARK-MODE v1 */
+html.dark{color-scheme:dark;--bg:#0b1020;--card:#151b2e;--line:#262e49;--muted:#98a2bf}
+html.dark body{background:var(--bg)!important;color:#dde3f3!important}
+html.dark :is(h1,h2,h3,h4,b,strong,label,legend,th,td,.htile,.brand b,.mebtn,.li b,.hli b){color:#e9edf8!important}
+html.dark h4,html.dark .muted,html.dark small,html.dark .small{color:var(--muted)!important}
+html.dark :is(.card,.hcard,.htile,.li,.hli,.kpis>div,.seg,.mlist button,.msheet,.sheet-in,.tile,.tiles>div,.box,.panel,.stat,.empty,.aprnote,.aprf,.misscard .li,.myros>div){background:var(--card)!important;border-color:var(--line)!important;box-shadow:none!important}
+html.dark header.top,html.dark nav.side,html.dark nav.bottom{background:#0f1528!important;border-color:var(--line)!important}
+html.dark nav.side a,html.dark nav.bottom a{color:#aab3cf!important}html.dark nav a.on{color:#fff!important}
+html.dark :is(input,select,textarea){background:#0f1528!important;border-color:#2c3555!important;color:#e9edf8!important}html.dark ::placeholder{color:#6f7897!important}
+html.dark .btn{background:#1b2238!important;border-color:#2c3555!important;color:#e9edf8!important}html.dark .btn:hover{border-color:#46507a!important}
+html.dark .btn.pri{background:#e9edf8!important;border-color:#e9edf8!important;color:#1D2B53!important}
+html.dark .btn.good{background:#0f3324!important;color:#5fdca0!important;border-color:#1c5a40!important}html.dark .btn.bad{background:#3a1220!important;color:#ff7fa3!important;border-color:#62203a!important}
+html.dark dialog,html.dark .dlg{background:#141a2c!important;color:#dde3f3!important;border-color:var(--line)!important}
+html.dark table{color:#dde3f3!important}html.dark th{background:#1a2138!important;color:#aab3cf!important}html.dark td{border-color:#222a44!important}
+html.dark tr:hover td{background:#18203a!important}
+html.dark [style*="background:#fff"],html.dark [style*="background: #fff"],html.dark [style*="background:white"]{background:var(--card)!important}
+html.dark [style*="color:#1D2B53"],html.dark [style*="color:#1d2b53"],html.dark [style*="color:var(--navy)"]{color:#e9edf8!important}
+html.dark .chip{filter:saturate(1.1) brightness(.92)!important}
+html.dark .htile span,html.dark .ib{filter:brightness(.88) saturate(1.15)!important}
+html.dark .phnudge{background:#2a1424!important;border-color:#5a2342!important}
+html.dark .misscard{background:#2a1424!important;border-color:#5a2342!important}
+html.dark .alg:not(.w) .lw,html.dark header.top .alg path.lw{fill:#e9edf8!important}
+html.dark .alg:not(.w){color:#e9edf8!important}
+html.dark hr{border-color:var(--line)!important}
+html.dark .toast{background:#e9edf8!important;color:#1D2B53!important}
+
+html.dark body.app,html.dark body{background:var(--bg)!important}
+html.dark nav.mtab,html.dark .mtab{background:#0f1528!important;border-color:var(--line)!important}html.dark .mtab a{color:#aab3cf!important}
+html.dark body .btn.pri{background:#e9edf8!important;border-color:#e9edf8!important;color:#1D2B53!important}
+html.dark body .btn.pri *{color:#1D2B53!important}
+html.dark .msg{background:#18213a!important;color:#cfd6ea!important;border-color:var(--line)!important}
+html.dark .htiles{background:transparent!important;box-shadow:none!important;border:0!important}
+html.dark .msg.bad{background:#3a1220!important;color:#ff9ab6!important}
+</style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
 @media (min-width:900px){body .authbox.splash.wl{width:min(1320px,94vw);column-gap:clamp(56px,7vw,120px)}
@@ -1025,6 +1075,10 @@ if (!S.splashed) { S.splashed = true; await Promise.race([today, new Promise(r =
 await Promise.race([today, new Promise(r => setTimeout(r, 1500))]);
 route(); flushQueue(); autoBackup(); startReminders(); refreshBadges();
 }
+function lsTheme() { try { return localStorage.getItem('orbis.theme') || 'light'; } catch { return 'light'; } }
+function applyTheme() { const t = lsTheme(), d = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d ? '#0b1020' : (m.dataset.light || (m.dataset.light = m.content)); }
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch { }
+document.addEventListener('click', e => { const b = e.target.closest('[data-theme-cyc]'); if (!b) return; const n = { light: 'dark', dark: 'auto', auto: 'light' }[lsTheme()]; try { localStorage.setItem('orbis.theme', n); } catch { } applyTheme(); const x = b.querySelector('b'); if (x) x.textContent = { light: 'Light', dark: 'Dark', auto: 'Auto' }[n]; toast({ light: '☀ Light mode', dark: '🌙 Dark mode', auto: 'Auto: follows your phone/PC setting' }[n]); });
 function renderLogin(msg) {
 document.body.className = 'auth';
 $('#app').innerHTML = `<div class="authbox"><div class="alg w big">${LOGO}</div>${orbisTitle()}
@@ -1119,7 +1173,7 @@ function shell(body) {
 const nav = navList().map(([k, l, i]) => `<a href="#${k}" class="${S.view === k ? 'on' : ''}"><span class="ni">${navIco(k, i)}</span>${l}</a>`).join('');
 const qn = queue().length;
 return `<header class="top"><div class="alg">${LOGO}</div><div class="brand"><b>ORBIS</b><small>Everything. Connected.</small></div>
-<div class="who"><button class="btn sm inst" type="button" ${S.canInstall || !isStandalone() ? '' : 'hidden'}>⬇ Install app</button>${qn ? `<span class="chip warn">⏳ ${qn} waiting to sync</span>` : ''}${navigator.onLine ? '' : '<span class="chip crit">Offline</span>'}<button class="mebtn hide-s" data-photo="${S.me.id}" title="My photo">${avatarHTML(S.me, 'xs')}${esc(S.me.name)}</button><button class="btn sm" onclick="pwDlg()" title="Change my password">🔑</button><button class="btn sm" onclick="signOut()">Sign out</button></div></header>
+<div class="who"><button class="btn sm inst" type="button" ${S.canInstall || !isStandalone() ? '' : 'hidden'}>⬇ Install app</button>${qn ? `<span class="chip warn">⏳ ${qn} waiting to sync</span>` : ''}${navigator.onLine ? '' : '<span class="chip crit">Offline</span>'}<button class="mebtn hide-s" data-photo="${S.me.id}" title="My photo">${avatarHTML(S.me, 'xs')}${esc(S.me.name)}</button><button class="btn sm" data-theme-cyc title="Appearance: Light / Dark / Auto">◐ <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto' }[lsTheme()]}</b></button><button class="btn sm" onclick="pwDlg()" title="Change my password">🔑</button><button class="btn sm" onclick="signOut()">Sign out</button></div></header>
 <nav class="side">${nav}</nav><main id="main">${body}</main><nav class="bottom">${nav}</nav>`;
 }
 const VIEWS = {};
@@ -2972,7 +3026,7 @@ p.innerHTML = `<div class="msgrab"></div>${MGROUPS.map(([g, ks]) => { const it =
 } else {
 const e = S.me;
 p.innerHTML = `<div class="msgrab"></div><div class="mme">${avatarHTML(e, 'lg')}<div><b>${esc(e.name)}</b><small>${esc(e.code)}${e.desig ? ' · ' + esc(e.desig) : ''}</small><small>${esc([e.dept, e.office].filter(Boolean).join(' · '))}</small></div></div>
-<div class="mlist"><button data-photo="${e.id}" data-msclose>${ico('photo')}<span>My photo</span></button><button onclick="pwDlg()" data-msclose>${ico('key')}<span>Change password</span></button>
+<div class="mlist"><button data-photo="${e.id}" data-msclose>${ico('photo')}<span>My photo</span></button><button onclick="pwDlg()" data-msclose>${ico('key')}<span>Change password</span></button><button data-theme-cyc>${ico('settings')}<span>Appearance: <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto' }[lsTheme()]}</b></span></button>
 ${S.canInstall || !isStandalone() ? `<button class="inst" data-msclose>${ico('install')}<span>Install ORBIS on this ${onMobile() ? 'phone' : 'computer'}</span></button>` : ''}<button id="notifOn" data-msclose>${ico('bell')}<span>${lsGet('pushOn', false) && window.Notification?.permission === 'granted' ? 'Notifications on · send a test' : 'Turn on notifications'}</span></button>
 <button class="danger" onclick="signOut()" data-msclose>${ico('signout')}<span>Sign out</span></button></div><p class="small muted center">ORBIS · Aeden Fruits International</p>`;
 }
@@ -4981,7 +5035,7 @@ const done = new Set(f.map(x => x.day)); const v = a.filter(x => x.in_at && !don
 }
 function missCard(m) {
 if (!m?.length) return '';
-return `<div class="card misscard"><div class="mch">⚠ <b>Missed check-out${m.length > 1 ? 's' : ''}</b><span class="small">Regularise so the day isn't counted short.</span></div>${m.slice(0, 5).map(x => `<div class="li"><div><b>${DOW[dowOf(x.day)]} ${fmtD(x.day)}</b><small>Checked in ${hm12(x.in_at)} · no check-out</small></div><button class="btn sm pri" data-fix="${x.day}">Regularise</button></div>`).join('')}</div>`;
+return `<div class="card misscard"><div class="mch">⚠ <b>Missed check-out${m.length > 1 ? 's' : ''}</b><span class="small">Regularise so the day isn't counted short.</span></div>${m.slice(0, 5).map((x, i) => `<div class="li${i > 1 ? ' mcx' : ''}"><div><b>${DOW[dowOf(x.day)]} ${fmtD(x.day)}</b><small>Checked in ${hm12(x.in_at)} · no check-out</small></div><button class="btn sm pri" data-fix="${x.day}">Regularise</button></div>`).join('')}${m.length > 2 ? `<button class="btn sm mcmore" onclick="this.closest('.misscard').classList.add('open');this.remove()">Show ${Math.min(m.length, 5) - 2} more</button>` : ''}</div>`;
 }
 { const _nlP = navList; navList = function () { const n = _nlP.apply(this, arguments); return onMobile() ? n.filter(x => !['people', 'advances'].includes(x[0])) : n; }; }
 function askReason(title, id, tbl) {
