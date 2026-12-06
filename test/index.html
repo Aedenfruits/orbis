@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="glass"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en" class="glass"><head><script>try{var _x=localStorage.getItem('orbis.xmas'),_d=new Date(Date.now()+19800000),_md=('0'+(_d.getUTCMonth()+1)).slice(-2)+'-'+('0'+_d.getUTCDate()).slice(-2);if(_x==='1'||(_x!=='0'&&_md>='12-20'&&_md<='12-26'))document.documentElement.classList.add('xmas')}catch(e){}</script><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS TEST</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -901,6 +901,20 @@ html.dark .tkct td.od{color:#ff6b93!important}html.dark .tkct td.pr.high{color:#
 .wsky[data-ph=day] .st,.wsky[data-ph=day] .tw{opacity:.55}.wsky[data-ph=day] .moon{opacity:.35}
 .wsky[data-ph=dusk] .wsg{opacity:1;background:radial-gradient(120% 55% at 50% 108%,rgba(255,140,80,.58),rgba(200,85,195,.26) 45%,transparent 75%)}
 @media (prefers-reduced-motion:reduce){.wsky .plx{transition:none;transform:none}}
+
+/* XMAS-LOOK v1 */
+html.xmas .punch.hhero{position:relative}
+html.xmas .punch.hhero::before,html.xmas .punch.hhero::after{content:'';position:absolute;left:10px;right:10px;top:2px;height:22px;pointer-events:none;z-index:3;background-size:88px 22px;background-repeat:repeat-x}
+html.xmas .punch.hhero::before{background-image:radial-gradient(circle at 9px 9px,#ff4d6d 0 3.2px,rgba(255,77,109,.35) 4.5px,transparent 8px),radial-gradient(circle at 31px 13px,#ffd166 0 3.2px,rgba(255,209,102,.35) 4.5px,transparent 8px),radial-gradient(circle at 53px 9px,#4ee3a1 0 3.2px,rgba(78,227,161,.35) 4.5px,transparent 8px),radial-gradient(circle at 75px 13px,#68b6ff 0 3.2px,rgba(104,182,255,.35) 4.5px,transparent 8px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='22'%3E%3Cpath d='M0 6 Q22 16 44 6 T88 6' fill='none' stroke='%23c9d2ee' stroke-opacity='.45' stroke-width='1.2'/%3E%3C/svg%3E");filter:drop-shadow(0 0 4px rgba(255,255,255,.25));animation:xmTw 2.4s ease-in-out infinite}
+html.xmas .punch.hhero::after{background-image:radial-gradient(circle at 9px 9px,#ff8fa3 0 3.2px,rgba(255,77,109,.35) 4.5px,transparent 8px),radial-gradient(circle at 31px 13px,#ffe7a3 0 3.2px,rgba(255,209,102,.35) 4.5px,transparent 8px),radial-gradient(circle at 53px 9px,#a6f5d0 0 3.2px,rgba(78,227,161,.35) 4.5px,transparent 8px),radial-gradient(circle at 75px 13px,#b7dcff 0 3.2px,rgba(104,182,255,.35) 4.5px,transparent 8px);background-position:44px 0;opacity:.0;animation:xmTw 2.4s ease-in-out 1.2s infinite}
+@keyframes xmTw{0%,100%{opacity:1}50%{opacity:.35}}
+html.xmas :is(header.top,.mtop) .alg{position:relative}
+html.xmas :is(header.top,.mtop) .alg::after{content:'';position:absolute;right:-6px;top:-7px;width:13px;height:13px;background:radial-gradient(circle,#fff7d6 0 18%,#ffd166 30%,transparent 70%);clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);filter:drop-shadow(0 0 6px #ffd166);animation:xmStar 3s ease-in-out infinite}
+@keyframes xmStar{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.25) rotate(20deg)}}
+html.xmas header.top{position:relative;overflow:hidden}
+html.xmas header.top::after,html.xmas .mtop::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,.9) 0 1.2px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,.6) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(255,255,255,.75) 0 1.5px,transparent 2.2px);background-size:90px 90px,130px 130px,170px 170px;background-position:10px 0,60px 30px,120px 50px;animation:xmSnow 14s linear infinite;opacity:.8}
+@keyframes xmSnow{to{background-position:30px 90px,80px 160px,140px 220px}}
+@media (prefers-reduced-motion:reduce){html.xmas *::before,html.xmas *::after{animation:none!important}}
 </style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yjcouatcnvhlxnemcacg.supabase.co" crossorigin>
 <style id="ios">
