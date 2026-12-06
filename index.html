@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta name="orbis-build" content="1796491075"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796574088"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -705,7 +705,116 @@ html.astHide #astb{transform:translateY(24px) scale(.5);opacity:0;pointer-events
 .orbis-t .ch{color:#fff;-webkit-text-fill-color:#fff}
 .wt.now{background-position:0 40%!important}.wt.now::after,.fxlayer::before,.fxlayer i,.fxring{will-change:transform,opacity}
 .authbox.launch .wt::before,.authbox.launch .wt.now::after{animation:none!important}
-.aprf{border:1px dashed var(--line,#d9deea);border-radius:12px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:6px}.aprf>small{font-weight:700;letter-spacing:.05em;color:var(--mut,#6b7593)}.aprfi{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.aprfi a{font-weight:600;word-break:break-all}.aprf label.btn{align-self:flex-start;cursor:pointer}</style>
+.aprf{border:1px dashed var(--line,#d9deea);border-radius:12px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:6px}.aprf>small{font-weight:700;letter-spacing:.05em;color:var(--mut,#6b7593)}.aprfi{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.aprfi a{font-weight:600;word-break:break-all}.aprf label.btn{align-self:flex-start;cursor:pointer}/* HOME-POLISH v1 */
+.misscard .li.mcx{display:none}.misscard.open .li.mcx{display:flex}.misscard .mcmore{align-self:center;margin-top:6px}
+.home>*{animation:hIn .45s cubic-bezier(.2,.8,.2,1) both}.home>*:nth-child(2){animation-delay:.05s}.home>*:nth-child(3){animation-delay:.1s}.home>*:nth-child(4){animation-delay:.15s}.home>*:nth-child(5){animation-delay:.2s}
+@keyframes hIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.home>*{animation:none}}
+.htile:active{transform:scale(.97)}
+@media (max-width:640px){
+ .htiles{grid-template-columns:repeat(3,1fr);gap:10px}
+ .htile{align-items:center;text-align:center;padding:14px 6px 12px;gap:8px;border-radius:18px}
+ .htile span{width:40px;height:40px;border-radius:12px}.htile b{font-size:12.5px}
+ input,select,textarea{font-size:16px}
+ .btn{min-height:40px}.btn.sm{min-height:34px}
+ .card{border-radius:16px}
+ .misscard .li{padding:10px 12px}
+}
+
+/* DARK-MODE v1 */
+html.dark{color-scheme:dark;--bg:#0b1020;--card:#151b2e;--line:#262e49;--muted:#98a2bf}
+html.dark body{background:var(--bg)!important;color:#dde3f3!important}
+html.dark :is(h1,h2,h3,h4,b,strong,label,legend,th,td,.htile,.brand b,.mebtn,.li b,.hli b){color:#e9edf8!important}
+html.dark h4,html.dark .muted,html.dark small,html.dark .small{color:var(--muted)!important}
+html.dark :is(.card,.hcard,.htile,.li,.hli,.kpis>div,.seg,.mlist button,.msheet,.sheet-in,.tile,.tiles>div,.box,.panel,.stat,.empty,.aprnote,.aprf,.misscard .li,.myros>div){background:var(--card)!important;border-color:var(--line)!important;box-shadow:none!important}
+html.dark header.top,html.dark nav.side,html.dark nav.bottom{background:#0f1528!important;border-color:var(--line)!important}
+html.dark nav.side a,html.dark nav.bottom a{color:#aab3cf!important}html.dark nav a.on{color:#fff!important}
+html.dark :is(input,select,textarea){background:#0f1528!important;border-color:#2c3555!important;color:#e9edf8!important}html.dark ::placeholder{color:#6f7897!important}
+html.dark .btn{background:#1b2238!important;border-color:#2c3555!important;color:#e9edf8!important}html.dark .btn:hover{border-color:#46507a!important}
+html.dark .btn.pri{background:#e9edf8!important;border-color:#e9edf8!important;color:#1D2B53!important}
+html.dark .btn.good{background:#0f3324!important;color:#5fdca0!important;border-color:#1c5a40!important}html.dark .btn.bad{background:#3a1220!important;color:#ff7fa3!important;border-color:#62203a!important}
+html.dark dialog,html.dark .dlg{background:#141a2c!important;color:#dde3f3!important;border-color:var(--line)!important}
+html.dark table{color:#dde3f3!important}html.dark th{background:#1a2138!important;color:#aab3cf!important}html.dark td{border-color:#222a44!important}
+html.dark tr:hover td{background:#18203a!important}
+html.dark [style*="background:#fff"],html.dark [style*="background: #fff"],html.dark [style*="background:white"]{background:var(--card)!important}
+html.dark [style*="color:#1D2B53"],html.dark [style*="color:#1d2b53"],html.dark [style*="color:var(--navy)"]{color:#e9edf8!important}
+html.dark .chip{filter:saturate(1.1) brightness(.92)!important}
+html.dark .htile span,html.dark .ib{filter:brightness(.88) saturate(1.15)!important}
+html.dark .phnudge{background:#2a1424!important;border-color:#5a2342!important}
+html.dark .misscard{background:#2a1424!important;border-color:#5a2342!important}
+html.dark .alg:not(.w) .lw,html.dark header.top .alg path.lw{fill:#e9edf8!important}
+html.dark .alg:not(.w){color:#e9edf8!important}
+html.dark hr{border-color:var(--line)!important}
+html.dark .toast{background:#e9edf8!important;color:#1D2B53!important}
+
+html.dark body.app,html.dark body{background:var(--bg)!important}
+html.dark nav.mtab,html.dark .mtab{background:#0f1528!important;border-color:var(--line)!important}html.dark .mtab a{color:#aab3cf!important}
+html.dark body .btn.pri{background:#e9edf8!important;border-color:#e9edf8!important;color:#1D2B53!important}
+html.dark body .btn.pri *{color:#1D2B53!important}
+html.dark .msg{background:#18213a!important;color:#cfd6ea!important;border-color:var(--line)!important}
+
+html.dark .mspanel{background:#141a2c!important;color:#e9edf8!important}
+html.dark .mspanel :is(.mlist>*,.mlist>* span,.mme b,h3,h4,b){color:#e9edf8!important}
+html.dark .mspanel .mlist>*{background:transparent!important;border-color:var(--line)!important}
+html.dark .mspanel .mlist>* .oi{color:#c9d0e6!important}html.dark .mspanel .mlist .danger,html.dark .mspanel .mlist .danger span{color:#ff6b93!important}
+html.dark .mspanel .mme{border-color:var(--line)!important}html.dark .msgrab{background:#3a4263!important}
+html.dark .mspanel a{color:#e9edf8!important}
+html.dark .htiles{background:transparent!important;box-shadow:none!important;border:0!important}
+html.dark .msg.bad{background:#3a1220!important;color:#ff9ab6!important}
+
+/* HOME-POLISH v2 */
+#toast{width:max-content}
+.pbbig{white-space:nowrap}
+@media (max-width:420px){.pbbig small{font-size:.42em}}
+
+#toast{font-size:13.5px;line-height:1.35;padding:10px 16px;max-width:min(340px,88vw);border-radius:16px;bottom:calc(96px + env(safe-area-inset-bottom))}
+html.dark #toast{background:#eef1fa!important;color:#1D2B53!important;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+@media (max-width:640px){
+ #main{padding-bottom:calc(130px + env(safe-area-inset-bottom))!important}
+ .card.phnudge{padding:10px 12px;gap:10px;margin-bottom:10px}
+ .card.phnudge .ava.ib{width:38px;height:38px;min-width:38px}
+ .card.phnudge b{font-size:14.5px}.card.phnudge .small{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .card.phnudge .btn.sm{min-height:32px;padding:6px 12px}
+}
+html.dark .card.phnudge{background:#161d33!important;border:1px solid #2a3354!important}
+html.dark .punch.hhero,html.dark .hhero{box-shadow:0 0 0 1px rgba(150,165,255,.16),0 24px 50px -24px rgba(255,0,77,.35)!important}
+
+
+/* DARK-MODE fixes from sweep */
+html.dark .mtop{background:rgba(13,19,36,.92)!important;border-color:var(--line)!important}html.dark .mtop :is(b,small,span){color:#e9edf8}html.dark tr.wo td{background:#121829!important;color:#8f98b5!important}
+
+html.dark .eyebrow,html.dark .pink,html.dark a:not(.btn):not(.htile){color:#ff6b93!important}
+html.dark td.nm,html.dark td.ehrow,html.dark td[style*="sticky"],html.dark th[style*="sticky"]{background:#151b2e!important}
+html.dark .hd{background:#2a1424!important}
+html.dark li.bad,html.dark .bad:not(.btn){color:#ff7fa3!important}
+html.dark .hcard2{background:#1b2238!important;border-color:#2c3555!important}html.dark .rxc{background:#1b2238!important;color:#cfd6ea!important;border-color:#2c3555!important}
+html.dark .sph{background:#1b2238!important;border-color:#2c3555!important}
+html.dark .tpap{background:#1b2238!important;color:#cfd6ea!important}html.dark .tpap.on{background:#e9edf8!important;color:#1D2B53!important}
+html.dark .mtab :is(a,button),html.dark .mtab :is(a,button) span{color:#aab3cf!important;background-color:transparent}html.dark nav.side a.on,html.dark .mtab .on,html.dark .mtab .on span{color:#fff!important}
+html.dark [style*="color:#e01664"],html.dark [style*="color: #e01664"],html.dark .hpanel span{color:#ff6b93!important}
+/* TASK-CARDS-PHONE v1 */
+@media (max-width:640px){
+ .tkct{overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+ .tkct table,.tkct tbody{display:block;width:100%;min-width:0!important}
+ .tkct thead{display:none}
+ .tkct tr[data-tkrow]{display:grid;grid-template-columns:1fr auto;grid-template-areas:"id st" "tt tt" "by due" "resp pr";gap:4px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px;box-shadow:0 2px 10px rgba(29,43,83,.05)}
+ .tkct tr[data-tkrow].on{border-color:var(--pink)}
+ .tkct tr[data-tkrow] td{display:block;border:0!important;padding:0!important;background:none!important;white-space:normal;min-width:0;font-size:13px}
+ .tkct tr[data-tkrow] td:nth-child(1){grid-area:id;color:var(--muted);font-size:12px;font-weight:700}
+ .tkct tr[data-tkrow] td:nth-child(2){grid-area:tt;font-size:15.5px;font-weight:700;line-height:1.3;color:var(--navy);margin:2px 0 4px;overflow:visible;text-overflow:clip}
+ .tkct tr[data-tkrow] td:nth-child(3){grid-area:by;color:var(--muted)}.tkct tr[data-tkrow] td:nth-child(3)::before{content:'From ';font-weight:400}
+ .tkct tr[data-tkrow] td:nth-child(4){grid-area:resp;color:var(--muted)}.tkct tr[data-tkrow] td:nth-child(4)::before{content:'To ';font-weight:400}
+ .tkct tr[data-tkrow] td:nth-child(5){grid-area:st;justify-self:end}
+ .tkct tr[data-tkrow] td:nth-child(6){grid-area:pr;justify-self:end;font-size:12px}
+ .tkct tr[data-tkrow] td:nth-child(7){grid-area:due;justify-self:end;font-weight:700}.tkct tr[data-tkrow] td:nth-child(7)::before{content:'Due ';font-weight:400;color:var(--muted)}
+ .tkct tr.tkcx{display:block;margin:-4px 0 12px}.tkct tr.tkcx td{display:block;padding:0!important;border:0!important}
+}
+html.dark .tkct tr[data-tkrow] td:nth-child(2){color:#e9edf8!important}
+@media (max-width:640px){.tkct tr[data-tkrow] td.own::before{content:''}}
+html.dark .tkct td.od{color:#ff6b93!important}html.dark .tkct td.pr.high{color:#ff6b93!important}html.dark .tkct td.pr.medium{color:#ffb547!important}
+@media (max-width:640px){html.dark .tkct tr[data-tkrow]{background:var(--card)!important;border-color:var(--line)!important}}
+
+</style>
 <link rel="preload" href="/dmsans.woff" as="font" type="font/woff" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://yeiqyroqjvmwbecbgyvb.supabase.co" crossorigin>
 <style id="ios">
 @media (min-width:900px){body .authbox.splash.wl{width:min(1320px,94vw);column-gap:clamp(56px,7vw,120px)}
@@ -909,6 +1018,10 @@ if (!S.splashed) { S.splashed = true; await Promise.race([today, new Promise(r =
 await Promise.race([today, new Promise(r => setTimeout(r, 1500))]);
 route(); flushQueue(); autoBackup(); startReminders(); refreshBadges();
 }
+function lsTheme() { try { return localStorage.getItem('orbis.theme') || 'light'; } catch { return 'light'; } }
+function applyTheme() { const t = lsTheme(), d = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d ? '#0b1020' : (m.dataset.light || (m.dataset.light = m.content)); }
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch { }
+document.addEventListener('click', e => { const b = e.target.closest('[data-theme-cyc]'); if (!b) return; const n = { light: 'dark', dark: 'auto', auto: 'light' }[lsTheme()]; try { localStorage.setItem('orbis.theme', n); } catch { } applyTheme(); const x = b.querySelector('b'); if (x) x.textContent = { light: 'Light', dark: 'Dark', auto: 'Auto' }[n]; toast({ light: '☀ Light mode', dark: '🌙 Dark mode', auto: 'Auto: follows your phone/PC setting' }[n]); });
 function renderLogin(msg) {
 document.body.className = 'auth';
 $('#app').innerHTML = `<div class="authbox"><div class="alg w big">${LOGO}</div>${orbisTitle()}
@@ -999,7 +1112,7 @@ function shell(body) {
 const nav = navList().map(([k, l, i]) => `<a href="#${k}" class="${S.view === k ? 'on' : ''}"><span class="ni">${navIco(k, i)}</span>${l}</a>`).join('');
 const qn = queue().length;
 return `<header class="top"><div class="alg">${LOGO}</div><div class="brand"><b>ORBIS</b><small>Everything. Connected.</small></div>
-<div class="who"><button class="btn sm inst" type="button" ${S.canInstall || !isStandalone() ? '' : 'hidden'}>⬇ Install app</button>${qn ? `<span class="chip warn">⏳ ${qn} waiting to sync</span>` : ''}${navigator.onLine ? '' : '<span class="chip crit">Offline</span>'}<button class="mebtn hide-s" data-photo="${S.me.id}" title="My photo">${avatarHTML(S.me, 'xs')}${esc(S.me.name)}</button><button class="btn sm" onclick="pwDlg()" title="Change my password">🔑</button><button class="btn sm" onclick="signOut()">Sign out</button></div></header>
+<div class="who"><button class="btn sm inst" type="button" ${S.canInstall || !isStandalone() ? '' : 'hidden'}>⬇ Install app</button>${qn ? `<span class="chip warn">⏳ ${qn} waiting to sync</span>` : ''}${navigator.onLine ? '' : '<span class="chip crit">Offline</span>'}<button class="mebtn hide-s" data-photo="${S.me.id}" title="My photo">${avatarHTML(S.me, 'xs')}${esc(S.me.name)}</button><button class="btn sm" data-theme-cyc title="Appearance: Light / Dark / Auto">◐ <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto' }[lsTheme()]}</b></button><button class="btn sm" onclick="pwDlg()" title="Change my password">🔑</button><button class="btn sm" onclick="signOut()">Sign out</button></div></header>
 <nav class="side">${nav}</nav><main id="main">${body}</main><nav class="bottom">${nav}</nav>`;
 }
 const VIEWS = {};
@@ -2851,7 +2964,7 @@ p.innerHTML = `<div class="msgrab"></div>${MGROUPS.map(([g, ks]) => { const it =
 } else {
 const e = S.me;
 p.innerHTML = `<div class="msgrab"></div><div class="mme">${avatarHTML(e, 'lg')}<div><b>${esc(e.name)}</b><small>${esc(e.code)}${e.desig ? ' · ' + esc(e.desig) : ''}</small><small>${esc([e.dept, e.office].filter(Boolean).join(' · '))}</small></div></div>
-<div class="mlist"><button data-photo="${e.id}" data-msclose>${ico('photo')}<span>My photo</span></button><button onclick="pwDlg()" data-msclose>${ico('key')}<span>Change password</span></button>
+<div class="mlist"><button data-photo="${e.id}" data-msclose>${ico('photo')}<span>My photo</span></button><button onclick="pwDlg()" data-msclose>${ico('key')}<span>Change password</span></button><button data-theme-cyc><svg class="oi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Appearance: <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto' }[lsTheme()]}</b></span></button>
 ${S.canInstall || !isStandalone() ? `<button class="inst" data-msclose>${ico('install')}<span>Install ORBIS on this ${onMobile() ? 'phone' : 'computer'}</span></button>` : ''}<button id="notifOn" data-msclose>${ico('bell')}<span>${lsGet('pushOn', false) && window.Notification?.permission === 'granted' ? 'Notifications on · send a test' : 'Turn on notifications'}</span></button>
 <button class="danger" onclick="signOut()" data-msclose>${ico('signout')}<span>Sign out</span></button></div><p class="small muted center">ORBIS · Aeden Fruits International</p>`;
 }
@@ -4860,7 +4973,7 @@ const done = new Set(f.map(x => x.day)); const v = a.filter(x => x.in_at && !don
 }
 function missCard(m) {
 if (!m?.length) return '';
-return `<div class="card misscard"><div class="mch">⚠ <b>Missed check-out${m.length > 1 ? 's' : ''}</b><span class="small">Regularise so the day isn't counted short.</span></div>${m.slice(0, 5).map(x => `<div class="li"><div><b>${DOW[dowOf(x.day)]} ${fmtD(x.day)}</b><small>Checked in ${hm12(x.in_at)} · no check-out</small></div><button class="btn sm pri" data-fix="${x.day}">Regularise</button></div>`).join('')}</div>`;
+return `<div class="card misscard"><div class="mch">⚠ <b>Missed check-out${m.length > 1 ? 's' : ''}</b><span class="small">Regularise so the day isn't counted short.</span></div>${m.slice(0, 5).map((x, i) => `<div class="li${i > 1 ? ' mcx' : ''}"><div><b>${DOW[dowOf(x.day)]} ${fmtD(x.day)}</b><small>Checked in ${hm12(x.in_at)} · no check-out</small></div><button class="btn sm pri" data-fix="${x.day}">Regularise</button></div>`).join('')}${m.length > 2 ? `<button class="btn sm mcmore" onclick="this.closest('.misscard').classList.add('open');this.remove()">Show ${Math.min(m.length, 5) - 2} more</button>` : ''}</div>`;
 }
 { const _nlP = navList; navList = function () { const n = _nlP.apply(this, arguments); return onMobile() ? n.filter(x => !['people', 'advances'].includes(x[0])) : n; }; }
 function askReason(title, id, tbl) {
@@ -6643,7 +6756,7 @@ const key = { no: x => x.task_no || 0, title: x => String(x.title).toLowerCase()
 const tbl = (L, empty) => { if (!L.length) return `<div class="card muted">${empty}</div>`; const k = key[so.k] || key.due, s = [...L].sort((a, b) => { const A = k(a), B = k(b); return (A < B ? -1 : A > B ? 1 : 0) * so.d; });
 const H = [['no', 'Task ID'], ['title', 'Task'], ['by', 'Given by'], ['resp', 'Responsible person'], ['st', 'Status'], ['pr', 'Priority'], ['due', tab === 'done' ? 'Done on' : 'Due']];
 return `<div class="card flush tkct"><table><thead><tr>${H.map(([c, l]) => `<th data-tksort="${c}">${l}${so.k === c ? (so.d > 0 ? ' ▴' : ' ▾') : ''}</th>`).join('')}</tr></thead><tbody>${s.map(x => { const od = x.due && x.status !== 'done' && x.due < t, st = TST[x.status] || TST.open;
-return `<tr data-tkrow="${x.id}" class="${S.tkOpenId === x.id ? 'on' : ''}"><td class="id">${tid(x)}</td><td class="tt">${esc(x.title)}</td><td>${esc(x.assigned_by === x.assigned_to ? 'Own task' : nm(x.assigned_by))}</td><td>${esc(nm(x.assigned_to))}</td><td><span class="tks ${x.status}">${x.status === 'review' ? 'In review' : st[0]}</span></td><td class="pr ${x.priority || ''}">${x.priority === 'high' ? 'High' : x.priority === 'medium' ? 'Medium' : 'Normal'}</td><td class="${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '—') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</td></tr>${S.tkOpenId === x.id ? `<tr class="tkcx"><td colspan="7"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</td></tr>` : ''}`; }).join('')}</tbody></table></div>`; };
+return `<tr data-tkrow="${x.id}" class="${S.tkOpenId === x.id ? 'on' : ''}"><td class="id">${tid(x)}</td><td class="tt">${esc(x.title)}</td><td class="${x.assigned_by === x.assigned_to ? 'own' : ''}">${esc(x.assigned_by === x.assigned_to ? 'Own task' : nm(x.assigned_by))}</td><td>${esc(nm(x.assigned_to))}</td><td><span class="tks ${x.status}">${x.status === 'review' ? 'In review' : st[0]}</span></td><td class="pr ${x.priority || ''}">${x.priority === 'high' ? 'High' : x.priority === 'medium' ? 'Medium' : 'Normal'}</td><td class="${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '—') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</td></tr>${S.tkOpenId === x.id ? `<tr class="tkcx"><td colspan="7"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</td></tr>` : ''}`; }).join('')}</tbody></table></div>`; };
 const show = (L, empty) => vw === 'cols' ? tbl(L, empty) : box(L, empty);
 let body;
 if (vw === 'board' && tab !== 'rep' && typeof tkBoard === 'function') body = tkBoard(list, t);
