@@ -1,4 +1,4 @@
-const C = 'orbis-v232', LIB = 'orbis-lib'; let pending = false;
+const C = 'orbis-v233', LIB = 'orbis-lib'; let pending = false;
 /* LIB keeps the code libraries ORBIS needs to start. It is never cleared on an update, so opening the app does not depend on downloading them again. */
 const bn = t => +(((t || '').match(/name="orbis-build" content="(\d+)"/) || [])[1]) || 0;
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll([new Request('/', { cache: 'no-cache' }), '/icon-orbis-s-192.png'])).catch(() => { })); });
@@ -46,7 +46,8 @@ self.addEventListener('notificationclick', e => {
   e.notification.close(); const U = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin); U.searchParams.set('n', '1'); const D = e.notification.data || {}; if (D.tag) { U.searchParams.set('go', String(D.tag)); if (D.tag === 'appr') { U.searchParams.set('gt', String(D.title || '').slice(0, 120)); U.searchParams.set('gb', String(D.body || '').slice(0, 160)); } } const url = U.href;
   e.waitUntil((async () => {
     const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of all) if (c.url.startsWith(self.location.origin)) { await c.focus(); try { await c.navigate(url); } catch { } return; }
+    try { const nc = await caches.open('orbis-nf'); await nc.put('/__nfgo', new Response(JSON.stringify({ tag: D.tag || '', title: D.title || '', body: D.body || '', url: U.pathname + U.hash, at: Date.now() }), { headers: { 'content-type': 'application/json' } })); } catch { }
+    for (const c of all) if (c.url.startsWith(self.location.origin)) { try { c.postMessage({ t: 'nfgo' }); } catch { } try { await c.focus(); } catch { } return; }
     await clients.openWindow(url);
   })());
 });

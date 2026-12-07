@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796637385"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796639429"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -7015,6 +7015,11 @@ let row = b.parentElement; for (let i = 0; i < 6 && row && row.parentElement; i+
 if (!row) return; row.classList.add('aprgo'); const lab = b.textContent; b.textContent = '✓ Approving…'; b.classList.add('aprbtn');
 setTimeout(() => { if (row.isConnected && row.classList.contains('aprgo')) { row.classList.remove('aprgo'); b.textContent = lab; b.classList.remove('aprbtn'); } }, 15000); }, true);
 { const css = document.createElement('style'); css.textContent = '.aprgo{opacity:.55;pointer-events:none;transition:opacity .15s ease;filter:saturate(.6)}.aprgo .aprbtn{opacity:1}'; document.head.appendChild(css); }
+
+/* NF-HANDOFF: notification taps while ORBIS is already open (iPhone, installed PC app) — the service worker hands the item over */
+async function nfPull() { try { if (!('caches' in window)) return; const c = await caches.open('orbis-nf'), r = await c.match('/__nfgo'); if (!r) return; await c.delete('/__nfgo'); const d = await r.json(); if (!d || Date.now() - (d.at || 0) > 180000) return; if (!S.me) { S.nfGo = d; return; } closeDlg?.(); nfDeep(d); const u = String(d.url || ''), hs = u.includes('#') ? u.slice(u.indexOf('#') + 1) : ''; if (hs && location.hash !== '#' + hs) location.hash = hs; else render(); } catch { } }
+try { navigator.serviceWorker?.addEventListener('message', e => { if (e.data && e.data.t === 'nfgo') nfPull(); }); } catch { }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) nfPull(); }); addEventListener('focus', () => nfPull()); setTimeout(nfPull, 1500);
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if (tag === 'sum' || /^(brkm|brt|nout)/.test(tag)) { S.tmTab = 'today'; return; }
