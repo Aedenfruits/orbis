@@ -858,6 +858,13 @@ html.dark .punch.hhero,html.dark .hhero{box-shadow:0 0 0 1px rgba(150,165,255,.1
 
 
 /* DARK-MODE fixes from sweep */
+html.dark .fwk{background:radial-gradient(120% 80% at 50% 0%,#18224a,#0b1020 70%)!important}
+html.dark .fwc{background:#151b2e!important;border:1px solid var(--line)!important;box-shadow:0 30px 80px rgba(0,0,0,.55)!important}
+html.dark .fwc .alg{color:#e9edf8!important}html.dark .fwc .alg .lw{fill:#e9edf8!important}
+html.dark .fwh{color:#fff!important}html.dark .fws,html.dark .fwf p{color:#aab3cf!important}
+html.dark .fwf{background:#10261f!important;border-color:#1e4a39!important}html.dark .fwf b{color:#7de3b3!important}html.dark .fwf small{color:#8f98b5!important}
+html.dark .fwst>div{background:#1b2238!important;border-color:var(--line)!important}html.dark .fwst b{color:#e9edf8!important}html.dark .fwst b.ok{color:#5fdca0!important}html.dark .fwst span{color:#8f98b5!important}
+
 html.dark .tkcol{background:#10162a!important;border-color:var(--line)!important}html.dark .tkch,html.dark .tkch b{color:#e9edf8!important}html.dark .tkch :is(span,small,i){background:#222a44!important;color:#cfd6ea!important}
 html.dark .tkbc{background:var(--card)!important;border-top-color:var(--line)!important;border-right-color:var(--line)!important;border-bottom-color:var(--line)!important}html.dark .tkbc b{color:#e9edf8!important}
 html.dark :is(.tkbp,.tkpj){background:#222a44!important;color:#cfd6ea!important}html.dark .tkbar{background:#222a44!important}html.dark .tkbc .d.td{color:#ffc94d!important}html.dark .tkbc .d.od{color:#ff6b93!important}
@@ -1171,6 +1178,24 @@ function lsTheme() { try { return localStorage.getItem('orbis.theme') || 'light'
 function applyTheme() { const t = lsTheme(), d = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d ? '#0b1020' : (m.dataset.light || (m.dataset.light = m.content)); }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch { }
 document.addEventListener('click', e => { const b = e.target.closest('[data-theme-cyc]'); if (!b) return; const n = { light: 'dark', dark: 'auto', auto: 'light' }[lsTheme()]; try { localStorage.setItem('orbis.theme', n); } catch { } applyTheme(); const x = b.querySelector('b'); if (x) x.textContent = { light: 'Light', dark: 'Dark', auto: 'Auto' }[n]; toast({ light: '☀ Light mode', dark: '🌙 Dark mode', auto: 'Auto: follows your phone/PC setting' }[n]); });
+
+/* DARK-SAFETY-NET: in dark mode, any light box or dark-on-dark text that appears anywhere is fixed on the fly */
+(() => { const lum = c => { const m = (c || '').match(/[\d.]+/g); if (!m || m.length < 3) return null; if (m.length > 3 && +m[3] < .5) return null; return (.2126 * m[0] + .7152 * m[1] + .0722 * m[2]) / 255; };
+ const SKIP = 'svg,svg *,img,video,canvas,input,select,textarea,button,a,.btn,.on,#toast,.chip,.ava,.wsky,.wsky *,#intro,#intro *,[data-dk-skip]';
+ const lightGrad = (gi, r) => { if (!gi || !gi.includes('gradient') || r.width < 140 || r.height < 40) return false; const C = gi.match(/rgba?\([^)]*\)/g) || []; const V = C.map(c => c.match(/[\d.]+/g).map(Number)).filter(v => v.length < 4 || v[3] > .3); return V.length > 0 && V.every(v => (.2126 * v[0] + .7152 * v[1] + .0722 * v[2]) / 255 > .8); };
+ const bgOf = e => { while (e && e !== document.documentElement) { const L = lum(getComputedStyle(e).backgroundColor); if (L != null) return L; e = e.parentElement; } return lum(getComputedStyle(document.body).backgroundColor) ?? 0; };
+ const fix = root => { if (!document.documentElement.classList.contains('dark') || !root || root.nodeType !== 1) return; const els = [root, ...root.querySelectorAll('*')]; if (els.length > 4000) return;
+  for (const e of els) { if (e.matches(SKIP)) continue; const cs = getComputedStyle(e); if (cs.display === 'none') continue;
+   const L = lum(cs.backgroundColor), r = e.getBoundingClientRect(), gi = cs.backgroundImage;
+   if ((L != null && L > .82 && r.width >= 140 && r.height >= 40) || lightGrad(gi, r)) {
+    const full = r.width >= innerWidth * .9 && r.height >= innerHeight * .8; e.style.setProperty('background', full ? '#0b1020' : '#151b2e', 'important'); e.style.setProperty('border-color', '#262e49', 'important'); e.dataset.dk = '1'; }
+   if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) { const c = lum(cs.color); if (c != null && c < .35 && bgOf(e) < .3) { e.style.setProperty('color', '#e9edf8', 'important'); e.dataset.dk = '1'; } } } };
+ const undo = () => document.querySelectorAll('[data-dk]').forEach(e => { e.style.removeProperty('background'); e.style.removeProperty('border-color'); e.style.removeProperty('color'); delete e.dataset.dk; });
+ let q = new Set(), t = 0; const run = () => { t = 0; const L = [...q]; q.clear(); L.forEach(fix); };
+ new MutationObserver(ms => { if (!document.documentElement.classList.contains('dark')) return; for (const m of ms) m.addedNodes.forEach(n => n.nodeType === 1 && q.add(n)); if (q.size && !t) t = setTimeout(run, 120); }).observe(document.documentElement, { childList: true, subtree: true });
+ new MutationObserver(() => { if (document.documentElement.classList.contains('dark')) setTimeout(() => fix(document.body), 60); else undo(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+ addEventListener('load', () => setTimeout(() => fix(document.body), 300));
+ window.__dkFix = fix; })();
 function renderLogin(msg) {
 document.body.className = 'auth';
 $('#app').innerHTML = `<div class="authbox"><div class="alg w big">${LOGO}</div>${orbisTitle()}
