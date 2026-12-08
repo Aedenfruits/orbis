@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796744124"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796745950"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -7289,6 +7289,8 @@ html.dark .rcc h4{color:#e8ecf8}
 .rcnote{background:#fff7e0;border:1px solid #f3dc9a;color:#6b5200;border-radius:10px;padding:10px 12px;font-size:13px}
 html.dark .rcnote{background:#2b2512;border-color:#5a4a1a;color:#f0d98a}
 .tks-rec{color:var(--pink)!important;font-weight:800}
+html.dark .tks-rec{color:#ff8fb3!important}
+.seg .tks-rec.on{color:#fff!important}
 </style>`);
 const RC_DOW = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const rcOrd = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
@@ -7369,4 +7371,13 @@ const segM = out.match(/<div class="seg">[\s\S]*?data-tks="rec">[^<]*<\/button><
 return `<div class="stack narrow rcw"><div class="row"><div><span class="eyebrow">Tasks</span><h2>🔁 Recurring tasks</h2><p class="small muted" style="margin:2px 0 0">Tasks that come back every day, week or month — given automatically.</p></div>${canNew ? '<button class="btn pri" data-rc="new">+ New recurring task</button>' : ''}</div>
 <div class="row">${segM ? segM[0] : ''}</div>${rcPage()}</div>`; }; }
 
+/* CLIENT-ERROR-REPORT v1 */
+{ const seen = new Set(); let n = 0;
+const rep = (place, msg) => { try { msg = String(msg || '').slice(0, 500); if (!msg || /ResizeObserver|Script error\.?$|NetworkError|Failed to fetch|Load failed|AbortError|timed out|cancelled/i.test(msg)) return;
+const k = place + '|' + msg.slice(0, 120); if (seen.has(k) || n >= 12 || !window.S || !S.me || !S.me.id || typeof sb === 'undefined') return; seen.add(k); n++;
+sb.from('client_errors').insert({ employee_id: S.me.id, place: String(place).slice(0, 80), msg, ua: (navigator.userAgent || '').slice(0, 200) + ' · ' + (document.querySelector('meta[name="orbis-build"]')?.content || '') }).then(() => { }, () => { }); } catch { } };
+window.addEventListener('error', e => rep('view:' + (window.S && S.view || '?'), (e.message || '') + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno + ':' + e.colno : '')));
+window.addEventListener('unhandledrejection', e => { const r = e.reason; rep('promise:' + (window.S && S.view || '?'), r && (r.message || r.details || r.hint) ? (r.message || '') + (r.details ? ' · ' + r.details : '') : String(r)); });
+window.orbisReport = rep; }
+{ const _tst = toast; toast = function (t, bad) { try { if (bad && /violat|policy|permission|row-level|null value|duplicate key|function|column|relation|syntax|JWT|undefined|not a function|Cannot read|is not defined|invalid input/i.test(String(t))) window.orbisReport && orbisReport('toast:' + (S.view || '?'), t); } catch { } return _tst.apply(this, arguments); }; }
 </script></body></html>
