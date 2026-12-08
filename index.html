@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796732652"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796733054"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -2530,7 +2530,7 @@ table{width:100%;border-collapse:collapse}th{background:#1D2B53;color:#fff;text-
 <div class="net"><span>Net pay</span><b>${inr(d.net)}</b></div><div class="w">Rupees ${esc(inWords(d.net))} only</div>
 <div class="ft">Monthly CTC ${inr(d.ctc)} · This is a computer-generated payslip from ORBIS and needs no signature.</div></div></body></html>`;
 }
-function openSlip(d, ym) { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups for aedenorbis.com to open the payslip', true); w.document.write(payslipHTML(d, ym)); w.document.close(); }
+function openSlip(d, ym) { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups for aedenorbis.com to open the payslip', true); w.document.write(typeof pcFix === 'function' ? pcFix(payslipHTML(d, ym)) : payslipHTML(d, ym)); w.document.close(); }
 VIEWS.payroll = async () => {
 const ym = S.payMonth || shiftMonth(todayStr().slice(0, 7), -1);
 let slips; try { slips = await q(sb.from('payslips').select('*').eq('month', ym)); } catch { return p3Missing(); }
@@ -2730,7 +2730,7 @@ h2{font-size:17px;text-align:center;letter-spacing:.06em;margin:6px 0 20px;color
 .pb{text-align:center;margin:14px}.pb button{font:inherit;padding:9px 18px;border-radius:8px;border:0;background:#1D2B53;color:#fff;cursor:pointer}@media print{body{background:#fff;padding:0}.pg{box-shadow:none}.pb{display:none}}</style></head><body>
 <div class="pb"><button onclick="print()">🖨 Print / Save as PDF</button></div><div class="pg"><div class="hd">${LOGO}<div><h1>${esc(co.company)}</h1><small>${esc([co.address, co.phone, co.website].filter(Boolean).join(' · '))}</small></div><div class="r">${fmtD(todayStr())}</div></div><h2>${esc(title.toUpperCase())}</h2>${body}</div></body></html>`;
 }
-function openDoc(html) { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups for aedenorbis.com to open this page', true); w.document.write(html); w.document.close(); }
+function openDoc(html) { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups for aedenorbis.com to open this page', true); const pc = '<style id="orbisPrintColor">*,*::before,*::after{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}</style>'; html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, pc + '</head>') : pc + html; w.document.write(html); w.document.close(); }
 async function xlsxOut(rows, sheet, file) { const X = await loadXLSX(); const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.json_to_sheet(rows.length ? rows : [{ Note: 'Nothing to export' }]), sheet); X.writeFile(wb, file); }
 const AKINDS = ['Laptop', 'Desktop', 'Mobile phone', 'SIM card', 'ID card', 'Access card / keys', 'Vehicle', 'Tablet', 'Other'];
 const AST = { stock: ['In store', ''], assigned: ['With employee', 'good'], repair: ['In repair', 'warn'], retired: ['Retired / lost', 'crit'] };
@@ -6867,7 +6867,8 @@ const docAddBack = html => String(html).replace(/<body([^>]*)>/i, m => m + DOC_B
 const docStandalone = () => { try { return !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches); } catch { return false; } };
 function closeDocOv() { document.getElementById('docov')?.remove(); document.documentElement.style.overflow = ''; }
 window.closeDocOv = closeDocOv;
-function showDoc(html, popMsg) { html = docAddBack(html);
+function pcFix(html) { if (/orbisPrintColor/.test(html)) return html; const pc = '<style id="orbisPrintColor">*,*::before,*::after{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}</style>'; return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, pc + '</head>') : pc + html; }
+function showDoc(html, popMsg) { html = pcFix(docAddBack(html));
 if (docStandalone()) { closeDocOv(); const ov = document.createElement('div'); ov.id = 'docov'; ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#f4f3f8';
 const f = document.createElement('iframe'); f.style.cssText = 'border:0;width:100%;height:100%;display:block'; f.srcdoc = html; ov.appendChild(f); document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden'; return; }
 const w = window.open('', '_blank'); if (!w) return toast(popMsg || 'Allow pop-ups for aedenorbis.com to open this page', true); w.document.write(html); w.document.close(); }
