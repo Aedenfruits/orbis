@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796743704"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796744124"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -6781,7 +6781,7 @@ const list = (side === 'mine' ? mine : side === 'help' && typeof tkHW === 'funct
 const open = list.filter(x => x.status !== 'done').sort(ord), today = open.filter(x => x.due === t), done = list.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at)));
 const row = x => { const od = x.due && x.status !== 'done' && x.due < t, o = S.tkOpenId === x.id, w = empById(side === 'mine' ? x.assigned_by : x.assigned_to), st = TST[x.status] || TST.open;
 return o ? `<div class="tkro"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</div>`
-: `<div class="tkr ${x.status}" data-tkrow="${x.id}"><i class="${x.priority === 'high' ? 'h' : x.priority === 'medium' ? 'm' : ''}"></i><b>${esc(x.title)}${x.repeat ? ` <span class="tkrep" title="Repeats ${x.repeat}">🔁 ${{ daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }[x.repeat] || 'Repeats'}</span>` : ''}</b><span class="w">${x.assigned_by === x.assigned_to ? 'Own task' : esc((w?.name || '—').split(' ')[0])}</span><span class="s">${x.status === 'review' ? 'In review' : x.status === 'doing' ? 'Ongoing' : x.status === 'done' ? (tkLate(x) > 0 ? 'Late' : 'Done') : ''}</span><span class="d ${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</span><em>›</em></div>`; };
+: `<div class="tkr ${x.status}" data-tkrow="${x.id}"><i class="${x.priority === 'high' ? 'h' : x.priority === 'medium' ? 'm' : ''}"></i><b>${esc(x.title)}${x.recur_id && !x.repeat ? ' <span class="tkrep" title="Recurring task">🔁 Recurring</span>' : ''}${x.repeat ? ` <span class="tkrep" title="Repeats ${x.repeat}">🔁 ${{ daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }[x.repeat] || 'Repeats'}</span>` : ''}</b><span class="w">${x.assigned_by === x.assigned_to ? 'Own task' : esc((w?.name || '—').split(' ')[0])}</span><span class="s">${x.status === 'review' ? 'In review' : x.status === 'doing' ? 'Ongoing' : x.status === 'done' ? (tkLate(x) > 0 ? 'Late' : 'Done') : ''}</span><span class="d ${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</span><em>›</em></div>`; };
 const box = (L, empty) => L.length ? `<div class="card flush tkrs">${L.map(row).join('')}</div>` : `<div class="card muted">${empty}</div>`;
 const vw = S.tkVw || (S.tkVw = lsGet('tkvw', 'cols')), tid = x => x.task_no ? 'T-' + String(x.task_no).padStart(4, '0') : '—', nm = id => empById(id)?.name || '—';
 const PRN = { high: 3, medium: 2 }, STN = { open: 1, doing: 2, review: 3, done: 4 }, so = S.tkSort || { k: 'due', d: 1 };
@@ -6789,7 +6789,7 @@ const key = { no: x => x.task_no || 0, title: x => String(x.title).toLowerCase()
 const tbl = (L, empty) => { if (!L.length) return `<div class="card muted">${empty}</div>`; const k = key[so.k] || key.due, s = [...L].sort((a, b) => { const A = k(a), B = k(b); return (A < B ? -1 : A > B ? 1 : 0) * so.d; });
 const H = [['no', 'Task ID'], ['title', 'Task'], ['by', 'Given by'], ['resp', 'Responsible person'], ['st', 'Status'], ['pr', 'Priority'], ['due', tab === 'done' ? 'Done on' : 'Due']];
 return `<div class="card flush tkct"><table><thead><tr>${H.map(([c, l]) => `<th data-tksort="${c}">${l}${so.k === c ? (so.d > 0 ? ' ▴' : ' ▾') : ''}</th>`).join('')}</tr></thead><tbody>${s.map(x => { const od = x.due && x.status !== 'done' && x.due < t, st = TST[x.status] || TST.open;
-return `<tr data-tkrow="${x.id}" class="${S.tkOpenId === x.id ? 'on' : ''}"><td class="id">${tid(x)}</td><td class="tt">${esc(x.title)}${x.repeat ? ` <span class="tkrep" title="Repeats ${x.repeat}">🔁 ${{ daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }[x.repeat] || 'Repeats'}</span>` : ''}</td><td class="${x.assigned_by === x.assigned_to ? 'own' : ''}">${esc(x.assigned_by === x.assigned_to ? 'Own task' : nm(x.assigned_by))}</td><td>${esc(nm(x.assigned_to))}</td><td><span class="tks ${x.status}">${x.status === 'review' ? 'In review' : st[0]}</span></td><td class="pr ${x.priority || ''}">${x.priority === 'high' ? 'High' : x.priority === 'medium' ? 'Medium' : 'Normal'}</td><td class="${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '—') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</td></tr>${S.tkOpenId === x.id ? `<tr class="tkcx"><td colspan="7"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</td></tr>` : ''}`; }).join('')}</tbody></table></div>`; };
+return `<tr data-tkrow="${x.id}" class="${S.tkOpenId === x.id ? 'on' : ''}"><td class="id">${tid(x)}</td><td class="tt">${esc(x.title)}${x.recur_id && !x.repeat ? ' <span class="tkrep" title="Recurring task">🔁 Recurring</span>' : ''}${x.repeat ? ` <span class="tkrep" title="Repeats ${x.repeat}">🔁 ${{ daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }[x.repeat] || 'Repeats'}</span>` : ''}</td><td class="${x.assigned_by === x.assigned_to ? 'own' : ''}">${esc(x.assigned_by === x.assigned_to ? 'Own task' : nm(x.assigned_by))}</td><td>${esc(nm(x.assigned_to))}</td><td><span class="tks ${x.status}">${x.status === 'review' ? 'In review' : st[0]}</span></td><td class="pr ${x.priority || ''}">${x.priority === 'high' ? 'High' : x.priority === 'medium' ? 'Medium' : 'Normal'}</td><td class="${od ? 'od' : ''}">${x.status === 'done' ? (x.done_at ? fmtD(ymd(x.done_at)) : '—') : x.due ? (x.due === t ? 'Today' : fmtD(x.due)) + (od ? ' · late' : '') : '—'}</td></tr>${S.tkOpenId === x.id ? `<tr class="tkcx"><td colspan="7"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</td></tr>` : ''}`; }).join('')}</tbody></table></div>`; };
 const show = (L, empty) => vw === 'cols' ? tbl(L, empty) : box(L, empty);
 let body;
 if (vw === 'board' && tab !== 'rep' && typeof tkBoard === 'function') body = tkBoard(list, t);
@@ -7111,7 +7111,7 @@ function tkBoard(list, t) { const wk = new Date(Date.now() - 14 * 864e5).toISOSt
 const cols = [['open', 'To do'], ['doing', 'In progress'], ['review', 'Review'], ['done', 'Done']];
 const card = x => { const od = x.due && x.status !== 'done' && x.due < t, L = Array.isArray(x.checklist) ? x.checklist : [], dn = L.filter(c => c.d).length, pj = tkProjOf(x.project_id);
 return `<div class="tkbc ${x.priority || ''}" draggable="${tkCan(x)}" data-tkrow="${x.id}" data-tkdrag="${x.id}"><div class="row"><small class="muted">${tkId(x) || ''}</small>${x.due ? `<span class="d ${od ? 'od' : x.due === t ? 'td' : ''}">${x.due === t ? 'Today' : fmtD(x.due)}</span>` : ''}</div>
-<b>${esc(x.title)}${x.repeat ? ` <span class="tkrep" title="Repeats ${x.repeat}">🔁 ${{ daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }[x.repeat] || 'Repeats'}</span>` : ''}</b>${pj ? `<span class="tkpj">📁 ${esc(pj.name)}</span>` : ''}
+<b>${esc(x.title)}${x.recur_id && !x.repeat ? ' <span class="tkrep" title="Recurring task">🔁 Recurring</span>' : ''}${x.repeat ? ` <span class="tkrep" title="Repeats ${x.repeat}">🔁 ${{ daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' }[x.repeat] || 'Repeats'}</span>` : ''}</b>${pj ? `<span class="tkpj">📁 ${esc(pj.name)}</span>` : ''}
 <div class="row"><span class="tkbp">${esc((empById(x.assigned_to)?.name || '—').split(' ')[0])}</span><span class="tkbi">${x.repeat ? '🔁' : ''}${(x.helpers || []).length ? ` 👥${x.helpers.length}` : ''}${L.length ? ` ☑${dn}/${L.length}` : ''}${x.time_spent || x.timer_at ? ` ⏱${tkHM(tkSpent(x))}` : ''}${typeof tkExtOpen === 'function' && tkExtOpen(x) ? ' ⏳' : ''}</span></div></div>`; };
 return `<div class="tkboard">${cols.map(([k, l]) => { const L = list.filter(x => x.status === k || (k === 'open' && !TST[x.status])).filter(x => k !== 'done' || String(x.done_at || '') > wk).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, k === 'done' ? 20 : 200);
 return `<div class="tkcol" data-tkdrop="${k}"><div class="tkch"><b>${l}</b><span>${L.length}</span></div>${L.map(card).join('') || '<div class="tkce">Drop tasks here</div>'}</div>`; }).join('')}</div>`; }
@@ -7268,4 +7268,105 @@ if (r && Date.now() < new Date(r).getTime() - 60000) { const t = hm12(r), brk = 
 return dlg('⏳ Not yet time to check out', `<p style="font-size:16px;margin:0 0 8px">You can check out from <b>${t}</b>.</p><p class="muted" style="margin:0 0 8px">You checked in at <b>${hm12(a.in_at)}</b>, so your full working day${brk > (brkAllowMin() + 1) * 60000 ? ' (plus your extra break time)' : ''} ends at ${t}.</p><p class="small muted" style="margin:0">Need to leave early? Tell your manager, then send a regularisation with the time you left.</p>`, ''); }
 const b = document.getElementById('pbGo') || g; if (b.dataset.nodev) return toast(noDevMsg(), true);
 S.outGo = true; try { await stationAction('punch'); } catch (er) { toast(errMsg(er), true); } finally { S.outGo = false; } }, true);
+/* RECURRING-TASKS v1 */
+document.head.insertAdjacentHTML('beforeend', `<style>
+.rcw{max-width:880px}
+.rcc{border:1px solid var(--line);border-left:4px solid var(--pink);border-radius:var(--r);background:var(--card);padding:14px 16px;margin-bottom:12px}
+.rcc.off{border-left-color:var(--muted);opacity:.75}
+.rcc h4{margin:0;font-size:16px;text-transform:none;letter-spacing:0;color:var(--navy);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rcimp{background:#ffe6ee;color:#c0003a;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800}
+.rcoff{background:#eef0f5;color:#5b6478;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+html.dark .rcimp{background:#3a1424;color:#ff8fb0}
+html.dark .rcoff{background:#232a40;color:#aab3cc}
+.rcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin:10px 0}
+.rcg small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.rcg b{font-size:14px}
+html.dark .rcc h4{color:#e8ecf8}
+.rcg select{padding:4px 6px;font-size:14px;max-width:100%}
+.rch{font-size:13px;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.rch div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.rcbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rcnote{background:#fff7e0;border:1px solid #f3dc9a;color:#6b5200;border-radius:10px;padding:10px 12px;font-size:13px}
+html.dark .rcnote{background:#2b2512;border-color:#5a4a1a;color:#f0d98a}
+.tks-rec{color:var(--pink)!important;font-weight:800}
+</style>`);
+const RC_DOW = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const rcOrd = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const rcFreq = r => r.freq === 'daily' ? 'Every day (Mon–Sat)' : r.freq === 'weekly' ? 'Every ' + RC_DOW[r.dow || 1] : 'Every month on the ' + (Number(r.dom) >= 31 ? 'last day' : rcOrd(Number(r.dom) || 1));
+const rcAdd = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+function rcNext(r, after) { let d = rcAdd(after, 1); const dw = s => { const x = new Date(s + 'T00:00:00Z').getUTCDay(); return x === 0 ? 7 : x; };
+if (r.freq === 'daily') { while (dw(d) === 7) d = rcAdd(d, 1); return d; }
+if (r.freq === 'weekly') { while (dw(d) !== (r.dow || 1)) d = rcAdd(d, 1); return d; }
+let y = +d.slice(0, 4), m = +d.slice(5, 7); for (let i = 0; i < 25; i++) { const last = new Date(Date.UTC(y, m, 0)).getUTCDate(), dd = Math.min(Number(r.dom) || 1, last), s = `${y}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}`; if (s > after) return s; m++; if (m > 12) { m = 1; y++; } } return d; }
+const rcCanEdit = r => r.given_by === S.me.id || r.created_by === S.me.id || (((C() || {}).taskAs || {})[S.me.id] || []).some(v => v === r.given_by || v === 'dept:' + (empById(r.given_by)?.dept || '#'));
+function rcGivers() { const T = ((C() || {}).taskAs || {})[S.me.id] || []; return [...new Map([...T.filter(x => !String(x).startsWith('dept:')).map(empById), ...(S.emps || []).filter(p => p.active !== false && p.id !== S.me.id && T.includes('dept:' + (p.dept || '')))].filter(p => p && p.id !== S.me.id).map(p => [p.id, p])).values()].sort((a, b) => a.name.localeCompare(b.name)); }
+function rcPeople() { return taskPeople().filter(p => p.access !== 'dev').sort((a, b) => (a.id === S.me.id) - (b.id === S.me.id) || a.name.localeCompare(b.name)); }
+async function rcLoad() { S.tkRec = await q(sb.from('task_recurring').select('*').order('created_at')) || [];
+const ids = S.tkRec.map(r => r.id); S.tkRecT = {};
+if (ids.length) { const L = await q(sb.from('tasks').select('id,task_no,assigned_to,due,status,done_at,recur_id').in('recur_id', ids).order('due', { ascending: false }).limit(500)) || []; L.forEach(t => (S.tkRecT[t.recur_id] = S.tkRecT[t.recur_id] || []).push(t)); } }
+function rcCard(r) { const t = todayStr(), can = rcCanEdit(r), L = S.tkRecT[r.id] || [], cur = L.find(x => x.status !== 'done'), nm = id => esc(empById(id)?.name || '—');
+const nd = rcNext(r, r.last_due || rcAdd(t, -1)), show = rcAdd(nd, -(r.freq === 'daily' ? 0 : r.lead_days || 0));
+const ppl = rcPeople(); if (!ppl.some(p => p.id === r.assignee) && empById(r.assignee)) ppl.unshift(empById(r.assignee));
+const st = x => x.status === 'done' ? (x.due && String(x.done_at || '').slice(0, 10) > x.due ? '<span style="color:var(--warn)">Done late</span>' : '<span style="color:var(--good)">Done ✓</span>') : x.due && x.due < t ? '<span style="color:var(--crit)">Overdue</span>' : x.status === 'review' ? 'In review' : x.status === 'doing' ? 'Ongoing' : 'Not started';
+return `<div class="rcc ${r.active ? '' : 'off'}"><h4>🔁 ${esc(r.title)} ${r.priority === 'high' ? '<span class="rcimp">⭐ Important</span>' : ''}${r.active ? '' : '<span class="rcoff">⏸ Paused</span>'}</h4>
+${r.notes ? `<div class="small muted" style="margin-top:4px;white-space:pre-wrap">${esc(r.notes)}</div>` : ''}
+<div class="rcg"><div><small>Repeats</small><b>${rcFreq(r)}</b></div>
+<div><small>Done by</small>${can ? `<select data-rcto="${r.id}">${ppl.map(p => `<option value="${p.id}" ${p.id === r.assignee ? 'selected' : ''}>${p.id === S.me.id ? 'Me' : esc(p.name)}</option>`).join('')}</select>` : `<b>${r.assignee === S.me.id ? 'You' : nm(r.assignee)}</b>`}</div>
+<div><small>Given by</small><b>${r.given_by === S.me.id ? 'You' : nm(r.given_by)}</b></div>
+<div><small>Shows up</small><b>${r.freq === 'daily' ? 'On the day' : (r.lead_days || 0) + ' day' + ((r.lead_days || 0) === 1 ? '' : 's') + ' before'}</b></div>
+<div><small>This time</small><b>${cur ? `Due ${fmtD(cur.due)} · ${st(cur)}` : r.active ? `Next due ${fmtD(nd)}<br><span class="small muted">Appears on ${fmtD(show < t ? t : show)}</span>` : '—'}</b></div></div>
+${L.length ? `<details class="rch"><summary class="small"><b>History</b> · ${L.length} time${L.length === 1 ? '' : 's'}</summary>${L.slice(0, 24).map(x => `<div data-tkrow="${x.id}" style="cursor:pointer"><span>${fmtD(x.due)} · ${nm(x.assigned_to)}</span><span>${st(x)}</span></div>`).join('')}</details>` : ''}
+${can ? `<div class="rcbar"><button class="btn sm" data-rc="edit" data-id="${r.id}">✏️ Edit</button><button class="btn sm" data-rc="${r.active ? 'pause' : 'resume'}" data-id="${r.id}">${r.active ? '⏸ Pause' : '▶ Resume'}</button><button class="btn sm" data-rc="del" data-id="${r.id}" style="color:var(--crit)">Delete</button></div>` : ''}</div>`; }
+function rcPage() { const all = S.tkRec || [], mine = all.filter(r => r.assignee === S.me.id), giv = all.filter(r => r.assignee !== S.me.id), canNew = rcPeople().length > 1 || isAdmin() || rcGivers().length;
+const sec = (h, L) => L.length ? `<h3 style="margin:16px 0 8px">${h} <span class="chip">${L.length}</span></h3>${L.sort((a, b) => (b.active - a.active) || a.title.localeCompare(b.title)).map(rcCard).join('')}` : '';
+return `${canNew ? `<div class="rcnote">🔁 Set a task once — like GST on the 7th or TDS every month — and ORBIS gives it to the person automatically, a few days before it is due. You can change the person any time.</div>` : ''}
+${!all.length ? `<div class="card muted" style="margin-top:12px">No recurring tasks yet.${canNew ? ' Tap <b>+ New recurring task</b> to add one.' : ''}</div>` : ''}${sec('Tasks you do', mine)}${sec(mine.length ? 'Tasks you give' : 'Recurring tasks', giv)}`; }
+function rcDlg(r) { const ed = !!r; r = r || { freq: 'monthly', dom: 7, dow: 1, lead_days: 3, priority: 'high', review_req: true, assignee: '' };
+const ppl = rcPeople(), G = rcGivers();
+dlg(ed ? 'Edit recurring task' : '🔁 New recurring task', `<label>Task<input id="rc_t" maxlength="160" value="${esc(r.title || '')}" placeholder="e.g. File GST return (GSTR-3B)"></label>
+<label>Details (optional)<textarea id="rc_n" rows="2">${esc(r.notes || '')}</textarea></label>
+${G.length ? `<label>Give as<select id="rc_as"><option value="">Myself (${esc(S.me.name.split(' ')[0])})</option>${G.map(p => `<option value="${p.id}" ${r.given_by === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : ''}
+<label>Who does it<select id="rc_to"><option value="">— Pick a person —</option>${ppl.map(p => `<option value="${p.id}" ${p.id === r.assignee ? 'selected' : ''}>${p.id === S.me.id ? 'Me' : esc(p.name)}${p.dept ? ' · ' + esc(p.dept) : ''}</option>`).join('')}</select></label>
+<div class="grid3"><label>How often<select id="rc_f"><option value="monthly" ${r.freq === 'monthly' ? 'selected' : ''}>Every month</option><option value="weekly" ${r.freq === 'weekly' ? 'selected' : ''}>Every week</option><option value="daily" ${r.freq === 'daily' ? 'selected' : ''}>Every day (Mon–Sat)</option></select></label>
+<label id="rc_domL">Due date of the month<select id="rc_dom">${Array.from({ length: 31 }, (_, i) => i + 1).map(n => `<option value="${n}" ${Number(r.dom) === n ? 'selected' : ''}>${n === 31 ? 'Last day' : rcOrd(n)}</option>`).join('')}</select></label>
+<label id="rc_dowL">Due day<select id="rc_dow">${RC_DOW.slice(1).map((d, i) => `<option value="${i + 1}" ${Number(r.dow) === i + 1 ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+<label id="rc_ldL">Show it<select id="rc_ld">${[0, 1, 2, 3, 4, 5, 7, 10, 15].map(n => `<option value="${n}" ${Number(r.lead_days) === n ? 'selected' : ''}>${n === 0 ? 'On the due day' : n + ' day' + (n > 1 ? 's' : '') + ' before'}</option>`).join('')}</select></label></div>
+<div class="grid3"><label>Priority<select id="rc_p"><option value="high" ${r.priority === 'high' ? 'selected' : ''}>⚡ High (important)</option><option value="medium" ${r.priority === 'medium' ? 'selected' : ''}>🔸 Medium</option><option value="normal" ${r.priority === 'normal' ? 'selected' : ''}>Normal</option></select></label>
+<label>When finished<select id="rc_rv"><option value="1" ${r.review_req !== false ? 'selected' : ''}>I check it (review)</option><option value="0" ${r.review_req === false ? 'selected' : ''}>No check needed</option></select></label></div>
+<p class="small muted" id="rc_prev" style="margin:4px 0 0"></p>`, `<button class="btn pri" data-rc="save" ${ed ? `data-id="${r.id}"` : ''}>${ed ? 'Save changes' : 'Create'}</button>`);
+rcSync(); }
+function rcSync() { const f = $('#rc_f')?.value; if (!f) return; $('#rc_domL').style.display = f === 'monthly' ? '' : 'none'; $('#rc_dowL').style.display = f === 'weekly' ? '' : 'none'; $('#rc_ldL').style.display = f === 'daily' ? 'none' : '';
+const r = { freq: f, dom: +$('#rc_dom').value, dow: +$('#rc_dow').value }, t = todayStr(), nd = rcNext(r, rcAdd(t, -1)), ld = f === 'daily' ? 0 : +$('#rc_ld').value, sh = rcAdd(nd, -ld);
+$('#rc_prev').innerHTML = `First one: due <b>${fmtD(nd)}</b> · shows in the person's tasks ${sh <= t ? '<b>right away</b>' : 'on <b>' + fmtD(sh) + '</b>'}.`; }
+document.addEventListener('change', async e => { if (/^rc_(f|dom|dow|ld)$/.test(e.target.id)) return rcSync();
+const s = e.target.closest('[data-rcto]'); if (!s) return; const r = (S.tkRec || []).find(x => x.id === s.dataset.rcto); if (!r) return;
+const who = empById(s.value)?.name || 'them'; if (!confirm(`Give "${r.title}" to ${who} from now on?\n\nThe task that is open right now moves to ${who} too.`)) { s.value = r.assignee; return; }
+s.disabled = true; try { await q(sb.from('task_recurring').update({ assignee: s.value, updated_at: new Date().toISOString() }).eq('id', r.id));
+let moved = true; try { await q(sb.from('tasks').update({ assigned_to: s.value }).eq('recur_id', r.id).neq('status', 'done')); } catch { moved = false; }
+toast(`✓ ${who} does this from now on${moved ? '' : ' (the open task stays with the old person)'}`); render(); refreshBadges?.(); } catch (er) { s.value = r.assignee; s.disabled = false; toast(errMsg(er), true); } });
+document.addEventListener('click', async e => { const b = e.target.closest('[data-rc]'); if (!b) return; const a = b.dataset.rc, id = b.dataset.id, r = (S.tkRec || []).find(x => x.id === id);
+try {
+if (a === 'new') return rcDlg();
+if (a === 'edit' && r) return rcDlg(r);
+if (a === 'save') { const title = $('#rc_t').value.trim(), to = $('#rc_to').value, f = $('#rc_f').value; if (!title) return toast('Write the task', true); if (!to) return toast('Pick who does it', true);
+const row = { title, notes: $('#rc_n').value.trim() || null, assignee: to, freq: f, dom: f === 'monthly' ? +$('#rc_dom').value : null, dow: f === 'weekly' ? +$('#rc_dow').value : null, lead_days: f === 'daily' ? 0 : +$('#rc_ld').value, priority: $('#rc_p').value, review_req: $('#rc_rv').value !== '0', given_by: $('#rc_as')?.value || (r ? r.given_by : S.me.id), updated_at: new Date().toISOString() };
+b.disabled = true; let rid = id;
+if (id) { const sched = r && (r.freq !== row.freq || (r.dom || null) !== row.dom || (r.dow || null) !== row.dow); if (sched) row.last_due = null; await q(sb.from('task_recurring').update(row).eq('id', id));
+if (r && r.assignee !== to) { try { await q(sb.from('tasks').update({ assigned_to: to }).eq('recur_id', id).neq('status', 'done')); } catch { } } }
+else { const ins = await q(sb.from('task_recurring').insert({ ...row, created_by: S.me.id }).select('id')); rid = ins?.[0]?.id; }
+let n = 0; if (rid) { try { n = await rpc('recur_kick', { p_id: rid }); } catch { } }
+closeDlg(); toast(id ? '✓ Saved' : n ? '✓ Recurring task created — the first one is in their tasks now' : '✓ Recurring task created'); render(); refreshBadges?.(); return; }
+if ((a === 'pause' || a === 'resume') && r) { await q(sb.from('task_recurring').update({ active: a === 'resume', ...(a === 'resume' ? { last_due: null } : {}), updated_at: new Date().toISOString() }).eq('id', id)); if (a === 'resume') { try { await rpc('recur_kick', { p_id: id }); } catch { } } toast(a === 'pause' ? '⏸ Paused — no new tasks until you resume' : '▶ Resumed'); return render(); }
+if (a === 'del' && r) { if (!confirm(`Delete the recurring task "${r.title}"?\n\nNo new tasks will be created. Tasks already given stay as they are.`)) return; await q(sb.from('task_recurring').delete().eq('id', id)); toast('Deleted'); return render(); }
+} catch (er) { b.disabled = false; toast(errMsg(er), true); } });
+{ const _tvR = VIEWS.tasks; VIEWS.tasks = async () => { const h = await _tvR(); if (typeof h !== 'string') return h; const on = S.tkS === 'rec';
+let out = h.replace(/(data-tks="rep">Report<\/button>)(<\/div>)/, `$1<button class="${on ? 'on' : ''} tks-rec" data-tks="rec">🔁 Recurring</button>$2`);
+if (on) out = out.replace(/class="([^"]*)\bon\b([^"]*)" data-tks="(today|pend|done|rep)"/g, 'class="$1$2" data-tks="$3"');
+if (!on) return out;
+try { await rcLoad(); } catch (er) { S.tkRec = S.tkRec || []; S.tkRecT = S.tkRecT || {}; }
+const canNew = rcPeople().length > 1 || isAdmin() || rcGivers().length;
+const segM = out.match(/<div class="seg">[\s\S]*?data-tks="rec">[^<]*<\/button><\/div>/);
+return `<div class="stack narrow rcw"><div class="row"><div><span class="eyebrow">Tasks</span><h2>🔁 Recurring tasks</h2><p class="small muted" style="margin:2px 0 0">Tasks that come back every day, week or month — given automatically.</p></div>${canNew ? '<button class="btn pri" data-rc="new">+ New recurring task</button>' : ''}</div>
+<div class="row">${segM ? segM[0] : ''}</div>${rcPage()}</div>`; }; }
+
 </script></body></html>
