@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796800598"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796800936"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1841,13 +1841,13 @@ const podCard = (p, i, cls) => !p ? `<div class="pod ${cls} empty"><div class="b
 return `<div class="stack narrow"><div class="row"><div><span class="eyebrow">Attendance champions</span><h2>🏆 Leaderboard</h2></div>
 <div class="row" style="gap:6px"><button class="btn sm" data-lbm="-1">‹</button><b class="lbmon">${label}</b><button class="btn sm" data-lbm="1" ${mo >= cur ? 'disabled' : ''}>›</button></div></div>
 ${top.length ? `<div class="card podium">${podCard(top[1], 1, 'p2')}${podCard(top[0], 0, 'p1')}${podCard(top[2], 2, 'p3')}</div>
-${top.slice(3).map((p, i) => `<div class="card lbrow ${p.me ? 'me' : ''}" style="--d:${i + 3}"><span class="rk">#${p.rank}</span>${lbAv(p, 'av sm')}<div class="grow"><b>${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}</b><div class="small muted">${esc(p.dept || '')} · ${p.ontime}/${p.days} on time · ☕ ${p.brk_ok ?? '—'}/${p.days} breaks</div>${bdgIcons(p.badges)}</div>${streakBadge(p.streak)}<span class="pc">${p.pct}%</span></div>`).join('')}`
+${top.slice(3).map((p, i) => `<div class="card lbrow ${p.me ? 'me' : ''}" style="--d:${i + 3}"><span class="rk">#${p.rank}</span>${lbAv(p, 'av sm')}<div class="grow"><b>${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}</b><div class="small muted">${esc(p.dept || '')} · ${p.ontime}/${p.days} on time · ☕ ${p.brk_ok ?? '—'}/${p.days} breaks${p.extra ? ` · ⏱ +${p.extra} extra` : ''}</div>${bdgIcons(p.badges)}</div>${streakBadge(p.streak)}<span class="pc">${p.pct}%</span></div>`).join('')}`
 : `<div class="card center muted">No attendance recorded for ${label} yet.</div>`}
 <div class="card mecard">${me ? `<div class="row"><div><span class="eyebrow">Your position</span><h3 style="margin:2px 0">#${me.rank} <small class="muted">of ${d.total}</small></h3></div><div class="pc big">${me.pct}%</div></div>
-<div class="grid3 small lbstats"><div>⏰ On time<br><b>${me.ontime}/${me.days} days</b></div><div>✅ Correct check-in &amp; out<br><b>${me.complete}/${me.days} days</b></div><div>☕ Break tapped &amp; on time<br><b>${me.brk_ok}/${me.days} days</b></div></div>
+<div class="grid3 small lbstats"><div>⏰ On time<br><b>${me.ontime}/${me.days} days</b></div><div>✅ Correct check-in &amp; out<br><b>${me.complete}/${me.days} days</b></div><div>☕ Break tapped &amp; on time<br><b>${me.brk_ok}/${me.days} days</b></div><div>⏱ Extra time (bonus)<br><b>${me.extra || 0} day${(me.extra || 0) === 1 ? '' : 's'}</b></div></div>
 ${bdgChips(me.badges, mo === cur)}${me.streak ? `<p class="small">Current on-time streak: <b>${me.streak} day${me.streak > 1 ? 's' : ''}</b> ${me.streak >= 5 ? '🔥' : ''}</p>` : ''}`
 : `<p class="muted" style="margin:0">You have no attendance in ${label} yet. Check in on time to get on the board!</p>`}</div>
-<p class="small muted">How points work, for each working day (7 points): <b>+3</b> checked in on time · <b>+2</b> checked in and out yourself, with no correction needed later · <b>+2</b> tapped <b>Start break / End break</b> for lunch and stayed within the allowed time (${brCfg().reduce((s, b) => s + b.min, 0)} min). On duty days count for breaks. Only the top 10 are shown to everyone.</p></div>`;
+<p class="small muted">How points work, for each working day: <b>+3</b> checked in on time · <b>+2</b> checked in and out yourself, with no correction needed later · <b>+2</b> tapped <b>Start break / End break</b> for lunch and stayed within the allowed time (${brCfg().reduce((s, b) => s + b.min, 0)} min). On duty days count for breaks. <b>+1 bonus</b> for each day you stay 30 min or more after your shift ends and check out yourself. Only the top 10 are shown to everyone.</p></div>`;
 };
 document.addEventListener('click', e => {
 const b = e.target.closest('[data-lbm]'); if (!b) return; const [y, m] = (S.lbMonth || todayStr().slice(0, 7)).split('-').map(Number);
@@ -7274,7 +7274,7 @@ const b = document.getElementById('pbGo') || g; if (b.dataset.nodev) return toas
 S.outGo = true; try { await stationAction('punch'); } catch (er) { toast(errMsg(er), true); } finally { S.outGo = false; } }, true);
 /* RECURRING-TASKS v1 */
 document.head.insertAdjacentHTML('beforeend', `<style>
-.lbstats{gap:10px;display:grid!important;grid-template-columns:repeat(3,1fr)!important}
+.lbstats{gap:10px;display:grid!important;grid-template-columns:repeat(2,1fr)!important}
 @media(max-width:560px){.lbrow .lbst{display:none}.lbrow .grow{min-width:0}}
 .hsec{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 .hcard .hsec:first-of-type{margin-top:10px}
