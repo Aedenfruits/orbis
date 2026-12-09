@@ -7752,7 +7752,12 @@ html.xmas nav.side{padding-bottom:40px!important}
 .xm-tree-card .bb{animation:xmTw 2s ease-in-out infinite}
 .xm-tree-card .tstar{transform-origin:48px 14px;transition:filter .6s}
 .xm-tree-card.lit .tstar{filter:drop-shadow(0 0 8px #ffe08a) drop-shadow(0 0 16px #f7cf5d);animation:xmSpin 8s linear infinite}
-.xm-ahat{position:absolute;left:-18%;top:-34%;width:62%;transform:rotate(-20deg);pointer-events:none;z-index:2}
+.xm-ahat{position:absolute;left:-16%;top:-36%;width:66%;transform:rotate(-20deg);pointer-events:none;z-index:2}
+html.xmas [data-ava].xm-capped{overflow:visible!important}
+html.xmas [data-ava].xm-capped>img{border-radius:inherit}
+.xm-capopt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
+.xm-capopt input{width:20px;height:20px;margin-top:1px;flex:none}
+.xm-capopt small{display:block;color:var(--muted);font-size:12px}
 .xm-fw{position:fixed;inset:0;pointer-events:none;z-index:9997}
 .xm-star{pointer-events:auto!important;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.xm-spk,.xm-fw{display:none}}
@@ -7776,7 +7781,9 @@ function treeCard() { const pb = Q('.pb'); if (!pb) return; const big = Q('.pbbi
  if (c) c.outerHTML = html; else pb.insertAdjacentHTML('afterend', html); }
 /* Santa hats on profile photos (bigger avatars only) */
 const AHAT = `<svg class="xm-ahat" viewBox="0 0 30 26" aria-hidden="true"><path d="M4 19 C6 7 15 1 23 4 C28 6 29 12 27 17 L21 18 Z" fill="#d81f3c"/><rect x="1.5" y="17" width="22" height="6.5" rx="3.2" fill="#fff"/><circle cx="27.5" cy="17.5" r="3.4" fill="#fff"/></svg>`;
-function hats() { document.querySelectorAll('.ava:not(.ib), .av, .lbav, .podium .avw > *').forEach(a => { if (a.querySelector('.xm-ahat') || a.closest('.xm-tree-card') || a.querySelector('svg.oi')) return; const r = a.getBoundingClientRect(); if (r.width < 34) return; const wrap = a.matches('img') ? a.parentElement : a; if (!wrap || wrap.querySelector(':scope > .xm-ahat')) return; if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative'; wrap.style.overflow = 'visible'; wrap.insertAdjacentHTML('beforeend', AHAT); }); }
+function hats() { const C2 = S.xmCaps || {}; document.querySelectorAll('[data-ava]').forEach(a => { const want = !!C2[a.dataset.ava], has = a.querySelector(':scope > .xm-ahat'); if (!want) { if (has) { has.remove(); a.classList.remove('xm-capped'); } return; } if (has || a.closest('.xm-tree-card')) return; const r = a.getBoundingClientRect(); if (r.width < 26) return; a.classList.add('xm-capped'); if (getComputedStyle(a).position === 'static') a.style.position = 'relative'; a.insertAdjacentHTML('beforeend', AHAT); }); }
+window.hats = hats;
+async function loadCaps() { if (S.xmCapsAt && Date.now() - S.xmCapsAt < 120000) return; S.xmCapsAt = Date.now(); try { const { data } = await sb.from('xmas_caps').select('employee_id,cap'); S.xmCaps = Object.fromEntries((data || []).filter(r => r.cap).map(r => [r.employee_id, true])); hats(); } catch { } }
 /* bursts: gifts on task done / approvals, stars from the hanging star */
 function burstAt(x, y, set, n) { const w = document.createElement('div'); w.className = 'xm-burst'; w.innerHTML = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, r = 70 + (i % 3) * 40; return `<i style="left:${x}px;top:${y}px;--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;--r:${(i % 2 ? 1 : -1) * 90}deg;animation-delay:${(i % 4) * .05}s;font-size:${14 + (i % 3) * 6}px">${set[i % set.length]}</i>`; }).join(''); document.body.appendChild(w); setTimeout(() => w.remove(), 2200); }
 if (typeof toast === 'function') { const _tx = toast; toast = function (t, bad) { try { if (on() && !bad && /done|completed|finished|approved|sent for review|saved/i.test(String(t))) burstAt(innerWidth / 2, innerHeight - 120, ['🎁', '✨', '⭐', '❄'], 16); } catch { } return _tx.apply(this, arguments); }; }
@@ -7787,10 +7794,15 @@ function fireworks() { const n = ist(); if (!((n.m === 12 && n.d === 31 && n.h >
  const boom = () => { const cx = W * (.2 + Math.random() * .6), cy = H * (.15 + Math.random() * .35), col = ['#f7cf5d', '#ff5a6e', '#8cc8ff', '#7ee0a8', '#ffffff'][Math.floor(Math.random() * 5)]; for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, v = 1.5 + Math.random() * 4; P.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 70 + Math.random() * 30, c: col }); } };
  const tick = () => { t++; if (t < 260 && t % 26 === 1) boom(); x.fillStyle = 'rgba(0,0,0,.18)'; x.globalCompositeOperation = 'destination-out'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; for (const p of P) { p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.l--; if (p.l > 0) { x.fillStyle = p.c; x.globalAlpha = Math.min(1, p.l / 40); x.fillRect(p.x, p.y, 2.4, 2.4); } } x.globalAlpha = 1; for (let i = P.length - 1; i >= 0; i--) if (P[i].l <= 0) P.splice(i, 1); if (t < 360 || P.length) requestAnimationFrame(tick); else c.remove(); }; tick();
  setTimeout(() => typeof toast === 'function' && toast(`🎆 Happy New Year ${n.m === 1 ? n.y : n.y + 1}!`), 600); }
-function extras() { if (!on()) { document.querySelectorAll('.xm-drift,.xm-tree-card,.xm-ahat').forEach(e => e.remove()); return; } const ns = Q('nav.side'); if (ns && !ns.querySelector('.xm-drift')) ns.insertAdjacentHTML('beforeend', DRIFT); if (typeof S !== 'undefined' && S.view === 'punch') treeCard(); else Q('.xm-tree-card')?.remove(); hats(); }
+function extras() { if (!on()) { document.querySelectorAll('.xm-drift,.xm-tree-card,.xm-ahat').forEach(e => e.remove()); return; } const ns = Q('nav.side'); if (ns && !ns.querySelector('.xm-drift')) ns.insertAdjacentHTML('beforeend', DRIFT); if (typeof S !== 'undefined' && S.view === 'punch') treeCard(); else Q('.xm-tree-card')?.remove(); hats(); loadCaps(); }
 const _xa = window.xmApply; window.xmApply = () => { try { _xa && _xa(); } catch { } extras(); if (on()) fireworks(); };
 let pend = 0; new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { extras(); } catch { } }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
 setInterval(() => { try { on() && extras(); } catch { } }, 60000);
 if (document.readyState !== 'loading') xmApply(); else addEventListener('DOMContentLoaded', () => xmApply());
 }
+
+{ const _pdX = photoDlg; photoDlg = async function (id) { const r = await _pdX.apply(this, arguments); try { const st = $('#dlg .phwrap .stack'); if (st && !$('#phCap')) { const self = id === S.me.id; let on = false; try { const { data } = await sb.from('xmas_caps').select('cap').eq('employee_id', id).maybeSingle(); on = !!data?.cap; } catch { }
+  st.insertAdjacentHTML('beforeend', `<label class="xm-capopt"><input type="checkbox" id="phCap" ${on ? 'checked' : ''}><span>🎅 Christmas cap on ${self ? 'my' : 'this'} photo<small>Shows a Santa cap on ${self ? 'your' : 'their'} photo for everyone, in Christmas mode.</small></span></label>`);
+  const capPrev = v => { const bx = $('#phBox'); if (!bx) return; bx.style.position = 'relative'; bx.style.overflow = 'visible'; bx.querySelector('.xm-ahat')?.remove(); if (v) bx.insertAdjacentHTML('beforeend', '<svg class="xm-ahat" style="width:58%;left:-12%;top:-24%" viewBox="0 0 30 26" aria-hidden="true"><path d="M4 19 C6 7 15 1 23 4 C28 6 29 12 27 17 L21 18 Z" fill="#d81f3c"/><rect x="1.5" y="17" width="22" height="6.5" rx="3.2" fill="#fff"/><circle cx="27.5" cy="17.5" r="3.4" fill="#fff"/></svg>'); }; capPrev(on);
+  $('#phCap').addEventListener('change', async ev => { const v = ev.target.checked; capPrev(v); ev.target.disabled = true; try { const { error } = await sb.from('xmas_caps').upsert({ employee_id: id, cap: v, updated_at: new Date().toISOString() }); if (error) throw error; S.xmCaps = { ...(S.xmCaps || {}) }; if (v) S.xmCaps[id] = true; else delete S.xmCaps[id]; S.xmCapsAt = Date.now(); toast(v ? '🎅 Christmas cap on' : 'Christmas cap off'); try { hats(); } catch { } } catch (er) { ev.target.checked = !v; capPrev(!v); toast(errMsg(er), true); } ev.target.disabled = false; }); } } catch { } return r; }; }
 </script></body></html>
