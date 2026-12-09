@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796788613"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796799047"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -5336,11 +5336,11 @@ if (!g) { const [loc, fd] = await Promise.all([gmLocate(), S.me?.field_punch ? s
 const w = $('#dlg .gmw'); if (!w) return; const df = $('#dlg .df');
 if (g.err) { w.innerHTML = `<div class="gmst bad"><b>Location is off</b>${g.err === 1 ? 'ORBIS is not allowed to see your location. Open phone <b>Settings → Location</b> and allow it for your browser / ORBIS, then try again.' : 'Could not find your location yet. Make sure <b>Location</b> is ON, step near a window or outside, then tap <b>Try again</b>.' + (g.err === 2 ? ' <small>(Phone could not get a position)</small>' : g.err === 3 ? ' <small>(Timed out)</small>' : '')}</div>`;
 df.insertAdjacentHTML('afterbegin', `<button class="btn pri" data-gmre>Try again</button>`); return; }
-const d = gmDist(o.lat, o.lng, g.lat, g.lng), rad = /out/i.test(verb) ? Math.max(+o.radius || 300, 300) : (+o.radius || 300), inA = d - Math.min(g.acc || 0, 1500) <= rad, fld = !!S.me?.field_punch && !inA, ok = inA || (fld && !!S.fieldToday);
-w.innerHTML = gmMap(o, g, ok) + (fld && S.fieldToday ? `<div class="gmst ok"><b>🚗 Field duty today — you can ${verb.toLowerCase()} from here</b>${esc(S.fieldToday.purpose)} · about ${gmFmt(d)} from the office. Your location is saved and shown to HR.<label style="display:block;margin-top:10px;font-weight:600">📍 Where are you now? <span style="color:#e01664">*</span><input id="fdPlace" maxlength="120" placeholder="Type the place — e.g. Lulu Mall, Edappally" style="margin-top:6px;width:100%;font-weight:400"></label></div>`
+const d = gmDist(o.lat, o.lng, g.lat, g.lng), rad = /out/i.test(verb) ? Math.max(+o.radius || 300, 300) : (+o.radius || 300), inA = d - Math.min(g.acc || 0, 1500) <= rad, fld = !!S.me?.field_punch && !inA, ok = inA || fld;
+w.innerHTML = gmMap(o, g, ok) + (fld ? `<div class="gmst ok"><b>🚗 Field staff — you can ${verb.toLowerCase()} from here</b>About ${gmFmt(d)} from the office. Your exact location is saved and shown to your manager and HR.<label style="display:block;margin-top:10px;font-weight:600">📍 Where are you now? <span style="color:#e01664">*</span><input id="fdPlace" maxlength="120" placeholder="Finding the address…" style="margin-top:6px;width:100%;font-weight:400"></label><div class="small muted" id="fdAddr" style="margin-top:6px"></div></div>`
 : fld ? `<div class="gmst"><b>🚗 Going out for work today?</b>You are about ${gmFmt(d)} from the office. Write where you are going — your manager and HR will see it with your location.<label style="display:block;margin-top:8px;font-weight:600">Purpose <span style="color:#e01664">*</span><input id="fdPurp" maxlength="120" placeholder="e.g. Customer visit / Bank / Port" style="margin-top:6px;width:100%;font-weight:400"></label><label style="display:block;margin-top:10px;font-weight:600">📍 Where are you now? <span style="color:#e01664">*</span><input id="fdPlace" maxlength="120" placeholder="Type the place — e.g. Lulu Mall, Edappally" style="margin-top:6px;width:100%;font-weight:400"></label></div>` : ok ? `<div class="gmst ok"><b>✓ You are at the office</b>${d <= rad ? 'Inside the office area' : 'Near the office'} · about ${gmFmt(d)} from the office pin</div>`
 : `<div class="gmst bad"><b>You are not at the office</b>You are about <b>${gmFmt(d)}</b> away. Please go to the office to ${verb.toLowerCase()}.<small>On duty outside today? Use <b>On duty</b> instead.</small></div>`) + (g.acc > 80 ? `<div class="gmacc">GPS accuracy ±${gmFmt(g.acc)} — step near a window or outside for a better fix.</div>` : '');
-S._gmG = g;
+S._gmG = g; if (fld) fdReverse(g);
 df.insertAdjacentHTML('afterbegin', ok ? `<button class="btn pri big" data-gmgo>${verb} now</button>` : fld ? `<button class="btn pri big" id="fdGo">🚗 Start field duty & ${verb.toLowerCase()}</button>` : `<button class="btn" data-gmre>Refresh location</button>`);
 }
 { const _sa = stationAction; stationAction = async function (kind) {
@@ -7377,6 +7377,15 @@ const segM = out.match(/<div class="seg">[\s\S]*?data-tks="rec">[^<]*<\/button><
 return `<div class="stack narrow rcw"><div class="row"><div><span class="eyebrow">Tasks</span><h2>🔁 Recurring tasks</h2><p class="small muted" style="margin:2px 0 0">Tasks that come back every day, week or month — given automatically.</p></div>${canNew ? '<button class="btn pri" data-rc="new">+ New recurring task</button>' : ''}</div>
 <div class="row">${segM ? segM[0] : ''}</div>${rcPage()}</div>`; }; }
 
+
+/* FIELD-ADDRESS: fill the real address from GPS for field staff (OpenStreetMap) */
+async function fdReverse(g) { try { if (!g || g.lat == null) return; const k = g.lat.toFixed(4) + ',' + g.lng.toFixed(4); S._fdAddr = S._fdAddr || {};
+let a = S._fdAddr[k]; if (!a) { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
+const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=${g.lat}&lon=${g.lng}`, { signal: ctl.signal }); const j = await r.json(), ad = j.address || {};
+const short = [j.name, ad.road, ad.neighbourhood || ad.suburb || ad.quarter, ad.city || ad.town || ad.village || ad.county].filter(Boolean).filter((x, i, A) => A.indexOf(x) === i).slice(0, 4).join(', ');
+a = S._fdAddr[k] = { short: short || j.display_name || '', full: j.display_name || '' }; }
+const el = $('#fdPlace'); if (el && !el.value.trim() && a.short) { el.value = a.short.slice(0, 120); el.placeholder = 'Type the place — e.g. Lulu Mall, Edappally'; }
+const ad = $('#fdAddr'); if (ad && a.full) ad.textContent = '📍 ' + a.full; } catch { const el = $('#fdPlace'); if (el) el.placeholder = 'Type the place — e.g. Lulu Mall, Edappally'; } }
 /* CLIENT-ERROR-REPORT v1 */
 { const seen = new Set(); let n = 0;
 const rep = (place, msg) => { try { msg = String(msg || '').slice(0, 500); if (!msg || /ResizeObserver|Script error\.?$|NetworkError|Failed to fetch|Load failed|AbortError|timed out|cancelled/i.test(msg)) return;
