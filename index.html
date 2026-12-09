@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796800313"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796800598"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1847,7 +1847,7 @@ ${top.slice(3).map((p, i) => `<div class="card lbrow ${p.me ? 'me' : ''}" style=
 <div class="grid3 small lbstats"><div>⏰ On time<br><b>${me.ontime}/${me.days} days</b></div><div>✅ Correct check-in &amp; out<br><b>${me.complete}/${me.days} days</b></div><div>☕ Break tapped &amp; on time<br><b>${me.brk_ok}/${me.days} days</b></div></div>
 ${bdgChips(me.badges, mo === cur)}${me.streak ? `<p class="small">Current on-time streak: <b>${me.streak} day${me.streak > 1 ? 's' : ''}</b> ${me.streak >= 5 ? '🔥' : ''}</p>` : ''}`
 : `<p class="muted" style="margin:0">You have no attendance in ${label} yet. Check in on time to get on the board!</p>`}</div>
-<p class="small muted">How points work, for each working day (7 points): <b>+3</b> checked in on time · <b>+2</b> checked in and out yourself, with no correction needed later · <b>+2</b> tapped <b>Start break / End break</b> for lunch and stayed within the allowed time (${brCfg().reduce((s, b) => s + b.min, 0)} min). On duty days count for breaks. Only the top 5 are shown to everyone.</p></div>`;
+<p class="small muted">How points work, for each working day (7 points): <b>+3</b> checked in on time · <b>+2</b> checked in and out yourself, with no correction needed later · <b>+2</b> tapped <b>Start break / End break</b> for lunch and stayed within the allowed time (${brCfg().reduce((s, b) => s + b.min, 0)} min). On duty days count for breaks. Only the top 10 are shown to everyone.</p></div>`;
 };
 document.addEventListener('click', e => {
 const b = e.target.closest('[data-lbm]'); if (!b) return; const [y, m] = (S.lbMonth || todayStr().slice(0, 7)).split('-').map(Number);
