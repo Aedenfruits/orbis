@@ -1356,7 +1356,7 @@ const cfg = brCfg(), totalAllow = cfg.reduce((s, b) => s + b.min, 0);
 const late = a?.in_at && hm(a.in_at) > lateLim();
 const dev = S.device;
 const devLine = dev ? `<span class="chip good">🖥️ Registered computer · ${esc(dev.name || '')}${dev.office ? ' · ' + esc(dev.office) : ''}</span>`
-: onMobile() ? `<span class="chip">📱 Phone · check in & out on an office computer</span>` : `<span class="chip crit">🖥️ This computer isn't registered for punching</span>${isAdmin() ? ' <a class="chip good" href="#setup">Register it →</a>' : devReqHTML()}`;
+: onMobile() ? `<span class="chip">📱 Check in &amp; out from your office computer</span>` : `<span class="chip crit">🖥️ This computer isn't registered for punching</span>${isAdmin() ? ' <a class="chip good" href="#setup">Register it →</a>' : devReqHTML()}`;
 const mob = !dev && onMobile() && state !== 'done';
 const brkHTML = state === 'out' ? breakPanel(ob, cfg) : '';
 afterFns.push(setupSwipe, startTicker);
@@ -1503,7 +1503,7 @@ let present = 0, late = 0, worked = 0;
 const rows = []; for (let d = last; d >= 1; d--) {
 const ds = `${ym}-${pad(d)}`; if (ds > todayStr()) continue; const a = by[ds]; const bm = brk.filter(b => b.day === ds).reduce((s, b) => s + mins(b.start_at, b.end_at), 0);
 const w = a?.in_at && a?.out_at ? mins(a.in_at, a.out_at) - Math.round(brkRuleOn(S.me) ? brkCounted(brk.filter(b => b.day === ds), S.me) : bm) : 0; if (a?.in_at) { present++; worked += w; if (hm(a.in_at) > lateLim(S.me, ds)) late++; }
-rows.push(`<tr class="${isWeekOff(ds) ? 'wo' : ''}"><td>${DOW[dowOf(ds)]} ${fmtD(ds)}</td><td>${a?.in_at ? hm12(a.in_at) : '—'}</td><td>${a?.out_at ? hm12(a.out_at) : a?.in_at ? (ds < todayStr() ? `<button class="btn sm regbtn" data-fix="${ds}">⚠ Missed · Regularise</button>` : '<span class="chip warn">not yet</span>') : '—'}</td><td>${(() => { const x = Math.round(bm) - brkAllowMin(); return x > 0 ? `<span class="rbk over">+${x} min</span>` : bm ? '<span class="muted">—</span>' : '—'; })()}${brk.some(b => b.day === ds) ? ` <button class="btn sm" data-bfix="${ds}" title="Regularise break">✏️</button>` : ''}</td><td>${w ? hmm(w) : holOn(ds, S.me.office) && !a ? '🎉 ' + esc(holOn(ds, S.me.office).name) : '—'}</td><td><button class="btn sm" data-fix="${ds}" title="Request a correction">✏️</button></td></tr>`);
+rows.push(`<tr class="${isWeekOff(ds) ? 'wo' : ''}"><td style="white-space:nowrap"><b>${Number(ds.slice(8))}</b> <span class="muted">${DOW[dowOf(ds)]}</span></td><td style="white-space:nowrap">${a?.in_at ? hm12(a.in_at) : '—'}</td><td style="white-space:nowrap">${a?.out_at ? hm12(a.out_at) : a?.in_at ? (ds < todayStr() ? `<button class="btn sm regbtn" data-fix="${ds}">⚠ Missed · Regularise</button>` : '<span class="chip warn">not yet</span>') : '—'}</td><td>${(() => { const x = Math.round(bm) - brkAllowMin(); return x > 0 ? `<span class="rbk over">+${x} min</span>` : bm ? '<span class="muted">—</span>' : '—'; })()}${brk.some(b => b.day === ds) ? ` <button class="btn sm" data-bfix="${ds}" title="Regularise break">✏️</button>` : ''}</td><td>${w ? hmm(w) : holOn(ds, S.me.office) && !a ? '🎉 ' + esc(holOn(ds, S.me.office).name) : '—'}</td><td><button class="btn sm" data-fix="${ds}" title="Request a correction">✏️</button></td></tr>`);
 }
 const missM = missCard(await missedOuts());
 return `<div class="stack">${missM}<div class="row"><div><span class="eyebrow">Me</span><h2>My attendance</h2></div><div class="hstack"><button class="btn sm" data-mm="-1">‹</button><b>${new Date(y, m - 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</b><button class="btn sm" data-mm="1">›</button></div></div>
@@ -4307,7 +4307,7 @@ if (ch) await savePlan(t, items);
 let h = await _planLink(); const inPlan = new Set((S.planT || []).map(x => x.taskId).filter(Boolean));
 const open = mine.filter(k => k.status !== 'done' && !inPlan.has(k.id)); S.planTasks = mine;
 const due = open.filter(k => k.due && k.due <= t);
-const card = open.length ? `<div class="card plink"><div class="row"><h3>📌 Assigned to you</h3>${due.length > 1 ? `<button class="btn sm" data-ptall>＋ Add ${due.length} due to today</button>` : ''}</div>
+const card = open.length ? `<div class="card plink"><div class="row"><h3>📌 Assigned to you</h3>${due.length > 1 ? `<button class="btn sm" data-ptall>＋ Add all ${due.length} due tasks to today</button>` : ''}</div>
 <p class="small muted">Tasks from your manager or HR. Add them to today's plan — when you mark them done here, the task is closed too.</p>
 <div class="stack" style="gap:6px">${open.slice(0, 12).map(k => { const od = k.due && k.due < t; return `<div class="ptk ${k.priority === 'high' ? 'hi' : k.priority === 'medium' ? 'mdp' : ''}"><div><b>${prIc(k.priority)}${esc(k.title)}</b><small>${k.assigned_by && k.assigned_by !== S.me.id ? 'From ' + esc(empById(k.assigned_by)?.name.split(' ')[0] || '') : 'My own task'}${k.due ? ` · <span class="${od ? 'pink' : ''}">${k.due === t ? 'due today' : (od ? 'overdue · ' : 'due ') + fmtD(k.due)}</span>` : ''}</small></div><button class="btn sm pri" data-ptadd="${k.id}">＋ Add to today</button></div>`; }).join('')}</div></div>` : '';
 const mk = '<div class="card"><div class="row"><h3>Today\'s plan</h3>';
@@ -4363,7 +4363,7 @@ VIEWS.profile = async () => {
 const e = S.me, sh = shiftOf(e); let slip = null, reqs = [];
 try { [slip, reqs] = await Promise.all([q(sb.from('payslips').select('month,data').eq('employee_id', e.id).eq('published', true).order('month', { ascending: false }).limit(1)).then(r => r[0] || null), q(sb.from('letter_requests').select('*').eq('employee_id', e.id).order('created_at', { ascending: false }))]); } catch { }
 S.myLetters = reqs; const d = slip?.data || {}, row = (l, v) => `<div class="pfr"><small>${l}</small><b>${v || '<span class="muted">—</span>'}</b></div>`, yrs = e.join_date ? Math.floor((Date.now() - new Date(e.join_date)) / 31557600000) : null;
-return `<div class="stack narrow"><div class="card pfhead">${avatarHTML(e, 'lg')}<div><h2 style="margin:0">${esc(e.name)}</h2><div class="muted">${esc(e.desig || '')}${e.dept ? ' · ' + esc(e.dept) : ''}</div><div class="small">${esc(e.code)}${e.office ? ' · ' + esc(e.office) : ''}</div></div><button class="btn sm" data-photo="${e.id}">${ico('photo')} Photo</button></div>
+return `<div class="stack narrow"><div class="card pfhead">${avatarHTML(e, 'lg')}<div><h2 style="margin:0">${esc(e.name)}</h2><div class="muted">${[e.desig, e.dept].filter(Boolean).map(esc).join(' · ')}</div><div class="small">${esc(e.code)}${e.office ? ' · ' + esc(e.office) : ''}</div></div><button class="btn sm" data-photo="${e.id}">${ico('photo')} Photo</button></div>
 <div class="card"><h3>Work</h3><div class="pfg">${row('Employee code', esc(e.code))}${row('Joined', e.join_date ? fmtD(e.join_date) + (yrs ? ` · ${yrs} yr${yrs > 1 ? 's' : ''}` : '') : '')}${row('Reports to', esc(empById(e.reports_to)?.name || ''))}${row('Department', esc(e.dept || ''))}${row('Office', esc(e.office || ''))}${row('Shift', `${esc(sh.name)} · ${sh.start}–${sh.end}`)}${row('Weekly off', weekOffs(e).map(i => DOWN[i]).join(', '))}${row('Access', e.access === 'dev' ? 'Developer' : e.access === 'hr' ? 'HR' : e.access === 'md' ? 'MD' : (S.team || []).length ? 'Manager' : 'Employee')}</div></div>
 <div class="card"><h3>Pay & statutory</h3>${slip ? `<div class="pfg">${row('UAN (PF)', esc(d.uan || ''))}${row('ESI number', esc(d.esino || ''))}${row('PAN', esc(d.pan || ''))}${row('Bank account', d.acct4 ? '•••• ' + esc(d.acct4) + (d.bank ? ' · ' + esc(d.bank) : '') : '')}</div><p class="small muted">As on your ${esc(monthName(slip.month))} payslip.</p>` : '<p class="small muted">Shown after your first payslip is published.</p>'}</div>
 ${myDetailsCard()}
@@ -4747,7 +4747,7 @@ const state = !a ? 'in' : !a.out_at ? 'out' : 'done';
 const cfg = brCfg(), allow = cfg.reduce((s, b) => s + b.min, 0), used = breakUsedMin();
 const late = a?.in_at && hm(a.in_at) > lateLim(), sh = shiftOf(), dev = S.device, first = esc(S.me.name.split(' ')[0]);
 const devLine = dev ? `<span class="chip good">🖥️ Registered computer · ${esc(dev.name || '')}${dev.office ? ' · ' + esc(dev.office) : ''}</span>`
-: onMobile() ? `<span class="chip">📱 Phone · check in & out on an office computer</span>` : `<span class="chip crit">🖥️ This computer isn't registered for punching</span>${isAdmin() ? ' <a class="chip good" href="#setup">Register it →</a>' : devReqHTML()}`;
+: onMobile() ? `<span class="chip">📱 Check in &amp; out from your office computer</span>` : `<span class="chip crit">🖥️ This computer isn't registered for punching</span>${isAdmin() ? ' <a class="chip good" href="#setup">Register it →</a>' : devReqHTML()}`;
 const PH = PF() !== 'computer' && onMobile(), PC = PF() === 'phone' && !onMobile();
 const mob = !PH && !dev && onMobile() && state !== 'done', L = pbLine();
 const eve = ist(Date.now()).getHours(), gr = eve < 12 ? 'Good morning' : eve < 17 ? 'Good afternoon' : 'Good evening';
