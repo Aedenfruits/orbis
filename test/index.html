@@ -7944,6 +7944,7 @@ html .xc-wrap .xc-card{background:radial-gradient(120% 80% at 50% 0%,#fffdf6 0%,
 html .xc-wrap .xc-card h2{color:#b3122b!important}html .xc-wrap .xc-card .xc-sub{color:#1f6e44!important}
 html .xc-wrap .xc-card .xc-dear,html .xc-wrap .xc-card .xc-from{color:#5a3a12!important}html .xc-wrap .xc-card .xc-msg{color:#3a2410!important}
 html .xc-wrap .xc-card .xc-logo,html .xc-wrap .xc-card .xc-logo svg,html .xc-wrap .xc-card .xc-logo *{color:#1d2b53!important}
+html .xc-wrap .xc-card .xc-logo svg{width:112px!important;height:auto!important;display:block!important;margin:0 auto!important}html .xc-wrap .xc-card .xc-logo .lw{fill:#1d2b53!important}html .xc-wrap .xc-card .xc-logo .pk{fill:#e01664!important;stroke:#e01664!important;animation:none!important;opacity:1!important;transform:none!important}
 html .xc-wrap .xc-card .xc-ok{background:#b3122b!important;color:#fff!important;border:0!important}
 html .xc-wrap .xc-card .xc-x{background:rgba(122,10,27,.08)!important;color:#7a0a1b!important;border:0!important}
 html .xc-chip{background:linear-gradient(135deg,#b3122b,#7a0a1b)!important;color:#fff!important}
@@ -8029,7 +8030,7 @@ function writeDlg() { if (!inSeason()) return toast('Christmas cards open in Dec
   <div class="xw-sugg">${SUG.map(t => `<button type="button" data-xws="${esc(t)}">${esc(t.slice(0, 36))}…</button>`).join('')}</div>`,
   `<button class="btn" id="xwPrev">👀 Preview</button><button class="btn pri" id="xwGo">${m ? 'Save card' : 'Post my card 💌'}</button>`); }
 window.xwWrite = writeDlg;
-function bigCard(c) { const e = E(c.from_emp); openXCard({ title: 'Merry Christmas', msg: c.msg, from: '— ' + (e?.name || 'A colleague') + (e?.dept ? '\n' + e.dept : '') });
+function bigCard(c) { const e = E(c.from_emp); openXCard({ title: 'Merry Christmas', msg: c.msg, from: '— ' + (e?.name || 'A colleague') + (e?.dept && !String(e?.name || '').toLowerCase().includes(String(e.dept).toLowerCase()) ? '\n' + e.dept : '') });
   const w = document.querySelector('.xc-wrap'); if (!w) return; const d = w.querySelector('.xc-dear'); if (d) d.textContent = 'Dear Aeden family,'; const sb2 = w.querySelector('.xc-sub'); if (sb2) sb2.textContent = 'A Christmas card from ' + String(e?.name || 'a colleague').split(' ')[0]; }
 document.addEventListener('click', async e => {
   const s = e.target.closest('[data-xws]'); if (s) { $('#xw_m').value = s.dataset.xws; return; }
@@ -8046,7 +8047,7 @@ document.addEventListener('click', async e => {
 
 /* the page */
 VIEWS.xcards = async () => { await load(true); const L = W || [], m = mine(), adm = typeof isAdmin === 'function' && isAdmin();
-  const card = c => { const e = E(c.from_emp), me = c.from_emp === S.me.id; return `<div class="xw-c ${me ? 'me' : ''}" data-xwc="${c.id}" data-dk-skip>${HOL}${HOL.replace('class="h"', 'class="h r"')}${me ? '<span class="tg">Your card</span>' : ''}<div class="m" data-dk-skip>${esc(c.msg)}</div><div class="f" data-dk-skip><div><b data-dk-skip>${esc(e?.name || 'A colleague')}</b><small data-dk-skip>${esc([e?.dept, e?.office].filter(Boolean).join(' · '))}</small></div></div>${(adm && !me) ? `<button class="x" data-xwdel="${c.id}" title="Remove this card">Remove</button>` : ''}</div>`; };
+  const card = c => { const e = E(c.from_emp), me = c.from_emp === S.me.id; return `<div class="xw-c ${me ? 'me' : ''}" data-xwc="${c.id}" data-dk-skip>${HOL}${HOL.replace('class="h"', 'class="h r"')}${me ? '<span class="tg">Your card</span>' : ''}<div class="m" data-dk-skip>${esc(c.msg)}</div><div class="f" data-dk-skip><div><b data-dk-skip>${esc(e?.name || 'A colleague')}</b><small data-dk-skip>${esc([e?.dept && !String(e?.name || '').toLowerCase().includes(String(e.dept).toLowerCase()) ? e.dept : '', e?.office].filter(Boolean).join(' · '))}</small></div></div>${(adm && !me) ? `<button class="x" data-xwdel="${c.id}" title="Remove this card">Remove</button>` : ''}</div>`; };
   return `<div class="pagehead"><div class="eyebrow">Christmas ${yr()}</div><h2>💌 Christmas cards</h2><p class="muted">Every person at Aeden can write one card to everyone. Tap a card to open it.</p></div>
   <div class="card"><div class="xw-top"><div><b>${L.length} card${L.length === 1 ? '' : 's'}</b> <span class="muted small">from your colleagues</span></div><button class="btn pri" data-xww>${m ? '✏️ Edit my card' : '✍️ Write my card'}</button></div>
   ${L.length ? `<div class="xw-grid">${(m ? [m, ...L.filter(x => x !== m)] : L).map(card).join('')}</div>` : `<div class="xw-empty"><div style="font-size:44px">💌</div><p><b>No cards yet</b></p><p class="muted small">Be the first to wish everyone a Merry Christmas!</p></div>`}</div>`; };
