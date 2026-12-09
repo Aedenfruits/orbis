@@ -1166,7 +1166,7 @@ await Promise.race([today, new Promise(r => setTimeout(r, 1500))]);
 route(); flushQueue(); autoBackup(); startReminders(); refreshBadges();
 }
 function lsTheme() { try { return localStorage.getItem('orbis.theme') || 'light'; } catch { return 'light'; } }
-function applyTheme() { const t = lsTheme(), d = t === 'dark' || t === 'xmas' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); document.documentElement.classList.toggle('xmas', t === 'xmas'); try { window.xmApply && xmApply(); } catch { } const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'xmas' ? '#0b231c' : d ? '#0b1020' : (m.dataset.light || (m.dataset.light = m.content)); }
+function applyTheme() { const t = lsTheme(), d = t === 'dark' || t === 'xmas' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); document.documentElement.classList.toggle('xmas', t === 'xmas'); try { window.xmApply && xmApply(); } catch { } const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'xmas' ? '#0b231c' : d ? '#0b1020' : (m.dataset.light || (m.dataset.light = m.content)); try { typeof wcoTheme === 'function' && wcoTheme(); } catch { } }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch { }
 try { applyTheme(); } catch { }
 document.addEventListener('click', e => { const b = e.target.closest('[data-theme-cyc]'); if (!b) return; const n = { light: 'dark', dark: 'auto', auto: 'xmas', xmas: 'light' }[lsTheme()] || 'light'; try { localStorage.setItem('orbis.theme', n); } catch { } applyTheme(); const x = b.querySelector('b'); if (x) x.textContent = { light: 'Light', dark: 'Dark', auto: 'Auto', xmas: '🎄 Christmas' }[n]; toast({ light: '☀ Light mode', dark: '🌙 Dark mode', auto: 'Auto: follows your phone/PC setting', xmas: '🎄 Christmas mode — Merry Christmas!' }[n]); });
@@ -4575,7 +4575,7 @@ render();
 document.addEventListener('change', e => { if (e.target.id === 'tkP') { S.tkP = e.target.value; render(); } if (e.target.id === 'tkBy') { S.tkBy = e.target.value; render(); } });
 const isStandalone = () => !!(navigator.standalone || ['standalone', 'fullscreen', 'window-controls-overlay', 'minimal-ui'].some(m => matchMedia(`(display-mode: ${m})`).matches));
 const wcoMQ = matchMedia('(display-mode: window-controls-overlay)');
-function wcoTheme() { if (!wcoMQ.matches && !isStandalone()) return; const c = document.body.classList.contains('auth') || !S.me ? '#1D2B53' : '#ffffff'; document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = c); }
+function wcoTheme() { if (!wcoMQ.matches && !isStandalone()) return; const H = document.documentElement.classList, c = document.body.classList.contains('auth') || !S.me ? (H.contains('xmas') ? '#0b231c' : H.contains('dark') ? '#0b1020' : '#1D2B53') : H.contains('xmas') ? '#0b231c' : H.contains('dark') ? '#0b1020' : '#ffffff'; document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = c); }
 wcoMQ.addEventListener?.('change', wcoTheme);
 const _loginWco = renderLogin; renderLogin = function () { const r = _loginWco.apply(this, arguments); try { wcoTheme(); } catch { } return r; };
 const _renderWco = render; render = async function () { const r = await _renderWco.apply(this, arguments); try { wcoTheme(); } catch { } return r; };
