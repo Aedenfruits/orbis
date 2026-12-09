@@ -1114,13 +1114,13 @@ const isNetErr = e => !navigator.onLine || (!e?.code && /Failed to fetch|Network
 addEventListener('online', flushQueue); setInterval(flushQueue, 30000);
 async function loadCore() {
 const uid = S.session.user.id;
-const useEmps = d => { S.empsAll = d || []; S.emps = S.empsAll.filter(e => e.access !== 'dev'); const m = S.empsAll.find(e => e.auth_uid === uid); if (m) S.me = m; };
+const useEmps = d => { S.empsAll = d || []; S.emps = S.empsAll.filter(e => e.access !== 'dev'); const m = S.empsAll.find(e => e.auth_uid === uid); if (m) S.me = m; typeof devMask === 'function' && devMask(); };
 const [emps, set] = await Promise.all([
 q(sb.from('employees').select('*').order('name'), useEmps),
 q(sb.from('app_settings').select('data').eq('id', 1).maybeSingle(), d => { S.settings = d?.data || {}; })
 ]);
 S.empsAll = emps || []; S.emps = S.empsAll.filter(e => e.access !== 'dev'); S.settings = set?.data || {};
-S.me = S.empsAll.find(e => e.auth_uid === uid) || null;
+S.me = S.empsAll.find(e => e.auth_uid === uid) || null; typeof devMask === 'function' && devMask();
 const tok = lsGet('device', null); S.device = null;
 await Promise.all([
 S.me ? rpc('my_team').then(r => r || [], () => []).then(r => { S.team = r.filter(id => id && id !== S.me.id); }) : Promise.resolve(),
@@ -6988,7 +6988,7 @@ return _celF.apply(this, arguments); }; }
 const old = await _tvT(); if (!Array.isArray(S.tasks)) return old;
 const t = todayStr(), rows = S.tasks, tab = S.tkS || 'pend', side = S.tkTab || 'mine';
 const mine = rows.filter(x => x.assigned_to === S.me.id), given = rows.filter(x => x.assigned_by === S.me.id && x.assigned_to !== S.me.id);
-const list = (side === 'mine' ? mine : side === 'help' && typeof tkHW === 'function' ? rows.filter(tkHW) : given).filter(typeof tkPF === 'function' ? tkPF : () => true), ord = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high');
+const list = (side === 'mine' ? mine : side === 'all' && isDev() ? rows : side === 'help' && typeof tkHW === 'function' ? rows.filter(tkHW) : given).filter(typeof tkPF === 'function' ? tkPF : () => true), ord = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high');
 const open = list.filter(x => x.status !== 'done').sort(ord), today = open.filter(x => x.due === t), done = list.filter(x => x.status === 'done').sort((a, b) => String(b.done_at).localeCompare(String(a.done_at)));
 const row = x => { const od = x.due && x.status !== 'done' && x.due < t, o = S.tkOpenId === x.id, w = empById(side === 'mine' ? x.assigned_by : x.assigned_to), st = TST[x.status] || TST.open;
 return o ? `<div class="tkro"><button class="tkrx" data-tkrow="${x.id}">▴ Close</button>${taskCard(x)}</div>`
@@ -7017,7 +7017,7 @@ const canGive = taskPeople().length > 1 || given.length;
 const head = { today: ['Today\'s tasks', 'Tasks due today.'], pend: ['Pending tasks', 'Tasks not finished yet · late ones on top.'], done: ['Completed tasks', 'Finished tasks, newest first.'], rep: ['Task report', 'How the tasks are going.'] }[tab] || ['Tasks', ''];
 return `<div class="stack ${(vw === 'cols' || vw === 'board') && tab !== 'rep' ? 'tkwide' : 'narrow'}"><div class="row"><div><span class="eyebrow">Tasks</span><h2>${head[0]}</h2><p class="small muted" style="margin:2px 0 0">${head[1]}${tab !== 'rep' ? ' Tap a task to open it.' : ''}</p></div><button class="btn pri" data-tk="new">+ New task</button></div>
 <div class="row"><div class="seg"><button class="${tab === 'today' ? 'on' : ''}" data-tks="today">Today ${today.length ? `<span class="sbadge">${today.length}</span>` : ''}</button><button class="${tab === 'pend' ? 'on' : ''}" data-tks="pend">Pending ${open.length ? `<span class="sbadge">${open.length}</span>` : ''}</button><button class="${tab === 'done' ? 'on' : ''}" data-tks="done">Completed</button><button class="${tab === 'rep' ? 'on' : ''}" data-tks="rep">Report</button></div>
-<div class="hstack">${tab !== 'rep' ? `<div class="tkvw"><button class="${vw !== 'cols' && vw !== 'board' ? 'on' : ''}" data-tkvw="list">☰ List</button><button class="${vw === 'cols' ? 'on' : ''}" data-tkvw="cols">▦ Columns</button>${typeof tkBoard === 'function' ? `<button class="${vw === 'board' ? 'on' : ''}" data-tkvw="board">▤ Board</button>` : ''}</div>` : ''}${typeof tkProjSel === 'function' ? tkProjSel() : ''}${canGive ? `<select id="tkSide" style="max-width:190px"><option value="mine" ${side === 'mine' ? 'selected' : ''}>My tasks</option><option value="given" ${side === 'given' ? 'selected' : ''}>Given by me</option>${typeof tkHW === 'function' ? `<option value="help" ${side === 'help' ? 'selected' : ''}>Helping / watching</option>` : ''}</select>` : ''}</div></div>
+<div class="hstack">${tab !== 'rep' ? `<div class="tkvw"><button class="${vw !== 'cols' && vw !== 'board' ? 'on' : ''}" data-tkvw="list">☰ List</button><button class="${vw === 'cols' ? 'on' : ''}" data-tkvw="cols">▦ Columns</button>${typeof tkBoard === 'function' ? `<button class="${vw === 'board' ? 'on' : ''}" data-tkvw="board">▤ Board</button>` : ''}</div>` : ''}${typeof tkProjSel === 'function' ? tkProjSel() : ''}${canGive ? `<select id="tkSide" style="max-width:190px"><option value="mine" ${side === 'mine' ? 'selected' : ''}>My tasks</option><option value="given" ${side === 'given' ? 'selected' : ''}>Given by me</option>${isDev() ? `<option value="all" ${side === 'all' ? 'selected' : ''}>All tasks (everyone)</option>` : ''}${typeof tkHW === 'function' ? `<option value="help" ${side === 'help' ? 'selected' : ''}>Helping / watching</option>` : ''}</select>` : ''}</div></div>
 ${tab !== 'rep' && typeof tkFilterBar === 'function' ? tkFilterBar() : ''}${body}</div>`; };
 document.addEventListener('click', e => { const v = e.target.closest('[data-tkvw]'); if (v) { S.tkVw = v.dataset.tkvw; lsSet('tkvw', S.tkVw); S.tkOpenId = ''; return render(); }
 const so = e.target.closest('[data-tksort]'); if (so && S.view === 'tasks') { const k = so.dataset.tksort, c = S.tkSort || { k: 'due', d: 1 }; S.tkSort = { k, d: c.k === k ? -c.d : 1 }; return render(); } });
@@ -7482,6 +7482,9 @@ S.outGo = true; try { await stationAction('punch'); } catch (er) { toast(errMsg(
 
 /* TASK-DUE-TIME: daily recurring tasks can have a finish-by time */
 function tkByT(x) { if (!x || !x.due_time) return ''; const tt = String(x.due_time).slice(0, 5), over = x.due === todayStr() && x.status && x.status !== 'done' && x.status !== 'review' && hm(new Date().toISOString()) > tt; return ' · by ' + hm12('2000-01-01T' + tt + ':00+05:30') + (over ? ' <span style="color:var(--crit);font-weight:700">· time over</span>' : ''); }
+
+/* DEV-HIDDEN: the developer account is invisible to everyone else - its actions show as "HR" */
+function devMask() { try { if (!S.me || S.me.access === 'dev' || !Array.isArray(S.empsAll)) return; S.empsAll = S.empsAll.map(e => e.access === 'dev' ? { ...e, name: 'HR', desig: '', dept: '', code: '', office: '', photo_at: null, bday: null, join_date: null } : e); } catch { } }
 /* RECURRING-TASKS v1 */
 document.head.insertAdjacentHTML('beforeend', `<style>
 .lbstats{gap:10px;display:grid!important;grid-template-columns:repeat(2,1fr)!important}
