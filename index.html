@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796813191"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796813435"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -7796,6 +7796,79 @@ document.addEventListener('click', async e => { const b = e.target.closest('#xcP
   const v = val(); if (b.id === 'xcPrev') { if (!v.msg) return toast('Write the message first', true); return openCard(v); }
   if (v.on && !v.msg) return toast('Write the message first', true); if (v.start && v.end && v.end < v.start) return toast('"Show until" is before "Show from"', true);
   b.disabled = true; try { await saveSettings({ xcard: { ...v, ver: Date.now() } }); toast(v.on ? '💌 Card saved — everyone will see it on their welcome screen' : 'Card saved (not shown yet)'); } catch (er) { toast(typeof errMsg === 'function' ? errMsg(er) : String(er), true); } finally { b.disabled = false; } });
+}
+
+/* XMAS-CARDS-STAFF v1 — staff send Christmas cards to each other (private: only sender and receiver can read) */
+{
+const inSeason = () => { try { return typeof xmSeason === 'function' ? xmSeason() : true; } catch { return true; } };
+const yr = () => new Date(Date.now() + 19800000).getUTCFullYear();
+const nm = id => { try { return (typeof empById === 'function' ? empById(id)?.name : '') || 'A colleague'; } catch { return 'A colleague'; } };
+let CARDS = null, loading = null;
+async function load(force) { if (!S?.me?.id) return []; if (CARDS && !force) return CARDS; if (loading && !force) return loading;
+  loading = q(sb.from('xmas_cards').select('*').eq('yr', yr()).or(`to_emp.eq.${S.me.id},from_emp.eq.${S.me.id}`).order('created_at', { ascending: false })).then(r => (CARDS = r || [])).catch(() => (CARDS = [])).finally(() => { loading = null; }); return loading; }
+const got = () => (CARDS || []).filter(c => c.to_emp === S.me.id), sent = () => (CARDS || []).filter(c => c.from_emp === S.me.id);
+document.head.insertAdjacentHTML('beforeend', `<style id="xscss">
+.xs-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;position:relative;z-index:4}
+html .xs-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;border:1px solid rgba(242,196,90,.55)!important;background:rgba(255,255,255,.06)!important;color:#ffe7a3!important;font:700 13px/1 'DM Sans',system-ui,sans-serif;cursor:pointer}
+html .xs-btn.new{background:linear-gradient(135deg,#1f6e44,#14502f)!important;color:#fff!important;animation:xcPulse 2.4s ease-in-out infinite}
+html:not(.dark) .authbox.splash .xs-btn:not(.new){color:#7a0a1b!important;background:#fff7e6!important}
+.xs-list{display:grid;gap:8px;margin-top:8px}.xs-it{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.xs-it:hover{border-color:#c9a24a}.xs-it .t{flex:1;min-width:0}.xs-it .t small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xs-dot{width:9px;height:9px;border-radius:50%;background:#e0283f;flex:none}
+.xs-sugg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.xs-sugg button{font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+#xs_m{min-height:120px}
+</style>`);
+const SUG = ['Merry Christmas! Thank you for always helping me this year 🎄', 'Wishing you and your family a joyful Christmas and a happy New Year!', 'It was great working with you this year. Merry Christmas! 🎁', 'May your Christmas be as sweet as our best mangoes 🥭🎄'];
+function sendDlg(to) {
+  if (!inSeason()) return toast('Christmas cards open in December', true);
+  document.querySelector('.xc-wrap')?.remove();
+  const done = new Set(sent().map(c => c.to_emp));
+  const people = (S.emps || []).filter(e => e.active && e.id !== S.me.id && e.access !== 'dev').sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const opts = people.map(e => `<option value="${e.id}" ${e.id === to ? 'selected' : ''}>${esc(e.name)}${e.dept ? ' · ' + esc(e.dept) : ''}${done.has(e.id) ? ' (card sent ✓)' : ''}</option>`).join('');
+  dlg('💌 Send a Christmas card', `<p class="small muted">Only the person you send it to can read it. They get a notification and see it on their welcome screen.</p>
+  <label>To<select id="xs_to"><option value="">Choose a colleague…</option>${opts}</select></label>
+  <label>Your message<textarea id="xs_m" maxlength="600" placeholder="Write something kind…"></textarea></label>
+  <div class="xs-sugg">${SUG.map(t => `<button type="button" data-xss="${esc(t)}">${esc(t.slice(0, 38))}…</button>`).join('')}</div>`,
+  `<button class="btn" id="xsPrev">👀 Preview</button><button class="btn pri" id="xsGo">Send card 💌</button>`);
+}
+window.xsSend = sendDlg;
+function openGot(c) { const f = nm(c.from_emp);
+  openXCard({ title: 'Merry Christmas', msg: c.msg, from: '— ' + f });
+  const card = document.querySelector('.xc-wrap .xc-card');
+  if (card) { const sub = card.querySelector('.xc-sub'); if (sub) sub.textContent = 'A Christmas card from ' + f;
+    const ok = card.querySelector('.xc-ok'); if (ok && !sent().some(x => x.to_emp === c.from_emp)) { ok.insertAdjacentHTML('beforebegin', `<button class="xc-ok" data-dk-skip data-xsr="${c.from_emp}" style="background:#1f6e44!important;margin-right:8px">💌 Send one back</button>`); } }
+  if (!c.read_at) { c.read_at = new Date().toISOString(); q(sb.from('xmas_cards').update({ read_at: c.read_at }).eq('id', c.id)).catch(() => { }); setTimeout(place, 50); }
+}
+document.addEventListener('click', e => { const r = e.target.closest('[data-xsr]'); if (r) { e.stopPropagation(); e.preventDefault(); const id = r.dataset.xsr; document.querySelector('.xc-wrap')?.remove(); sendDlg(id); return; }
+  const s = e.target.closest('[data-xss]'); if (s) { $('#xs_m').value = s.dataset.xss; return; }
+  const o = e.target.closest('[data-xso]'); if (o) { const c = (CARDS || []).find(x => x.id === o.dataset.xso); if (c) { if (c.to_emp === S.me.id) openGot(c); else { openXCard({ title: 'Merry Christmas', msg: c.msg, from: '— ' + (S.me.name || '') }); const d = document.querySelector('.xc-wrap .xc-dear'); if (d) d.textContent = 'Dear ' + String(nm(c.to_emp)).split(' ')[0] + ','; const sb2 = document.querySelector('.xc-wrap .xc-sub'); if (sb2) sb2.textContent = 'Your card to ' + nm(c.to_emp); } } return; }
+  const n = e.target.closest('[data-xsnew]'); if (n) { e.preventDefault(); e.stopPropagation(); const u = got().filter(c => !c.read_at); openGot(u[0] || got()[0]); return; }
+  if (e.target.closest('[data-xsw]')) { e.preventDefault(); e.stopPropagation(); sendDlg(); } }, true);
+document.addEventListener('click', async e => { const b = e.target.closest('#xsPrev,#xsGo'); if (!b) return; e.preventDefault();
+  const to = $('#xs_to').value, msg = $('#xs_m').value.trim(); if (!to) return toast('Choose who the card is for', true); if (!msg) return toast('Write your message', true);
+  if (b.id === 'xsPrev') { closeDlg(); openXCard({ title: 'Merry Christmas', msg, from: '— ' + (S.me.name || '') }); const d = document.querySelector('.xc-wrap .xc-dear'); if (d) d.textContent = 'Dear ' + String(nm(to)).split(' ')[0] + ','; const ok = document.querySelector('.xc-wrap .xc-ok'); if (ok) { ok.textContent = '✏️ Back to edit'; ok.addEventListener('click', () => { setTimeout(() => { sendDlg(to); $('#xs_m').value = msg; }, 30); }, { once: true }); } return; }
+  if (sent().some(c => c.to_emp === to)) return toast('You already sent ' + String(nm(to)).split(' ')[0] + ' a card this year', true);
+  b.disabled = true; try { await q(sb.from('xmas_cards').insert({ from_emp: S.me.id, to_emp: to, msg })); closeDlg(); toast('💌 Card sent to ' + String(nm(to)).split(' ')[0]); await load(true); place(); if (S.view === 'news' && !document.querySelector('.authbox.splash')) render(); }
+  catch (er) { toast(/duplicate|unique/i.test(String(er?.message || er)) ? 'You already sent this person a card this year' : (typeof errMsg === 'function' ? errMsg(er) : String(er)), true); } finally { b.disabled = false; } });
+let pend = 0, asked = 0;
+function place() { const sp = document.querySelector('.authbox.splash');
+  if (!sp || !inSeason() || !S?.me?.id) { document.querySelectorAll('.xs-row').forEach(x => x.remove()); return; }
+  if (!CARDS) { if (!asked) { asked = 1; load().then(() => { asked = 0; place(); }); } return; }
+  const tag = sp.querySelector('p.tag'); if (!tag) return;
+  const un = got().filter(c => !c.read_at).length, all = got().length;
+  const html = `<div class="xs-row">${all ? `<button type="button" class="xs-btn ${un ? 'new' : ''}" data-xsnew data-dk-skip>💌 ${un ? `${un} new card${un > 1 ? 's' : ''} for you` : `Your cards (${all})`}</button>` : ''}<button type="button" class="xs-btn" data-xsw data-dk-skip>✍️ Send a Christmas card</button></div>`;
+  let row = sp.querySelector('.xs-row'); if (row && row.dataset.k === html.length + ':' + un) return;
+  if (row) row.remove(); const anchor = sp.querySelector('.xc-chipw') || tag; anchor.insertAdjacentHTML('afterend', html); sp.querySelector('.xs-row').dataset.k = html.length + ':' + un;
+}
+new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { place(); } catch { } }); }).observe(document.body, { childList: true, subtree: true });
+/* News page: my Christmas cards */
+const _vn = VIEWS.news; VIEWS.news = async (...a) => { let h = await _vn(...a); if (!inSeason()) return h; await load(true);
+  const G = got(), Sx = sent(); const it = (c, inbox) => `<div class="xs-it" data-xso="${c.id}">${inbox && !c.read_at ? '<span class="xs-dot"></span>' : '<span>💌</span>'}<div class="t"><b>${inbox ? 'From ' + esc(nm(c.from_emp)) : 'To ' + esc(nm(c.to_emp))}</b><small>${esc(c.msg)}</small></div><span class="small muted">${inbox ? (c.read_at ? 'Opened' : 'New') : 'Sent'}</span></div>`;
+  const box = `<div class="card" id="xsNews"><div class="hstack" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">💌 Christmas cards</h3><button class="btn pri sm" data-xsw>✍️ Send a card</button></div>
+  <p class="small muted" style="margin:6px 0 0">Send a private Christmas card to any colleague. Only they can read it.</p>
+  ${G.length ? `<div class="small" style="margin-top:12px;font-weight:700">Cards for you (${G.length})</div><div class="xs-list">${G.map(c => it(c, true)).join('')}</div>` : '<p class="small muted" style="margin-top:10px">No cards for you yet.</p>'}
+  ${Sx.length ? `<div class="small" style="margin-top:12px;font-weight:700">Cards you sent (${Sx.length})</div><div class="xs-list">${Sx.map(c => it(c, false)).join('')}</div>` : ''}</div>`;
+  const k = h.indexOf('<div class="card'); return k >= 0 ? h.slice(0, k) + box + h.slice(k) : box + h; };
 }
 
 </script></body></html>
