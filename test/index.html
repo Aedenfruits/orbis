@@ -7624,10 +7624,10 @@ const ad = $('#fdAddr'); if (ad && a.full) ad.textContent = '📍 ' + a.full; } 
 /* CLIENT-ERROR-REPORT v1 */
 { const seen = new Set(); let n = 0;
 const rep = (place, msg) => { try { msg = String(msg || '').slice(0, 500); if (!msg || /ResizeObserver|Script error\.?$|NetworkError|Failed to fetch|Load failed|AbortError|timed out|cancelled/i.test(msg)) return;
-const k = place + '|' + msg.slice(0, 120); if (seen.has(k) || n >= 12 || !window.S || !S.me || !S.me.id || typeof sb === 'undefined') return; seen.add(k); n++;
+const k = place + '|' + msg.slice(0, 120); if (seen.has(k) || n >= 12 || typeof S === 'undefined' || !S.me || !S.me.id || typeof sb === 'undefined') return; seen.add(k); n++;
 sb.from('client_errors').insert({ employee_id: S.me.id, place: String(place).slice(0, 80), msg, ua: (navigator.userAgent || '').slice(0, 200) + ' · ' + (document.querySelector('meta[name="orbis-build"]')?.content || '') }).then(() => { }, () => { }); } catch { } };
-window.addEventListener('error', e => rep('view:' + (window.S && S.view || '?'), (e.message || '') + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno + ':' + e.colno : '')));
-window.addEventListener('unhandledrejection', e => { const r = e.reason; rep('promise:' + (window.S && S.view || '?'), r && (r.message || r.details || r.hint) ? (r.message || '') + (r.details ? ' · ' + r.details : '') : String(r)); });
+window.addEventListener('error', e => rep('view:' + (typeof S !== 'undefined' && S.view || '?'), (e.message || '') + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno + ':' + e.colno : '')));
+window.addEventListener('unhandledrejection', e => { const r = e.reason; rep('promise:' + (typeof S !== 'undefined' && S.view || '?'), r && (r.message || r.details || r.hint) ? (r.message || '') + (r.details ? ' · ' + r.details : '') : String(r)); });
 window.orbisReport = rep; }
 { const _tst = toast; toast = function (t, bad) { try { if (bad && /violat|policy|permission|row-level|null value|duplicate key|function|column|relation|syntax|JWT|undefined|not a function|Cannot read|is not defined|invalid input/i.test(String(t))) window.orbisReport && orbisReport('toast:' + (S.view || '?'), t); } catch { } return _tst.apply(this, arguments); }; }
 
@@ -7717,7 +7717,7 @@ function snowStart() { if (snow || matchMedia('(prefers-reduced-motion: reduce)'
  const tick = () => { if (!snow) return; if (!document.hidden) { c.clearRect(0, 0, W, H); for (const f of F) { f.y += f.s; f.w += .012; f.x += Math.sin(f.w) * .35; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } c.beginPath(); c.fillStyle = `rgba(255,255,255,${f.o})`; c.arc(f.x, f.y, f.r, 0, 6.283); c.fill(); } } raf = requestAnimationFrame(tick); }; tick(); }
 function snowStop() { cancelAnimationFrame(raf); snow?.remove(); snow = null; }
 let manT = 0;
-function manLoop() { clearTimeout(manT); if (!xmOn()) return; let m = XMQ('.xm-man'); if (!m) { document.body.insertAdjacentHTML('beforeend', MAN); m = XMQ('.xm-man'); } if (window.S && S.view === 'punch') { m.classList.add('on'); setTimeout(() => m.classList.remove('on'), 4200); } manT = setTimeout(manLoop, 26000); }
+function manLoop() { clearTimeout(manT); if (!xmOn()) return; let m = XMQ('.xm-man'); if (!m) { document.body.insertAdjacentHTML('beforeend', MAN); m = XMQ('.xm-man'); } if (typeof S !== 'undefined' && S.view === 'punch') { m.classList.add('on'); setTimeout(() => m.classList.remove('on'), 4200); } manT = setTimeout(manLoop, 26000); }
 function decorate() { if (!xmOn()) return;
  document.querySelectorAll('.alg').forEach(a => { if (a.querySelector('.xm-hat') || a.closest('.authbox')) return; if (getComputedStyle(a).position === 'static') a.style.position = 'relative'; a.insertAdjacentHTML('beforeend', HAT); });
  document.querySelectorAll('.pb').forEach(pb => { if (pb.querySelector('.xm-lights')) return; pb.insertAdjacentHTML('afterbegin', PILE + LIGHTS + STAR + GIFT + BELL); });
@@ -7732,5 +7732,65 @@ document.addEventListener('click', e => { const g = e.target.closest('.xm-gift')
 function burst() { const w = document.createElement('div'); w.className = 'xm-burst'; w.innerHTML = Array.from({ length: 26 }, (_, i) => { const a = i / 26 * 6.283, r = 120 + (i % 4) * 45; return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;--r:${(i % 2 ? 1 : -1) * 120}deg;animation-delay:${(i % 5) * .06}s;color:${['#fff', '#f7cf5d', '#ff6378', '#9be7c0'][i % 4]};font-size:${14 + (i % 3) * 7}px">${['❄', '✦', '★', '❄'][i % 4]}</i>`; }).join(''); document.body.appendChild(w); setTimeout(() => w.remove(), 2400); document.querySelectorAll('.xm-bell').forEach(b => { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }); }
 if (typeof celebrate === 'function') { const _ce = celebrate; celebrate = function () { if (xmOn()) { try { burst(); } catch { } } return _ce.apply(this, arguments); }; }
 if (document.readyState !== 'loading') xmApply(); else addEventListener('DOMContentLoaded', xmApply);
+}
+
+/* XMAS-MODE v3 extras: icicles, snow drift, sparkle trail, my Christmas tree, hats on photos, gift bursts, star easter egg, New Year fireworks */
+document.head.insertAdjacentHTML('beforeend', `<style id="xmcss3">
+html.xmas header.top{overflow:visible!important}
+html.xmas header.top::after{content:'';position:absolute;left:0;right:0;bottom:-13px;height:14px;pointer-events:none;z-index:40;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 0H120V2 L116 2 114 11 112 2 L104 2 103 7 101 2 L92 2 90 13 88 2 L78 2 77 6 75 2 L66 2 64 10 62 2 L52 2 51 6 49 2 L40 2 38 12 36 2 L27 2 26 7 24 2 L14 2 12 10 10 2 L0 2Z' fill='%23e8f4ff' opacity='.92'/%3E%3C/svg%3E") repeat-x;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+html.xmas .mtop{overflow:visible!important}
+.xm-drift{position:absolute;left:0;right:0;bottom:0;width:100%;height:34px;pointer-events:none;z-index:1}
+html.xmas nav.side{padding-bottom:40px!important}
+.xm-spk{position:fixed;width:8px;height:8px;margin:-4px 0 0 -4px;pointer-events:none;z-index:9998;background:radial-gradient(circle,#fff8d6 0 20%,#f7cf5d 45%,transparent 70%);border-radius:50%;animation:xmSpk .9s ease-out forwards}
+@keyframes xmSpk{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.xm-tree-card{display:flex;gap:18px;align-items:center;max-width:640px;width:100%;margin:14px auto 0;padding:16px 20px;border-radius:22px;background:linear-gradient(150deg,#123d2f,#0c2a21)!important;border:1px solid rgba(242,196,90,.22);color:#e9f3ee;position:relative;overflow:hidden}
+.xm-tree-card svg.tr{width:96px;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.xm-tree-card b{font-size:17px;display:block;color:#ffe7a3}
+.xm-tree-card p{margin:4px 0 0;font-size:14px;color:#b9d6c8}
+.xm-tree-card .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.1);margin-top:10px;overflow:hidden}
+.xm-tree-card .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#e8344a,#f7cf5d);transition:width .8s}
+.xm-tree-card .bb{animation:xmTw 2s ease-in-out infinite}
+.xm-tree-card .tstar{transform-origin:48px 14px;transition:filter .6s}
+.xm-tree-card.lit .tstar{filter:drop-shadow(0 0 8px #ffe08a) drop-shadow(0 0 16px #f7cf5d);animation:xmSpin 8s linear infinite}
+.xm-ahat{position:absolute;left:-18%;top:-34%;width:62%;transform:rotate(-20deg);pointer-events:none;z-index:2}
+.xm-fw{position:fixed;inset:0;pointer-events:none;z-index:9997}
+.xm-star{pointer-events:auto!important;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.xm-spk,.xm-fw{display:none}}
+</style>`);
+{
+const on = () => document.documentElement.classList.contains('xmas'), Q = s => document.querySelector(s);
+const ist = () => { const d = new Date(Date.now() + 19800000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours() }; };
+/* snow drift at the bottom (PC) */
+const DRIFT = `<svg class="xm-drift" width="100%" height="34" viewBox="0 0 1200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 V18 Q60 6 130 16 T270 14 T420 18 T560 12 T700 17 T850 11 T1000 16 T1120 12 T1200 15 V30Z" fill="#eef6ff" opacity=".9"/><path d="M0 30 V24 Q90 16 180 22 T380 21 T600 23 T820 20 T1040 23 T1200 21 V30Z" fill="#fff"/></svg>`;
+/* sparkle trail (PC mouse only) */
+let lastSp = 0;
+addEventListener('pointermove', e => { if (!on() || e.pointerType !== 'mouse') return; const t = performance.now(); if (t - lastSp < 45) return; lastSp = t; const s = document.createElement('i'); s.className = 'xm-spk'; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.style.setProperty('--dx', (Math.random() * 30 - 15) + 'px'); s.style.setProperty('--dy', (10 + Math.random() * 24) + 'px'); document.body.appendChild(s); setTimeout(() => s.remove(), 950); }, { passive: true });
+/* my Christmas tree — gets a bauble for every hour worked today, star lights up when the day is done */
+const BCOL = ['#e8344a', '#f7cf5d', '#8cc8ff', '#ff8fb0', '#7ee0a8', '#f7cf5d', '#e8344a', '#ffffff', '#8cc8ff'];
+const BPOS = [[38, 40], [58, 42], [30, 58], [50, 60], [68, 62], [24, 78], [42, 80], [62, 82], [76, 84]];
+function treeSVG(n, lit) { return `<svg class="tr" viewBox="0 0 96 110" aria-hidden="true"><defs><linearGradient id="xtg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb071"/><stop offset="1" stop-color="#16603b"/></linearGradient></defs><rect x="42" y="92" width="12" height="14" rx="2" fill="#7a4d26"/><polygon points="48,14 80,52 64,52 88,80 66,80 92,96 4,96 30,80 8,80 32,52 16,52" fill="url(#xtg)" stroke="#0f4a2c" stroke-width="1.2"/><path d="M20 66 Q48 76 78 62 M14 88 Q48 98 84 86" stroke="#f7cf5d" stroke-width="1.4" fill="none" opacity=".75"/>${BPOS.map((p, i) => i < n ? `<circle class="bb" cx="${p[0]}" cy="${p[1]}" r="4.2" fill="${BCOL[i]}" style="animation-delay:${i * .22}s"/><circle cx="${p[0] - 1.3}" cy="${p[1] - 1.3}" r="1.1" fill="#fff" opacity=".8"/>` : `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="none" stroke="rgba(255,255,255,.22)" stroke-dasharray="2 2"/>`).join('')}<g class="tstar"><polygon points="48,2 51.5,11 61,11 53.5,16.5 56.5,26 48,20 39.5,26 42.5,16.5 35,11 44.5,11" fill="${lit ? '#f7cf5d' : '#6c7a70'}" stroke="${lit ? '#c98f1d' : '#4f5a53'}" stroke-width="1"/></g></svg>`; }
+function treeCard() { const pb = Q('.pb'); if (!pb) return; const big = Q('.pbbig')?.textContent || '', m = big.match(/(\d+)\s*h\s*(\d+)\s*m/i), mins = m ? +m[1] * 60 + +m[2] : 0, n = Math.min(9, Math.floor(mins / 60)), done = /done for today|see you tomorrow|well done/i.test(pb.textContent);
+ const key = n + '|' + done; let c = Q('.xm-tree-card'); if (c && c.dataset.k === key) return;
+ const txt = done ? (n >= 8 ? 'Your tree is fully decorated and the star is shining. Merry Christmas! ✨' : 'The star is lit — see you tomorrow for more baubles.') : n === 0 ? 'Check in and work to decorate it. Every hour adds a bauble.' : `${9 - n} more bauble${9 - n === 1 ? '' : 's'} to go — keep going!`;
+ const html = `<div class="xm-tree-card ${done ? 'lit' : ''}" data-k="${key}">${treeSVG(n, done)}<div style="flex:1;min-width:0"><b>🎄 My Christmas tree</b><p>${n} of 9 baubles today. ${txt}</p><div class="bar"><i style="width:${Math.round(n / 9 * 100)}%"></i></div></div></div>`;
+ if (c) c.outerHTML = html; else pb.insertAdjacentHTML('afterend', html); }
+/* Santa hats on profile photos (bigger avatars only) */
+const AHAT = `<svg class="xm-ahat" viewBox="0 0 30 26" aria-hidden="true"><path d="M4 19 C6 7 15 1 23 4 C28 6 29 12 27 17 L21 18 Z" fill="#d81f3c"/><rect x="1.5" y="17" width="22" height="6.5" rx="3.2" fill="#fff"/><circle cx="27.5" cy="17.5" r="3.4" fill="#fff"/></svg>`;
+function hats() { document.querySelectorAll('.ava:not(.ib), .av, .lbav, .podium .avw > *').forEach(a => { if (a.querySelector('.xm-ahat') || a.closest('.xm-tree-card') || a.querySelector('svg.oi')) return; const r = a.getBoundingClientRect(); if (r.width < 34) return; const wrap = a.matches('img') ? a.parentElement : a; if (!wrap || wrap.querySelector(':scope > .xm-ahat')) return; if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative'; wrap.style.overflow = 'visible'; wrap.insertAdjacentHTML('beforeend', AHAT); }); }
+/* bursts: gifts on task done / approvals, stars from the hanging star */
+function burstAt(x, y, set, n) { const w = document.createElement('div'); w.className = 'xm-burst'; w.innerHTML = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, r = 70 + (i % 3) * 40; return `<i style="left:${x}px;top:${y}px;--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;--r:${(i % 2 ? 1 : -1) * 90}deg;animation-delay:${(i % 4) * .05}s;font-size:${14 + (i % 3) * 6}px">${set[i % set.length]}</i>`; }).join(''); document.body.appendChild(w); setTimeout(() => w.remove(), 2200); }
+if (typeof toast === 'function') { const _tx = toast; toast = function (t, bad) { try { if (on() && !bad && /done|completed|finished|approved|sent for review|saved/i.test(String(t))) burstAt(innerWidth / 2, innerHeight - 120, ['🎁', '✨', '⭐', '❄'], 16); } catch { } return _tx.apply(this, arguments); }; }
+document.addEventListener('click', e => { const st = e.target.closest('.xm-star'); if (st && on()) { const r = st.getBoundingClientRect(); burstAt(r.left + r.width / 2, r.top + r.height / 2, ['⭐', '✦', '✨'], 18); } const lg = e.target.closest('.xm-hat'); if (lg && on()) document.querySelectorAll('.xm-bell').forEach(b => { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }); }, true);
+/* New Year fireworks: 31 Dec after 11 PM and all of 1 Jan, once per day */
+function fireworks() { const n = ist(); if (!((n.m === 12 && n.d === 31 && n.h >= 23) || (n.m === 1 && n.d === 1))) return; const k = 'xmfw' + n.y + n.m + n.d; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, 1); } catch { } if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+ const c = document.createElement('canvas'); c.className = 'xm-fw'; document.body.appendChild(c); const x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight, P = []; let t = 0;
+ const boom = () => { const cx = W * (.2 + Math.random() * .6), cy = H * (.15 + Math.random() * .35), col = ['#f7cf5d', '#ff5a6e', '#8cc8ff', '#7ee0a8', '#ffffff'][Math.floor(Math.random() * 5)]; for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, v = 1.5 + Math.random() * 4; P.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 70 + Math.random() * 30, c: col }); } };
+ const tick = () => { t++; if (t < 260 && t % 26 === 1) boom(); x.fillStyle = 'rgba(0,0,0,.18)'; x.globalCompositeOperation = 'destination-out'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; for (const p of P) { p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.l--; if (p.l > 0) { x.fillStyle = p.c; x.globalAlpha = Math.min(1, p.l / 40); x.fillRect(p.x, p.y, 2.4, 2.4); } } x.globalAlpha = 1; for (let i = P.length - 1; i >= 0; i--) if (P[i].l <= 0) P.splice(i, 1); if (t < 360 || P.length) requestAnimationFrame(tick); else c.remove(); }; tick();
+ setTimeout(() => typeof toast === 'function' && toast(`🎆 Happy New Year ${n.m === 1 ? n.y : n.y + 1}!`), 600); }
+function extras() { if (!on()) { document.querySelectorAll('.xm-drift,.xm-tree-card,.xm-ahat').forEach(e => e.remove()); return; } const ns = Q('nav.side'); if (ns && !ns.querySelector('.xm-drift')) ns.insertAdjacentHTML('beforeend', DRIFT); if (typeof S !== 'undefined' && S.view === 'punch') treeCard(); else Q('.xm-tree-card')?.remove(); hats(); }
+const _xa = window.xmApply; window.xmApply = () => { try { _xa && _xa(); } catch { } extras(); if (on()) fireworks(); };
+let pend = 0; new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { extras(); } catch { } }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+setInterval(() => { try { on() && extras(); } catch { } }, 60000);
+if (document.readyState !== 'loading') xmApply(); else addEventListener('DOMContentLoaded', () => xmApply());
 }
 </script></body></html>
