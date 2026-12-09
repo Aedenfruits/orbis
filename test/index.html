@@ -7997,7 +7997,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('#xcP
 {
 const inSeason = () => { try { return typeof xmSeason === 'function' ? xmSeason() : true; } catch { return true; } };
 const yr = () => new Date(Date.now() + 19800000).getUTCFullYear();
-const E = id => { try { return (typeof empById === 'function' && empById(id)) || null; } catch { return null; } };
+const E = id => { try { const e = (typeof empById === 'function' && empById(id)) || null; return e && e.access === 'dev' ? { ...e, name: 'ORBIS Developer', dept: '', office: '' } : e; } catch { return null; } };
 let W = null, ld = null;
 async function load(force) { if (!S?.me?.id) return []; if (W && !force) return W; if (ld && !force) return ld;
   ld = q(sb.from('xmas_wall').select('*').eq('yr', yr()).order('created_at', { ascending: false })).then(r => (W = r || [])).catch(() => (W = [])).finally(() => { ld = null; }); return ld; }
@@ -8031,7 +8031,7 @@ function writeDlg() { if (!inSeason()) return toast('Christmas cards open in Dec
   `<button class="btn" id="xwPrev">👀 Preview</button><button class="btn pri" id="xwGo">${m ? 'Save card' : 'Post my card 💌'}</button>`); }
 window.xwWrite = writeDlg;
 function bigCard(c) { const e = E(c.from_emp); openXCard({ title: 'Merry Christmas', msg: c.msg, from: '— ' + (e?.name || 'A colleague') + (e?.dept && !String(e?.name || '').toLowerCase().includes(String(e.dept).toLowerCase()) ? '\n' + e.dept : '') });
-  const w = document.querySelector('.xc-wrap'); if (!w) return; const d = w.querySelector('.xc-dear'); if (d) d.textContent = 'Dear Aeden family,'; const sb2 = w.querySelector('.xc-sub'); if (sb2) sb2.textContent = 'A Christmas card from ' + String(e?.name || 'a colleague').split(' ')[0]; }
+  const w = document.querySelector('.xc-wrap'); if (!w) return; const d = w.querySelector('.xc-dear'); if (d) d.textContent = 'Dear Aeden family,'; const sb2 = w.querySelector('.xc-sub'); if (sb2) sb2.textContent = 'A Christmas card from ' + (e?.access === 'dev' ? 'the ORBIS Developer' : String(e?.name || 'a colleague').split(' ')[0]); }
 document.addEventListener('click', async e => {
   const s = e.target.closest('[data-xws]'); if (s) { $('#xw_m').value = s.dataset.xws; return; }
   if (e.target.closest('[data-xww]')) { e.preventDefault(); e.stopPropagation(); await load(); writeDlg(); return; }
