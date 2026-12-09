@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796808494"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796808521"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -7431,8 +7431,6 @@ const ad = $('#fdAddr'); if (ad && a.full) ad.textContent = '📍 ' + a.full; } 
 const rep = (place, msg) => { try { msg = String(msg || '').slice(0, 500); if (!msg || /ResizeObserver|Script error\.?$|NetworkError|Failed to fetch|Load failed|AbortError|timed out|cancelled/i.test(msg)) return;
 const k = place + '|' + msg.slice(0, 120); if (seen.has(k) || n >= 12 || typeof S === 'undefined' || !S.me || !S.me.id || typeof sb === 'undefined') return; seen.add(k); n++;
 sb.from('client_errors').insert({ employee_id: S.me.id, place: String(place).slice(0, 80), msg, ua: (navigator.userAgent || '').slice(0, 200) + ' · ' + (document.querySelector('meta[name="orbis-build"]')?.content || '') }).then(() => { }, () => { }); } catch { } };
-window.addEventListener('error', e => rep('view:' + (typeof S !== 'undefined' && S.view || '?'), (e.message || '') + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno + ':' + e.colno : '')));
-window.addEventListener('unhandledrejection', e => { const r = e.reason; rep('promise:' + (typeof S !== 'undefined' && S.view || '?'), r && (r.message || r.details || r.hint) ? (r.message || '') + (r.details ? ' · ' + r.details : '') : String(r)); });
 window.orbisReport = rep; }
 { const _tst = toast; toast = function (t, bad) { try { if (bad && /violat|policy|permission|row-level|null value|duplicate key|function|column|relation|syntax|JWT|undefined|not a function|Cannot read|is not defined|invalid input/i.test(String(t))) window.orbisReport && orbisReport('toast:' + (S.view || '?'), t); } catch { } return _tst.apply(this, arguments); }; }
 </script></body></html>
