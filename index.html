@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796808521"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796809207"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1034,10 +1034,11 @@ if (!S.splashed) { S.splashed = true; await Promise.race([today, new Promise(r =
 await Promise.race([today, new Promise(r => setTimeout(r, 1500))]);
 route(); flushQueue(); autoBackup(); startReminders(); refreshBadges();
 }
-function lsTheme() { try { return localStorage.getItem('orbis.theme') || 'light'; } catch { return 'light'; } }
-function applyTheme() { const t = lsTheme(), d = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d ? '#0b1020' : (m.dataset.light || (m.dataset.light = m.content)); }
+const xmSeason = () => { const d = new Date(Date.now() + 19800000), m = d.getUTCMonth() + 1; return m === 12 || (m === 1 && d.getUTCDate() <= 7); };
+function lsTheme() { try { const t = localStorage.getItem('orbis.theme') || 'light'; return t === 'xmas' && !xmSeason() ? 'light' : t; } catch { return 'light'; } }
+function applyTheme() { const t = lsTheme(), d = t === 'dark' || t === 'xmas' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); document.documentElement.classList.toggle('xmas', t === 'xmas'); try { window.xmApply && xmApply(); } catch { } const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d ? '#0b1020' : (m.dataset.light || (m.dataset.light = m.content)); }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch { }
-document.addEventListener('click', e => { const b = e.target.closest('[data-theme-cyc]'); if (!b) return; const n = { light: 'dark', dark: 'auto', auto: 'light' }[lsTheme()]; try { localStorage.setItem('orbis.theme', n); } catch { } applyTheme(); const x = b.querySelector('b'); if (x) x.textContent = { light: 'Light', dark: 'Dark', auto: 'Auto' }[n]; toast({ light: '☀ Light mode', dark: '🌙 Dark mode', auto: 'Auto: follows your phone/PC setting' }[n]); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-theme-cyc]'); if (!b) return; const n = { light: 'dark', dark: 'auto', auto: xmSeason() ? 'xmas' : 'light', xmas: 'light' }[lsTheme()] || 'light'; try { localStorage.setItem('orbis.theme', n); } catch { } applyTheme(); const x = b.querySelector('b'); if (x) x.textContent = { light: 'Light', dark: 'Dark', auto: 'Auto', xmas: '🎄 Christmas' }[n]; toast({ light: '☀ Light mode', dark: '🌙 Dark mode', auto: 'Auto: follows your phone/PC setting', xmas: '🎄 Christmas mode — Merry Christmas!' }[n]); });
 
 /* DARK-SAFETY-NET: in dark mode, any light box or dark-on-dark text that appears anywhere is fixed on the fly */
 (() => { const lum = c => { const m = (c || '').match(/[\d.]+/g); if (!m || m.length < 3) return null; if (m.length > 3 && +m[3] < .5) return null; return (.2126 * m[0] + .7152 * m[1] + .0722 * m[2]) / 255; };
@@ -1146,7 +1147,7 @@ function shell(body) {
 const nav = navList().map(([k, l, i]) => `<a href="#${k}" class="${S.view === k ? 'on' : ''}"><span class="ni">${navIco(k, i)}</span>${l}</a>`).join('');
 const qn = queue().length;
 return `<header class="top"><div class="alg">${LOGO}</div><div class="brand"><b>ORBIS</b><small>Everything. Connected.</small></div>
-<div class="who"><button class="btn sm inst" type="button" ${S.canInstall || !isStandalone() ? '' : 'hidden'}>⬇ Install app</button>${qn ? `<span class="chip warn">⏳ ${qn} waiting to sync</span>` : ''}${navigator.onLine ? '' : '<span class="chip crit">Offline</span>'}<button class="mebtn hide-s" data-photo="${S.me.id}" title="My photo">${avatarHTML(S.me, 'xs')}${esc(S.me.name)}</button><button class="btn sm" data-theme-cyc title="Appearance: Light / Dark / Auto">◐ <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto' }[lsTheme()]}</b></button><button class="btn sm" onclick="pwDlg()" title="Change my password">🔑</button><button class="btn sm" onclick="signOut()">Sign out</button></div></header>
+<div class="who"><button class="btn sm inst" type="button" ${S.canInstall || !isStandalone() ? '' : 'hidden'}>⬇ Install app</button>${qn ? `<span class="chip warn">⏳ ${qn} waiting to sync</span>` : ''}${navigator.onLine ? '' : '<span class="chip crit">Offline</span>'}<button class="mebtn hide-s" data-photo="${S.me.id}" title="My photo">${avatarHTML(S.me, 'xs')}${esc(S.me.name)}</button><button class="btn sm" data-theme-cyc title="Appearance: Light / Dark / Auto / Christmas">◐ <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto', xmas: '🎄 Christmas' }[lsTheme()]}</b></button><button class="btn sm" onclick="pwDlg()" title="Change my password">🔑</button><button class="btn sm" onclick="signOut()">Sign out</button></div></header>
 <nav class="side">${nav}</nav><main id="main">${body}</main><nav class="bottom">${nav}</nav>`;
 }
 const VIEWS = {};
@@ -2999,7 +3000,7 @@ p.innerHTML = `<div class="msgrab"></div>${MGROUPS.map(([g, ks]) => { const it =
 } else {
 const e = S.me;
 p.innerHTML = `<div class="msgrab"></div><div class="mme">${avatarHTML(e, 'lg')}<div><b>${esc(e.name)}</b><small>${esc(e.code)}${e.desig ? ' · ' + esc(e.desig) : ''}</small><small>${esc([e.dept, e.office].filter(Boolean).join(' · '))}</small></div></div>
-<div class="mlist"><button data-photo="${e.id}" data-msclose>${ico('photo')}<span>My photo</span></button><button onclick="pwDlg()" data-msclose>${ico('key')}<span>Change password</span></button><button data-theme-cyc><svg class="oi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Appearance: <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto' }[lsTheme()]}</b></span></button>
+<div class="mlist"><button data-photo="${e.id}" data-msclose>${ico('photo')}<span>My photo</span></button><button onclick="pwDlg()" data-msclose>${ico('key')}<span>Change password</span></button><button data-theme-cyc><svg class="oi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Appearance: <b>${{ light: 'Light', dark: 'Dark', auto: 'Auto', xmas: '🎄 Christmas' }[lsTheme()]}</b></span></button>
 ${S.canInstall || !isStandalone() ? `<button class="inst" data-msclose>${ico('install')}<span>Install ORBIS on this ${onMobile() ? 'phone' : 'computer'}</span></button>` : ''}<button id="notifOn" data-msclose>${ico('bell')}<span>${lsGet('pushOn', false) && window.Notification?.permission === 'granted' ? 'Notifications on · send a test' : 'Turn on notifications'}</span></button>
 <button class="danger" onclick="signOut()" data-msclose>${ico('signout')}<span>Sign out</span></button></div><p class="small muted center">ORBIS · Aeden Fruits International</p>`;
 }
@@ -7433,4 +7434,181 @@ const k = place + '|' + msg.slice(0, 120); if (seen.has(k) || n >= 12 || typeof 
 sb.from('client_errors').insert({ employee_id: S.me.id, place: String(place).slice(0, 80), msg, ua: (navigator.userAgent || '').slice(0, 200) + ' · ' + (document.querySelector('meta[name="orbis-build"]')?.content || '') }).then(() => { }, () => { }); } catch { } };
 window.orbisReport = rep; }
 { const _tst = toast; toast = function (t, bad) { try { if (bad && /violat|policy|permission|row-level|null value|duplicate key|function|column|relation|syntax|JWT|undefined|not a function|Cannot read|is not defined|invalid input/i.test(String(t))) window.orbisReport && orbisReport('toast:' + (S.view || '?'), t); } catch { } return _tst.apply(this, arguments); }; }
+
+/* XMAS-MODE v2 — a full Christmas theme, picked from Appearance (Light / Dark / Auto / Christmas) */
+document.head.insertAdjacentHTML('beforeend', `<style id="xmcss">
+html.xmas{--bg:#0a1d18;--card:#10291f;--line:#1f4636;--muted:#a3c4b6;--pink:#e8344a;color-scheme:dark}
+html.xmas body{background:radial-gradient(1100px 520px at 85% -8%,rgba(232,52,74,.18),transparent 62%),radial-gradient(900px 480px at -5% 0%,rgba(242,196,90,.10),transparent 60%),linear-gradient(180deg,#0b231c,#081712)!important;background-attachment:fixed!important}
+html.xmas header.top,html.xmas .mtop{background:rgba(9,30,23,.94)!important;border-color:#1f4636!important}
+html.xmas nav.side{background:linear-gradient(180deg,#0f3a2b 0%,#0b2a20 55%,#4a0f1e 100%)!important}
+html.xmas nav.bottom,html.xmas nav.mtab,html.xmas .mtab{background:#0b241c!important;border-color:#1f4636!important}
+html.xmas nav.side a:not(.btn):not(.htile),html.xmas nav.side a :is(span,b,small){color:#d9e7df!important}
+html.xmas .mtab a:not(.btn):not(.htile){color:#cfe0d7!important}
+html.xmas nav.side a.on:not(.btn):not(.htile){color:#ffe7a3!important}
+html.xmas nav.side a svg{color:#9fd3b6}
+html.xmas nav.side a.on,html.xmas nav.side a.on :is(span,b){background:rgba(242,196,90,.13)!important;box-shadow:inset 3px 0 0 #f2c45a!important;color:#ffe7a3!important}
+html.xmas nav.side a.on :is(span,b){background:none!important;box-shadow:none!important}
+html.xmas nav.side a.on svg,html.xmas .mtab .on svg{color:#f2c45a!important}
+html.xmas .mtab .on,html.xmas .mtab .on span{color:#ffe7a3!important}
+html.xmas body .btn.pri{background:#c8162f!important;border-color:#c8162f!important;color:#fff!important}
+html.xmas body .btn.pri *{color:#fff!important}
+html.xmas .card{background:var(--card)!important;border-color:var(--line)!important;box-shadow:0 0 0 1px rgba(255,255,255,.02),0 14px 32px -18px rgba(0,0,0,.6),inset 0 0 22px rgba(170,215,255,.04)!important}
+html.xmas .eyebrow{color:#f2c45a!important}
+html.xmas body .phnudge{background:var(--card)!important;border-color:var(--line)!important}
+html.xmas body :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]){background:#0d251e!important;border-color:#24503f!important;color:#e8f1ec!important}
+html.xmas body :is(.seg,.tkvw){background:#0d251e!important;border-color:#1f4636!important}
+html.xmas body :is(.seg,.tkvw) button.on{background:#f2c45a!important;color:#1a1405!important}
+html.xmas body .dlg,html.xmas body dialog{background:#10291f!important;border-color:#1f4636!important}
+
+html.xmas .chip.good{background:rgba(47,158,107,.18)!important;color:#8fe0b6!important}
+html.xmas .pb{position:relative;overflow:visible!important;background:linear-gradient(160deg,#105239 0%,#0b3427 52%,#3d0d1a 135%)!important;box-shadow:0 0 0 1px rgba(242,196,90,.18),0 30px 60px -24px rgba(200,22,47,.55)!important}
+html.xmas .pbbig{color:#fff!important;text-shadow:0 0 18px rgba(242,196,90,.25)}
+html.xmas .pbbig :is(span,b,em):first-child{color:#ff6378}
+html.xmas .pbt{background:rgba(255,255,255,.08)!important;overflow:visible}
+html.xmas .pbt::before{content:'';position:absolute;left:0;right:0;top:-5px;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='24'%3E%3Cpath d='M0 9 Q15 19 30 9 T60 9' stroke='%232f8a55' stroke-width='5' fill='none'/%3E%3Cpath d='M0 8 Q15 17 30 8 T60 8' stroke='%2346b072' stroke-width='2' fill='none' opacity='.7'/%3E%3Ccircle cx='15' cy='15' r='3.6' fill='%23e8344a'/%3E%3Ccircle cx='45' cy='15' r='3.6' fill='%23f2c45a'/%3E%3Ccircle cx='14' cy='14' r='1' fill='%23fff' opacity='.8'/%3E%3Ccircle cx='44' cy='14' r='1' fill='%23fff' opacity='.8'/%3E%3C/svg%3E") repeat-x;opacity:.9;pointer-events:none}
+html.xmas .pbf{background:linear-gradient(90deg,rgba(200,22,47,.65),rgba(242,196,90,.75))!important;z-index:1}
+html.xmas .pbdot{background:none!important;box-shadow:none!important;width:34px!important;height:34px!important;margin:-17px 0 0 -17px!important;z-index:2}
+html.xmas .pbdot::after{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M0-11 L3.2-3.6 11.2-3.4 4.9 1.6 7.1 9.4 0 4.9 -7.1 9.4 -4.9 1.6 -11.2-3.4 -3.2-3.6Z' fill='%23f7cf5d' stroke='%23c98f1d' stroke-width='.8'/%3E%3Cpath d='M0-7 L1.5-3 -1.5-3Z' fill='%23fff6cf'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 6px rgba(247,207,93,.85));animation:xmSpin 6s linear infinite}
+@keyframes xmSpin{to{transform:rotate(360deg)}}
+html.xmas .xm-cane{background:repeating-linear-gradient(-45deg,#d7193a 0 12px,#fff 12px 17px,#d7193a 17px 29px)!important;color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.55);border-color:transparent!important}
+html.xmas .xm-cane *{color:#fff!important}
+.xm-hat{position:absolute;left:0;top:0;transform:rotate(-18deg);transform-origin:60% 80%;pointer-events:auto;cursor:pointer;z-index:2}
+.xm-lights{position:absolute;left:18px;right:18px;top:-7px;height:22px;pointer-events:none;z-index:3}
+.xm-lights svg{position:absolute;inset:0;width:100%;height:100%}
+.xm-lights i{position:absolute;top:6px;width:8px;height:11px;margin-left:-4px;border-radius:50% 50% 45% 45%/55% 55% 45% 45%;animation:xmTw 1.8s ease-in-out infinite}
+.xm-lights i::before{content:'';position:absolute;left:2px;top:-3px;width:4px;height:4px;border-radius:1px;background:#3b4a42}
+@keyframes xmTw{0%,100%{opacity:1;box-shadow:0 0 9px currentColor}50%{opacity:.5;box-shadow:0 0 2px currentColor}}
+.xm-pile{position:absolute;left:-2px;top:-8px;width:calc(100% + 4px);height:20px;pointer-events:none;z-index:2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.xm-star{position:absolute;left:clamp(110px,44%,520px);top:-2px;width:46px;transform-origin:50% 0;animation:xmSw 3.2s ease-in-out infinite;pointer-events:none;z-index:3;filter:drop-shadow(0 0 10px rgba(247,207,93,.55))}
+@keyframes xmSw{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.xm-chip{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;color:#ffe08a;background:rgba(242,196,90,.14);border:1px solid rgba(242,196,90,.38)}
+.xm-gift{position:absolute;right:22px;top:76px;width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;z-index:3}
+.xm-gift svg{width:100%;height:100%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.xm-gift .lid{transform-origin:20% 100%;transition:transform .35s}
+.xm-gift:hover .lid{transform:rotate(-16deg) translateY(-2px)}
+.xm-gift.open .lid{transform:rotate(-34deg) translateY(-5px)}
+.xm-bell{position:absolute;right:76px;top:80px;width:30px;transform-origin:50% 0;pointer-events:none;z-index:3}
+.xm-bell.ring{animation:xmRing 1.1s ease-in-out 2}
+@keyframes xmRing{0%,100%{transform:rotate(0)}15%{transform:rotate(22deg)}30%{transform:rotate(-20deg)}45%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}75%{transform:rotate(3deg)}}
+.xm-tree{margin-left:auto;font-size:13px;filter:drop-shadow(0 0 4px rgba(120,220,150,.45))}
+.mtab .xm-tree{position:absolute;top:2px;right:calc(50% - 20px);font-size:11px;margin:0}
+.xm-snow{position:fixed;inset:0;pointer-events:none;z-index:5}
+.xm-man{position:fixed;left:10px;bottom:62px;width:58px;z-index:6;pointer-events:none;transform:translateY(140%);transition:transform .9s cubic-bezier(.22,1,.36,1)}
+.xm-man.on{transform:translateY(12%)}
+@media (min-width:900px){.xm-man{left:244px!important;bottom:0}}
+.xm-burst{position:fixed;inset:0;pointer-events:none;z-index:9999}
+.xm-burst i{position:absolute;left:50%;top:55%;font-style:normal;animation:xmBu 1.9s ease-out forwards;opacity:0}
+@keyframes xmBu{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}12%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1) rotate(var(--r));opacity:0}}
+.xm-holly{position:absolute;right:-6px;top:-10px;width:34px;pointer-events:none}
+@media (prefers-reduced-motion:reduce){html.xmas *,html.xmas *::before,html.xmas *::after{animation:none!important;transition:none!important}.xm-snow{display:none}}
+</style>`);
+{
+const XMQ = s => document.querySelector(s), xmOn = () => document.documentElement.classList.contains('xmas');
+const HAT = `<svg class="xm-hat" viewBox="0 0 30 26" aria-hidden="true"><defs><linearGradient id="xmhr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4058"/><stop offset="1" stop-color="#b3122b"/></linearGradient></defs><path d="M4 19 C6 7 15 1 23 4 C28 6 29 12 27 17 L21 18 Z" fill="url(#xmhr)"/><path d="M23 4 C28 5 30 10 28 15" stroke="#ff6b7d" stroke-width="1" fill="none" opacity=".6"/><rect x="1.5" y="17" width="22" height="6.5" rx="3.2" fill="#fff"/><circle cx="27.5" cy="17.5" r="3.4" fill="#fff"/></svg>`;
+const STAR = `<svg class="xm-star" viewBox="0 0 46 96" aria-hidden="true"><line x1="23" y1="0" x2="23" y2="18" stroke="#e8d9a8" stroke-width="1.2"/><defs><linearGradient id="xmsg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c2"/><stop offset=".5" stop-color="#f7cf5d"/><stop offset="1" stop-color="#c98f1d"/></linearGradient></defs><polygon points="23,18 28,32 43,32 31,41 36,56 23,47 10,56 15,41 3,32 18,32" fill="url(#xmsg)" stroke="#b07a14" stroke-width=".9"/><polygon points="23,25 26,33 20,33" fill="#fff8dc" opacity=".9"/><circle cx="23" cy="38" r="3.6" fill="#e8344a"/><g stroke="#f7cf5d" stroke-width="1.5" stroke-linecap="round"><line x1="14" y1="57" x2="11" y2="86"/><line x1="23" y1="51" x2="23" y2="94"/><line x1="32" y1="57" x2="35" y2="86"/></g><circle cx="11" cy="88" r="2" fill="#e8344a"/><circle cx="23" cy="95" r="2" fill="#f7cf5d"/><circle cx="35" cy="88" r="2" fill="#e8344a"/></svg>`;
+const PILE = `<svg class="xm-pile" width="100%" height="20" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 Q4 0 14 2 H186 Q196 0 200 8 V12 Q193 18 186 12 Q178 19 168 12 Q158 18 148 12 Q138 19 126 12 Q114 18 102 12 Q90 19 78 12 Q66 18 54 12 Q42 19 30 12 Q20 18 12 12 Q5 17 0 12Z" fill="#fff"/><path d="M14 4 H186" stroke="#dfe9f5" stroke-width="1.2"/></svg>`;
+const LC = ['#ff4d6d', '#f7cf5d', '#7ee0a8', '#8cc8ff', '#ff4d6d', '#f7cf5d', '#ffffff'];
+const LIGHTS = `<div class="xm-lights" aria-hidden="true"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0 3 Q5 10 10 4 T20 4 T30 4 T40 4 T50 4 T60 4 T70 4 T80 4 T90 4 T100 4" stroke="#24352d" stroke-width=".7" fill="none"/></svg>${Array.from({ length: 18 }, (_, i) => `<i style="left:${2.5 + i * 5.6}%;background:${LC[i % 7]};color:${LC[i % 7]};animation-delay:${(i % 5) * .32}s"></i>`).join('')}</div>`;
+const GIFT = `<button class="xm-gift" type="button" title="Open today's surprise" aria-label="Open today's surprise"><svg viewBox="0 0 44 44"><g class="lid"><rect x="3" y="11" width="38" height="10" rx="2" fill="#e8344a"/><rect x="19" y="11" width="6" height="10" fill="#f7cf5d"/><path d="M22 11 C15 1 6 6 12 11 M22 11 C29 1 38 6 32 11" stroke="#f7cf5d" stroke-width="2.6" fill="none"/></g><rect x="6" y="21" width="32" height="20" rx="2" fill="#c8162f"/><rect x="19" y="21" width="6" height="20" fill="#f7cf5d"/><rect x="6" y="21" width="32" height="3" fill="#000" opacity=".15"/></svg></button>`;
+const BELL = `<svg class="xm-bell" viewBox="0 0 30 34" aria-hidden="true"><defs><linearGradient id="xmbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#f2c45a"/><stop offset="1" stop-color="#b9831f"/></linearGradient></defs><path d="M15 1 v4" stroke="#c8162f" stroke-width="2.4" stroke-linecap="round"/><path d="M8 4 q7 5 14 0" stroke="#c8162f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 26 Q4 7 15 7 Q26 7 26 26 Z" fill="url(#xmbg)"/><rect x="2" y="25" width="26" height="4" rx="2" fill="#c98f1d"/><circle cx="15" cy="31" r="3" fill="#c98f1d"/><path d="M9 13 q2-4 6-4" stroke="#fffbe6" stroke-width="1.6" fill="none" opacity=".8"/></svg>`;
+const MAN = `<svg class="xm-man" viewBox="0 0 58 86" aria-hidden="true"><circle cx="29" cy="62" r="22" fill="#fff"/><circle cx="29" cy="28" r="15" fill="#fff"/><path d="M14 30 q15 10 30 0" stroke="#dfe9f5" stroke-width="2" fill="none"/><rect x="16" y="12" width="26" height="4" rx="1" fill="#1b1b2f"/><rect x="20" y="0" width="18" height="14" rx="2" fill="#1b1b2f"/><rect x="20" y="9" width="18" height="3" fill="#c8162f"/><circle cx="24" cy="25" r="2" fill="#1b1b2f"/><circle cx="34" cy="25" r="2" fill="#1b1b2f"/><path d="M29 29 l10 3 -10 2z" fill="#f08a2b"/><path d="M23 35 q6 4 12 0" stroke="#1b1b2f" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M10 42 h38 v6 h-38z" fill="#c8162f"/><path d="M38 46 l6 14 h-6 l-4-12z" fill="#c8162f"/><circle cx="29" cy="56" r="2.2" fill="#1b1b2f"/><circle cx="29" cy="66" r="2.2" fill="#1b1b2f"/><path d="M8 56 l-8-8 M50 56 l8-10" stroke="#6b4423" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+const MSGS = ['🎄 Merry Christmas! Have a wonderful day.', '⭐ You make Aeden shine. Thank you!', '🎁 Small steps every day bring big results.', '☕ Take your breaks — you deserve them.', '❄️ Stay cool, stay kind, stay awesome.', '🔔 Jingle all the way to Friday!', '🍰 Plum cake o\'clock is near!', '✨ Thank you for all your hard work this year.', '🎅 Santa says: you\'re on the nice list!', '🌟 Keep shining — the best is yet to come.', '🧣 Warm wishes to you and your family.', '🎉 Here\'s to a brilliant 2027!'];
+const istNow = () => { const d = new Date(Date.now() + 19800000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
+const chipTxt = () => { const n = istNow(); if (n.m === 12 && n.d < 25) { const left = 25 - n.d; return `🎄 ${left} day${left > 1 ? 's' : ''} to Christmas`; } if (n.m === 12 && n.d === 25) return '🎄 Merry Christmas!'; if (n.m === 12) return `✨ ${32 - n.d} day${32 - n.d > 1 ? 's' : ''} to New Year`; if (n.m === 1 && n.d <= 7) return `🎆 Happy New Year ${n.y}!`; return '🎄 Season\'s greetings'; };
+let snow = null, raf = 0;
+function snowStart() { if (snow || matchMedia('(prefers-reduced-motion: reduce)').matches) return; snow = document.createElement('canvas'); snow.className = 'xm-snow'; document.body.appendChild(snow); const c = snow.getContext('2d'); let W, H, F; const fit = () => { const r = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; snow.width = W * r; snow.height = H * r; c.setTransform(r, 0, 0, r, 0, 0); };
+ fit(); addEventListener('resize', fit); F = Array.from({ length: Math.round(Math.min(90, W / 14)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.4, s: .25 + Math.random() * .7, w: Math.random() * 6.28, o: .35 + Math.random() * .55 }));
+ const tick = () => { if (!snow) return; if (!document.hidden) { c.clearRect(0, 0, W, H); for (const f of F) { f.y += f.s; f.w += .012; f.x += Math.sin(f.w) * .35; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } c.beginPath(); c.fillStyle = `rgba(255,255,255,${f.o})`; c.arc(f.x, f.y, f.r, 0, 6.283); c.fill(); } } raf = requestAnimationFrame(tick); }; tick(); }
+function snowStop() { cancelAnimationFrame(raf); snow?.remove(); snow = null; }
+let manT = 0;
+function manLoop() { clearTimeout(manT); if (!xmOn()) return; let m = XMQ('.xm-man'); if (!m) { document.body.insertAdjacentHTML('beforeend', MAN); m = XMQ('.xm-man'); } if (typeof S !== 'undefined' && S.view === 'punch') { m.classList.add('on'); setTimeout(() => m.classList.remove('on'), 4200); } manT = setTimeout(manLoop, 26000); }
+function decorate() { if (!xmOn()) return;
+ document.querySelectorAll('.alg').forEach(a => { if (a.closest('.authbox')) return; const lg = a.querySelector('svg:not(.xm-hat), img'); if (!lg) return; const ar = a.getBoundingClientRect(), r = lg.getBoundingClientRect(); if (!r.width) return; if (getComputedStyle(a).position === 'static') a.style.position = 'relative'; a.style.overflow = 'visible';
+  let h = a.querySelector(':scope > .xm-hat'); if (!h) { a.insertAdjacentHTML('beforeend', HAT); h = a.querySelector(':scope > .xm-hat'); }
+  const w = Math.max(14, r.height * .78); h.style.width = w + 'px'; h.style.height = (w * .87) + 'px'; h.style.left = (r.left - ar.left - w * .12) + 'px'; h.style.top = (r.top - ar.top - w * .36) + 'px'; });
+ document.querySelectorAll('.pb').forEach(pb => { if (pb.querySelector('.xm-lights')) return; pb.insertAdjacentHTML('afterbegin', PILE + LIGHTS + STAR + GIFT + BELL); });
+ document.querySelectorAll('.pbhi').forEach(h => { if (h.dataset.xm === h.textContent) return; const n = istNow(); let t = h.textContent; if (n.m === 12 && (n.d === 24 || n.d === 25)) t = t.replace(/^(Hi|Hey|Hello|Good (morning|afternoon|evening)),?\s+/i, 'Merry Christmas, '); else if (!/^🎄/.test(t)) t = '🎄 ' + t; h.textContent = t; h.dataset.xm = t; if (!h.nextElementSibling?.classList.contains('xm-chip')) h.insertAdjacentHTML('afterend', `<span class="xm-chip">${chipTxt()}</span>`); });
+ document.querySelectorAll('.pb button, .pb .sw').forEach(b => { if (/check\s*(in|out)/i.test(b.textContent || '') && !b.classList.contains('xm-cane')) b.classList.add('xm-cane'); });
+ document.querySelectorAll('nav.side a, .mtab a, .mtab button').forEach(a => { if (a.querySelector('.xm-tree')) return; if (/^(Leave|Tasks)$/i.test((a.textContent || '').trim())) a.insertAdjacentHTML('beforeend', '<span class="xm-tree" aria-hidden="true">🎄</span>'); });
+}
+function undecorate() { document.querySelectorAll('.xm-hat,.xm-lights,.xm-pile,.xm-star,.xm-gift,.xm-bell,.xm-chip,.xm-tree,.xm-man').forEach(e => e.remove()); document.querySelectorAll('.xm-cane').forEach(e => e.classList.remove('xm-cane')); document.querySelectorAll('.pbhi[data-xm]').forEach(h => { h.textContent = h.textContent.replace(/^🎄 /, '').replace(/^Merry Christmas, /, 'Hi '); delete h.dataset.xm; }); }
+window.xmApply = () => { if (xmOn()) { decorate(); snowStart(); manLoop(); } else { undecorate(); snowStop(); clearTimeout(manT); } };
+let xmPend = 0; new MutationObserver(() => { if (!xmOn() || xmPend) return; xmPend = requestAnimationFrame(() => { xmPend = 0; decorate(); }); }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('click', e => { const g = e.target.closest('.xm-gift'); if (!g) return; e.stopPropagation(); g.classList.add('open'); const n = istNow(); toast(MSGS[(n.d + n.m * 31) % MSGS.length]); setTimeout(() => g.classList.remove('open'), 1600); }, true);
+function burst() { const w = document.createElement('div'); w.className = 'xm-burst'; w.innerHTML = Array.from({ length: 26 }, (_, i) => { const a = i / 26 * 6.283, r = 120 + (i % 4) * 45; return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;--r:${(i % 2 ? 1 : -1) * 120}deg;animation-delay:${(i % 5) * .06}s;color:${['#fff', '#f7cf5d', '#ff6378', '#9be7c0'][i % 4]};font-size:${14 + (i % 3) * 7}px">${['❄', '✦', '★', '❄'][i % 4]}</i>`; }).join(''); document.body.appendChild(w); setTimeout(() => w.remove(), 2400); document.querySelectorAll('.xm-bell').forEach(b => { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }); }
+if (typeof celebrate === 'function') { const _ce = celebrate; celebrate = function () { if (xmOn()) { try { burst(); } catch { } } return _ce.apply(this, arguments); }; }
+if (document.readyState !== 'loading') xmApply(); else addEventListener('DOMContentLoaded', xmApply);
+}
+
+/* XMAS-MODE v3 extras: icicles, snow drift, sparkle trail, my Christmas tree, hats on photos, gift bursts, star easter egg, New Year fireworks */
+document.head.insertAdjacentHTML('beforeend', `<style id="xmcss3">
+html.xmas header.top{overflow:visible!important}
+html.xmas header.top::after{content:'';position:absolute;left:0;right:0;bottom:-13px;height:14px;pointer-events:none;z-index:40;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 0H120V2 L116 2 114 11 112 2 L104 2 103 7 101 2 L92 2 90 13 88 2 L78 2 77 6 75 2 L66 2 64 10 62 2 L52 2 51 6 49 2 L40 2 38 12 36 2 L27 2 26 7 24 2 L14 2 12 10 10 2 L0 2Z' fill='%23e8f4ff' opacity='.92'/%3E%3C/svg%3E") repeat-x;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+html.xmas .mtop{overflow:visible!important}
+.xm-drift{position:absolute;left:0;right:0;bottom:0;width:100%;height:34px;pointer-events:none;z-index:1}
+html.xmas nav.side{padding-bottom:40px!important}
+.xm-spk{position:fixed;width:8px;height:8px;margin:-4px 0 0 -4px;pointer-events:none;z-index:9998;background:radial-gradient(circle,#fff8d6 0 20%,#f7cf5d 45%,transparent 70%);border-radius:50%;animation:xmSpk .9s ease-out forwards}
+@keyframes xmSpk{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.xm-tree-card{display:flex;gap:18px;align-items:center;max-width:640px;width:100%;margin:14px auto 0;padding:16px 20px;border-radius:22px;background:linear-gradient(150deg,#123d2f,#0c2a21)!important;border:1px solid rgba(242,196,90,.22);color:#e9f3ee;position:relative;overflow:hidden}
+.xm-tree-card svg.tr{width:96px;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.xm-tree-card b{font-size:17px;display:block;color:#ffe7a3}
+.xm-tree-card p{margin:4px 0 0;font-size:14px;color:#b9d6c8}
+.xm-tree-card .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.1);margin-top:10px;overflow:hidden}
+.xm-tree-card .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#e8344a,#f7cf5d);transition:width .8s}
+.xm-tree-card .bb{animation:xmTw 2s ease-in-out infinite}
+.xm-tree-card .tstar{transform-origin:48px 14px;transition:filter .6s}
+.xm-tree-card.lit .tstar{filter:drop-shadow(0 0 8px #ffe08a) drop-shadow(0 0 16px #f7cf5d);animation:xmSpin 8s linear infinite}
+.xm-ahat{position:absolute;left:-16%;top:-36%;width:66%;transform:rotate(-20deg);pointer-events:none;z-index:2}
+html.xmas [data-ava].xm-capped{overflow:visible!important}
+html.xmas [data-ava].xm-capped>img{border-radius:inherit}
+.xm-capopt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
+.xm-capopt input{width:20px;height:20px;margin-top:1px;flex:none}
+.xm-capopt small{display:block;color:var(--muted);font-size:12px}
+.xm-fw{position:fixed;inset:0;pointer-events:none;z-index:9997}
+.xm-star{pointer-events:auto!important;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.xm-spk,.xm-fw{display:none}}
+</style>`);
+{
+const on = () => document.documentElement.classList.contains('xmas'), Q = s => document.querySelector(s);
+const ist = () => { const d = new Date(Date.now() + 19800000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours() }; };
+/* snow drift at the bottom (PC) */
+const DRIFT = `<svg class="xm-drift" width="100%" height="34" viewBox="0 0 1200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 V18 Q60 6 130 16 T270 14 T420 18 T560 12 T700 17 T850 11 T1000 16 T1120 12 T1200 15 V30Z" fill="#eef6ff" opacity=".9"/><path d="M0 30 V24 Q90 16 180 22 T380 21 T600 23 T820 20 T1040 23 T1200 21 V30Z" fill="#fff"/></svg>`;
+/* sparkle trail (PC mouse only) */
+let lastSp = 0;
+addEventListener('pointermove', e => { if (!on() || e.pointerType !== 'mouse') return; const t = performance.now(); if (t - lastSp < 45) return; lastSp = t; const s = document.createElement('i'); s.className = 'xm-spk'; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.style.setProperty('--dx', (Math.random() * 30 - 15) + 'px'); s.style.setProperty('--dy', (10 + Math.random() * 24) + 'px'); document.body.appendChild(s); setTimeout(() => s.remove(), 950); }, { passive: true });
+/* my Christmas tree — gets a bauble for every hour worked today, star lights up when the day is done */
+const BCOL = ['#e8344a', '#f7cf5d', '#8cc8ff', '#ff8fb0', '#7ee0a8', '#f7cf5d', '#e8344a', '#ffffff', '#8cc8ff'];
+const BPOS = [[38, 40], [58, 42], [30, 58], [50, 60], [68, 62], [24, 78], [42, 80], [62, 82], [76, 84]];
+function treeSVG(n, lit) { return `<svg class="tr" viewBox="0 0 96 110" aria-hidden="true"><defs><linearGradient id="xtg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb071"/><stop offset="1" stop-color="#16603b"/></linearGradient></defs><rect x="42" y="92" width="12" height="14" rx="2" fill="#7a4d26"/><polygon points="48,14 80,52 64,52 88,80 66,80 92,96 4,96 30,80 8,80 32,52 16,52" fill="url(#xtg)" stroke="#0f4a2c" stroke-width="1.2"/><path d="M20 66 Q48 76 78 62 M14 88 Q48 98 84 86" stroke="#f7cf5d" stroke-width="1.4" fill="none" opacity=".75"/>${BPOS.map((p, i) => i < n ? `<circle class="bb" cx="${p[0]}" cy="${p[1]}" r="4.2" fill="${BCOL[i]}" style="animation-delay:${i * .22}s"/><circle cx="${p[0] - 1.3}" cy="${p[1] - 1.3}" r="1.1" fill="#fff" opacity=".8"/>` : `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="none" stroke="rgba(255,255,255,.22)" stroke-dasharray="2 2"/>`).join('')}<g class="tstar"><polygon points="48,2 51.5,11 61,11 53.5,16.5 56.5,26 48,20 39.5,26 42.5,16.5 35,11 44.5,11" fill="${lit ? '#f7cf5d' : '#6c7a70'}" stroke="${lit ? '#c98f1d' : '#4f5a53'}" stroke-width="1"/></g></svg>`; }
+function treeCard() { const pb = Q('.pb'); if (!pb) return; const big = Q('.pbbig')?.textContent || '', m = big.match(/(\d+)\s*h\s*(\d+)\s*m/i), mins = m ? +m[1] * 60 + +m[2] : 0, n = Math.min(9, Math.floor(mins / 60)), done = /done for today|see you tomorrow|well done/i.test(pb.textContent);
+ const key = n + '|' + done; let c = Q('.xm-tree-card'); if (c && c.dataset.k === key) return;
+ const txt = done ? (n >= 8 ? 'Your tree is fully decorated and the star is shining. Merry Christmas! ✨' : 'The star is lit — see you tomorrow for more baubles.') : n === 0 ? 'Check in and work to decorate it. Every hour adds a bauble.' : `${9 - n} more bauble${9 - n === 1 ? '' : 's'} to go — keep going!`;
+ const html = `<div class="xm-tree-card ${done ? 'lit' : ''}" data-k="${key}">${treeSVG(n, done)}<div style="flex:1;min-width:0"><b>🎄 My Christmas tree</b><p>${n} of 9 baubles today. ${txt}</p><div class="bar"><i style="width:${Math.round(n / 9 * 100)}%"></i></div></div></div>`;
+ if (c) c.outerHTML = html; else pb.insertAdjacentHTML('afterend', html); }
+/* Santa hats on profile photos (bigger avatars only) */
+const AHAT = `<svg class="xm-ahat" viewBox="0 0 30 26" aria-hidden="true"><path d="M4 19 C6 7 15 1 23 4 C28 6 29 12 27 17 L21 18 Z" fill="#d81f3c"/><rect x="1.5" y="17" width="22" height="6.5" rx="3.2" fill="#fff"/><circle cx="27.5" cy="17.5" r="3.4" fill="#fff"/></svg>`;
+function hats() { const C2 = S.xmCaps || {}; document.querySelectorAll('[data-ava]').forEach(a => { const want = !!C2[a.dataset.ava], has = a.querySelector(':scope > .xm-ahat'); if (!want) { if (has) { has.remove(); a.classList.remove('xm-capped'); } return; } if (has || a.closest('.xm-tree-card')) return; const r = a.getBoundingClientRect(); if (r.width < 26) return; a.classList.add('xm-capped'); if (getComputedStyle(a).position === 'static') a.style.position = 'relative'; a.insertAdjacentHTML('beforeend', AHAT); }); }
+window.hats = hats;
+async function loadCaps() { if (S.xmCapsAt && Date.now() - S.xmCapsAt < 120000) return; S.xmCapsAt = Date.now(); try { const { data } = await sb.from('xmas_caps').select('employee_id,cap'); S.xmCaps = Object.fromEntries((data || []).filter(r => r.cap).map(r => [r.employee_id, true])); hats(); } catch { } }
+/* bursts: gifts on task done / approvals, stars from the hanging star */
+function burstAt(x, y, set, n) { const w = document.createElement('div'); w.className = 'xm-burst'; w.innerHTML = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, r = 70 + (i % 3) * 40; return `<i style="left:${x}px;top:${y}px;--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;--r:${(i % 2 ? 1 : -1) * 90}deg;animation-delay:${(i % 4) * .05}s;font-size:${14 + (i % 3) * 6}px">${set[i % set.length]}</i>`; }).join(''); document.body.appendChild(w); setTimeout(() => w.remove(), 2200); }
+if (typeof toast === 'function') { const _tx = toast; toast = function (t, bad) { try { if (on() && !bad && /done|completed|finished|approved|sent for review|saved/i.test(String(t))) burstAt(innerWidth / 2, innerHeight - 120, ['🎁', '✨', '⭐', '❄'], 16); } catch { } return _tx.apply(this, arguments); }; }
+document.addEventListener('click', e => { const st = e.target.closest('.xm-star'); if (st && on()) { const r = st.getBoundingClientRect(); burstAt(r.left + r.width / 2, r.top + r.height / 2, ['⭐', '✦', '✨'], 18); } const lg = e.target.closest('.xm-hat'); if (lg && on()) document.querySelectorAll('.xm-bell').forEach(b => { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }); }, true);
+/* New Year fireworks: 31 Dec after 11 PM and all of 1 Jan, once per day */
+function fireworks() { const n = ist(); if (!((n.m === 12 && n.d === 31 && n.h >= 23) || (n.m === 1 && n.d === 1))) return; const k = 'xmfw' + n.y + n.m + n.d; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, 1); } catch { } if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+ const c = document.createElement('canvas'); c.className = 'xm-fw'; document.body.appendChild(c); const x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight, P = []; let t = 0;
+ const boom = () => { const cx = W * (.2 + Math.random() * .6), cy = H * (.15 + Math.random() * .35), col = ['#f7cf5d', '#ff5a6e', '#8cc8ff', '#7ee0a8', '#ffffff'][Math.floor(Math.random() * 5)]; for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, v = 1.5 + Math.random() * 4; P.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 70 + Math.random() * 30, c: col }); } };
+ const tick = () => { t++; if (t < 260 && t % 26 === 1) boom(); x.fillStyle = 'rgba(0,0,0,.18)'; x.globalCompositeOperation = 'destination-out'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; for (const p of P) { p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.l--; if (p.l > 0) { x.fillStyle = p.c; x.globalAlpha = Math.min(1, p.l / 40); x.fillRect(p.x, p.y, 2.4, 2.4); } } x.globalAlpha = 1; for (let i = P.length - 1; i >= 0; i--) if (P[i].l <= 0) P.splice(i, 1); if (t < 360 || P.length) requestAnimationFrame(tick); else c.remove(); }; tick();
+ setTimeout(() => typeof toast === 'function' && toast(`🎆 Happy New Year ${n.m === 1 ? n.y : n.y + 1}!`), 600); }
+function extras() { if (!on()) { document.querySelectorAll('.xm-drift,.xm-tree-card,.xm-ahat').forEach(e => e.remove()); return; } const ns = Q('nav.side'); if (ns && !ns.querySelector('.xm-drift')) ns.insertAdjacentHTML('beforeend', DRIFT); if (typeof S !== 'undefined' && S.view === 'punch') treeCard(); else Q('.xm-tree-card')?.remove(); hats(); loadCaps(); }
+const _xa = window.xmApply; window.xmApply = () => { try { _xa && _xa(); } catch { } extras(); if (on()) fireworks(); };
+let pend = 0; new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { extras(); } catch { } }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+setInterval(() => { try { on() && extras(); } catch { } }, 60000);
+if (document.readyState !== 'loading') xmApply(); else addEventListener('DOMContentLoaded', () => xmApply());
+}
+
+{ const _pdX = photoDlg; photoDlg = async function (id) { const r = await _pdX.apply(this, arguments); try { const st = $('#dlg .phwrap .stack'); if (st && !$('#phCap')) { const self = id === S.me.id; let on = false; try { const { data } = await sb.from('xmas_caps').select('cap').eq('employee_id', id).maybeSingle(); on = !!data?.cap; } catch { }
+  st.insertAdjacentHTML('beforeend', `<label class="xm-capopt"><input type="checkbox" id="phCap" ${on ? 'checked' : ''}><span>🎅 Christmas cap on ${self ? 'my' : 'this'} photo<small>Shows a Santa cap on ${self ? 'your' : 'their'} photo for everyone, in Christmas mode.</small></span></label>`);
+  const capPrev = v => { const bx = $('#phBox'); if (!bx) return; bx.style.position = 'relative'; bx.style.overflow = 'visible'; bx.querySelector('.xm-ahat')?.remove(); if (v) bx.insertAdjacentHTML('beforeend', '<svg class="xm-ahat" style="width:58%;left:-12%;top:-24%" viewBox="0 0 30 26" aria-hidden="true"><path d="M4 19 C6 7 15 1 23 4 C28 6 29 12 27 17 L21 18 Z" fill="#d81f3c"/><rect x="1.5" y="17" width="22" height="6.5" rx="3.2" fill="#fff"/><circle cx="27.5" cy="17.5" r="3.4" fill="#fff"/></svg>'); }; capPrev(on);
+  $('#phCap').addEventListener('change', async ev => { const v = ev.target.checked; capPrev(v); ev.target.disabled = true; try { const { error } = await sb.from('xmas_caps').upsert({ employee_id: id, cap: v, updated_at: new Date().toISOString() }); if (error) throw error; S.xmCaps = { ...(S.xmCaps || {}) }; if (v) S.xmCaps[id] = true; else delete S.xmCaps[id]; S.xmCapsAt = Date.now(); toast(v ? '🎅 Christmas cap on' : 'Christmas cap off'); try { hats(); } catch { } } catch (er) { ev.target.checked = !v; capPrev(!v); toast(errMsg(er), true); } ev.target.disabled = false; }); } } catch { } return r; }; }
 </script></body></html>
