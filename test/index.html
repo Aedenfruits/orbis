@@ -7861,4 +7861,39 @@ function dress() { const sp = document.querySelector('.authbox.splash'); const e
 let pend = 0; new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { dress(); } catch { } }); }).observe(document.body, { childList: true, subtree: true });
 const _xw = window.xmApply; window.xmApply = () => { try { _xw && _xw(); } catch { } try { dress(); } catch { } };
 }
+
+/* XMAS-MUSIC v1 — Christmas mode, welcome screen only, muted by default */
+{
+const isX = () => document.documentElement.classList.contains('xmas');
+let au = null, on = false;
+document.head.insertAdjacentHTML('beforeend', `<style id="xmmcss">
+.xm-mus{position:fixed;left:16px;bottom:16px;z-index:9997;display:none;align-items:center;gap:7px;height:38px;padding:0 14px 0 11px;border-radius:999px;border:1px solid rgba(242,196,90,.45);background:rgba(11,36,28,.92);color:#ffe7a3;font:600 13px/1 'DM Sans',system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent}
+html.xmas body:has(.authbox.splash) .xm-mus{display:inline-flex}
+.xm-mus:hover{background:rgba(20,58,43,.96)}
+.xm-mus svg{width:18px;height:18px;flex:none}
+.xm-mus.on{border-color:#f2c45a;box-shadow:0 0 0 3px rgba(242,196,90,.18),0 6px 18px rgba(0,0,0,.35)}
+.xm-mus .eq{display:none;gap:2px;align-items:flex-end;height:12px}
+.xm-mus.on .eq{display:inline-flex}.xm-mus.on .lbl{display:none}
+.xm-mus .eq i{width:3px;background:#f2c45a;border-radius:2px;animation:xmEq .8s ease-in-out infinite}
+.xm-mus .eq i:nth-child(2){animation-delay:.2s}.xm-mus .eq i:nth-child(3){animation-delay:.4s}
+@keyframes xmEq{0%,100%{height:3px}50%{height:12px}}
+@media (max-width:899px){.xm-mus{bottom:calc(78px + env(safe-area-inset-bottom,0px));left:12px;height:34px;padding:0 11px 0 9px;font-size:12px}}
+@media print{.xm-mus{display:none!important}}
+</style>`);
+const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>';
+const ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+const btn = document.createElement('button');
+btn.type = 'button'; btn.className = 'xm-mus'; btn.setAttribute('aria-label', 'Christmas music: off. Tap to play');
+const paint = () => { btn.classList.toggle('on', on); btn.innerHTML = (on ? ICON_ON : ICON_OFF) + `<span class="lbl">🎵 Music</span><span class="eq"><i></i><i></i><i></i></span>`; btn.setAttribute('aria-label', on ? 'Christmas music: playing. Tap to mute' : 'Christmas music: off. Tap to play'); btn.title = on ? 'Mute Christmas music' : 'Play Christmas music'; };
+const stop = () => { on = false; try { au && au.pause(); } catch { } paint(); };
+const play = () => { if (!au) { au = new Audio('/xmas-music.mp3'); au.loop = true; au.volume = .35; au.preload = 'auto'; } on = true; paint(); const p = au.play(); if (p && p.catch) p.catch(() => stop()); };
+btn.addEventListener('click', e => { e.stopPropagation(); on ? stop() : play(); });
+paint();
+const onW = () => isX() && !!document.querySelector('.authbox.splash');
+const mount = () => { if (!document.body.contains(btn)) document.body.appendChild(btn); if (on && !onW()) stop(); };
+mount();
+new MutationObserver(mount).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+let mq = 0; new MutationObserver(() => { if (mq) return; mq = requestAnimationFrame(() => { mq = 0; mount(); }); }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('visibilitychange', () => { if (!au || !on) return; if (document.hidden) au.pause(); else if (onW()) au.play().catch(() => stop()); });
+}
 </script></body></html>
