@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796799683"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796800197"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1837,15 +1837,15 @@ const MED = ['🥇', '🥈', '🥉'];
 const podCard = (p, i, cls) => !p ? `<div class="pod ${cls} empty"><div class="bar"></div></div>` : `<div class="pod ${cls} ${p.me ? 'me' : ''}" style="--d:${i}">
 <div class="avw">${cls === 'p1' ? '<span class="crown">👑</span>' : ''}${lbAv(p, 'av')}</div>
 <b>${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}</b><small>${esc(p.dept || '')}</small>
-<div class="bar"><span class="md">${MED[p.rank - 1] || '🏅'}</span><span class="pc">${p.pct}%</span><small>${p.ontime}/${p.days} on time</small></div>${streakBadge(p.streak)}</div>`;
+<div class="bar"><span class="md">${MED[p.rank - 1] || '🏅'}</span><span class="pc">${p.pct}%</span><small>${p.ontime}/${p.days} on time</small></div>${streakBadge(p.streak)}${bdgIcons(p.badges)}</div>`;
 return `<div class="stack narrow"><div class="row"><div><span class="eyebrow">Attendance champions</span><h2>🏆 Leaderboard</h2></div>
 <div class="row" style="gap:6px"><button class="btn sm" data-lbm="-1">‹</button><b class="lbmon">${label}</b><button class="btn sm" data-lbm="1" ${mo >= cur ? 'disabled' : ''}>›</button></div></div>
 ${top.length ? `<div class="card podium">${podCard(top[1], 1, 'p2')}${podCard(top[0], 0, 'p1')}${podCard(top[2], 2, 'p3')}</div>
-${top.slice(3).map((p, i) => `<div class="card lbrow ${p.me ? 'me' : ''}" style="--d:${i + 3}"><span class="rk">#${p.rank}</span>${lbAv(p, 'av sm')}<div class="grow"><b>${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}</b><div class="small muted">${esc(p.dept || '')} · ${p.ontime}/${p.days} on time · ☕ ${p.brk_ok ?? '—'}/${p.days} breaks</div></div>${streakBadge(p.streak)}<span class="pc">${p.pct}%</span></div>`).join('')}`
+${top.slice(3).map((p, i) => `<div class="card lbrow ${p.me ? 'me' : ''}" style="--d:${i + 3}"><span class="rk">#${p.rank}</span>${lbAv(p, 'av sm')}<div class="grow"><b>${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}</b><div class="small muted">${esc(p.dept || '')} · ${p.ontime}/${p.days} on time · ☕ ${p.brk_ok ?? '—'}/${p.days} breaks</div>${bdgIcons(p.badges)}</div>${streakBadge(p.streak)}<span class="pc">${p.pct}%</span></div>`).join('')}`
 : `<div class="card center muted">No attendance recorded for ${label} yet.</div>`}
 <div class="card mecard">${me ? `<div class="row"><div><span class="eyebrow">Your position</span><h3 style="margin:2px 0">#${me.rank} <small class="muted">of ${d.total}</small></h3></div><div class="pc big">${me.pct}%</div></div>
 <div class="grid3 small lbstats"><div>⏰ On time<br><b>${me.ontime}/${me.days} days</b></div><div>✅ Correct check-in &amp; out<br><b>${me.complete}/${me.days} days</b></div><div>☕ Break tapped &amp; on time<br><b>${me.brk_ok}/${me.days} days</b></div></div>
-${me.streak ? `<p class="small">Current on-time streak: <b>${me.streak} day${me.streak > 1 ? 's' : ''}</b> ${me.streak >= 5 ? '🔥' : ''}</p>` : ''}`
+${bdgChips(me.badges, mo === cur)}${me.streak ? `<p class="small">Current on-time streak: <b>${me.streak} day${me.streak > 1 ? 's' : ''}</b> ${me.streak >= 5 ? '🔥' : ''}</p>` : ''}`
 : `<p class="muted" style="margin:0">You have no attendance in ${label} yet. Check in on time to get on the board!</p>`}</div>
 <p class="small muted">How points work, for each working day (7 points): <b>+3</b> checked in on time (by ${esc(lateLim())}, your shift) · <b>+2</b> checked in and out yourself, with no correction needed later · <b>+2</b> tapped <b>Start break / End break</b> for lunch and stayed within the allowed time (${brCfg().reduce((s, b) => s + b.min, 0)} min). On duty days count for breaks. Only the top 5 are shown to everyone.</p></div>`;
 };
@@ -7380,6 +7380,26 @@ return `<div class="stack narrow rcw"><div class="row"><div><span class="eyebrow
 <div class="row">${segM ? segM[0] : ''}</div>${rcPage()}</div>`; }; }
 
 
+
+/* BADGES v1 — full attendance, always on time, perfect breaks, never missed a check-out, 30-day streak */
+const BDG_TIP = { full: 'Came to work every working day of the month', ontime: 'Checked in on time every day', brk: 'Tapped breaks and stayed within the time every day', out: 'Checked in and out correctly every day', streak: 'On time every day for 30+ working days' };
+function bdgIcons(L) { L = Array.isArray(L) ? L : []; return L.length ? `<div class="bdgi">${L.map(b => `<span title="${esc(b.t)}">${b.ic}</span>`).join('')}</div>` : ''; }
+function bdgChips(L, sofar, who) { L = Array.isArray(L) ? L : []; if (!L.length) return `<p class="small muted" style="margin:10px 0 0">No badges yet${sofar ? ' this month — come every day on time, tap your breaks and check out properly to earn them' : ''}.</p>`;
+return `<div class="bdgc">${L.map(b => `<span class="bdg ${b.k}" title="${esc(BDG_TIP[b.k] || '')}"><i>${b.ic}</i>${esc(b.t)}${b.sofar ? '<small>so far</small>' : ''}</span>`).join('')}</div>`; }
+async function bdgCard(empId, title) { try { const r = await rpc('emp_badges', { p_emp: empId, p_month: null }); if (!r || !r.month) return ''; const [y, m] = r.month.split('-').map(Number);
+return `<div class="card"><h3>🏅 ${title || 'Badges'} · ${new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long' })}</h3>${bdgChips(r.badges, !r.done)}<p class="small muted" style="margin:8px 0 0">${r.present}/${r.workdays} working days present · ${r.ontime} on time · ${r.brk_ok} breaks within limit · ${r.complete} correct check-in &amp; out</p></div>`; } catch { return ''; } }
+document.head.insertAdjacentHTML('beforeend', `<style>
+.bdgi{display:flex;gap:3px;justify-content:center;margin-top:4px;font-size:15px;line-height:1}
+.lbrow .bdgi{justify-content:flex-start}
+.bdgc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:999px;font-size:13px;font-weight:700;background:#f3f4fa;color:var(--navy);border:1px solid var(--line)}
+.bdg i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fff;font-size:15px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.bdg small{font-weight:600;color:var(--muted);font-size:11px}
+.bdg.full{background:#fff4e0;border-color:#f6d9a2}.bdg.ontime{background:#e8f1ff;border-color:#c4d8fb}.bdg.brk{background:#f1ebff;border-color:#d8cbfb}.bdg.out{background:#e6f7ee;border-color:#bfe6cf}.bdg.streak{background:#ffe9e4;border-color:#f8c6b9}
+html.dark .bdg{background:#232a40;border-color:#36405e;color:#e8ecf8}html.dark .bdg i{background:#1a2033}
+</style>`);
+{ const _vpB = VIEWS.profile; VIEWS.profile = async () => { const h = await _vpB(); if (typeof h !== 'string') return h; const c = await bdgCard(S.me.id, 'My badges'); if (!c) return h; const i = h.indexOf('<div class="card"><h3>Work</h3>'); return i >= 0 ? h.slice(0, i) + c + h.slice(i) : h; }; }
+{ const _ehB = ehDlg; ehDlg = async function (id, ym) { const r = await _ehB.apply(this, arguments); try { const k = $('#dlg .ehk'); if (k && !$('#dlg .ehbdg')) { const b = await rpc('emp_badges', { p_emp: id, p_month: (S.ehM || ym || todayStr().slice(0, 7)) + '-01' }); if (b && b.month && $('#dlg .ehk') === k) k.insertAdjacentHTML('beforebegin', `<div class="ehbdg">${bdgChips(b.badges, !b.done)}</div>`); } } catch { } return r; }; }
 /* FIELD-ADDRESS: fill the real address from GPS for field staff (OpenStreetMap) */
 async function fdReverse(g) { try { if (!g || g.lat == null) return; const k = g.lat.toFixed(4) + ',' + g.lng.toFixed(4); S._fdAddr = S._fdAddr || {};
 let a = S._fdAddr[k]; if (!a) { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
