@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796811908"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796812211"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -7518,7 +7518,7 @@ const istNow = () => { const d = new Date(Date.now() + 19800000); return { y: d.
 const chipTxt = () => { const n = istNow(); if (n.m === 12 && n.d < 25) { const left = 25 - n.d; return `🎄 ${left} day${left > 1 ? 's' : ''} to Christmas`; } if (n.m === 12 && n.d === 25) return '🎄 Merry Christmas!'; if (n.m === 12) return `✨ ${32 - n.d} day${32 - n.d > 1 ? 's' : ''} to New Year`; if (n.m === 1 && n.d <= 7) return `🎆 Happy New Year ${n.y}!`; return '🎄 Season\'s greetings'; };
 let snow = null, raf = 0;
 function snowStart() { if (snow || matchMedia('(prefers-reduced-motion: reduce)').matches) return; snow = document.createElement('canvas'); snow.className = 'xm-snow'; document.body.appendChild(snow); const c = snow.getContext('2d'); let W, H, F; const fit = () => { const r = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; snow.width = W * r; snow.height = H * r; c.setTransform(r, 0, 0, r, 0, 0); };
- fit(); addEventListener('resize', fit); F = Array.from({ length: Math.round(Math.min(90, W / 14)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.4, s: .25 + Math.random() * .7, w: Math.random() * 6.28, o: .35 + Math.random() * .55 }));
+ fit(); addEventListener('resize', fit); const ph = W < 900; F = Array.from({ length: Math.round(Math.min(90, W / (ph ? 22 : 14))) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: ph ? .6 + Math.random() * 1.5 : .8 + Math.random() * 2.4, s: .25 + Math.random() * .7, w: Math.random() * 6.28, o: .35 + Math.random() * .55 }));
  const tick = () => { if (!snow) return; if (!document.hidden) { c.clearRect(0, 0, W, H); for (const f of F) { f.y += f.s; f.w += .012; f.x += Math.sin(f.w) * .35; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } c.beginPath(); c.fillStyle = `rgba(255,255,255,${f.o})`; c.arc(f.x, f.y, f.r, 0, 6.283); c.fill(); } } raf = requestAnimationFrame(tick); }; tick(); }
 function snowStop() { cancelAnimationFrame(raf); snow?.remove(); snow = null; }
 let manT = 0;
@@ -7583,7 +7583,7 @@ const BPOS = [[38, 40], [58, 42], [30, 58], [50, 60], [68, 62], [24, 78], [42, 8
 function treeSVG(n, lit) { return `<svg class="tr" viewBox="0 0 96 110" aria-hidden="true"><defs><linearGradient id="xtg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb071"/><stop offset="1" stop-color="#16603b"/></linearGradient></defs><rect x="42" y="92" width="12" height="14" rx="2" fill="#7a4d26"/><polygon points="48,14 80,52 64,52 88,80 66,80 92,96 4,96 30,80 8,80 32,52 16,52" fill="url(#xtg)" stroke="#0f4a2c" stroke-width="1.2"/><path d="M20 66 Q48 76 78 62 M14 88 Q48 98 84 86" stroke="#f7cf5d" stroke-width="1.4" fill="none" opacity=".75"/>${BPOS.map((p, i) => i < n ? `<circle class="bb" cx="${p[0]}" cy="${p[1]}" r="4.2" fill="${BCOL[i]}" style="animation-delay:${i * .22}s"/><circle cx="${p[0] - 1.3}" cy="${p[1] - 1.3}" r="1.1" fill="#fff" opacity=".8"/>` : `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="none" stroke="rgba(255,255,255,.22)" stroke-dasharray="2 2"/>`).join('')}<g class="tstar"><polygon points="48,2 51.5,11 61,11 53.5,16.5 56.5,26 48,20 39.5,26 42.5,16.5 35,11 44.5,11" fill="${lit ? '#f7cf5d' : '#6c7a70'}" stroke="${lit ? '#c98f1d' : '#4f5a53'}" stroke-width="1"/></g></svg>`; }
 function treeCard() { const pb = Q('.pb'); if (!pb) return; const big = Q('.pbbig')?.textContent || '', m = big.match(/(\d+)\s*h\s*(\d+)\s*m/i), mins = m ? +m[1] * 60 + +m[2] : 0, n = Math.min(9, Math.floor(mins / 60)), done = /done for today|see you tomorrow|well done/i.test(pb.textContent);
  const key = n + '|' + done; let c = Q('.xm-tree-card'); if (c && c.dataset.k === key) return;
- const txt = done ? (n >= 8 ? 'Your tree is fully decorated and the star is shining. Merry Christmas! ✨' : 'The star is lit — see you tomorrow for more baubles.') : n === 0 ? 'Check in and work to decorate it. Every hour adds a bauble.' : `${9 - n} more bauble${9 - n === 1 ? '' : 's'} to go — keep going!`;
+ const txt = done ? (n >= 9 ? 'Your tree is fully decorated and the star is shining. Merry Christmas! ✨' : 'Day done — well done! See you tomorrow for more baubles.') : n === 0 ? 'Check in and work to decorate it. Every hour adds a bauble.' : `${9 - n} more bauble${9 - n === 1 ? '' : 's'} to go — keep going!`;
  const html = `<div class="xm-tree-card ${done ? 'lit' : ''}" data-k="${key}">${treeSVG(n, done)}<div style="flex:1;min-width:0"><b>🎄 My Christmas tree</b><p>${n} of 9 baubles today. ${txt}</p><div class="bar"><i style="width:${Math.round(n / 9 * 100)}%"></i></div></div></div>`;
  if (c) c.outerHTML = html; else pb.insertAdjacentHTML('afterend', html); }
 /* Santa hats on profile photos (bigger avatars only) */
@@ -7702,4 +7702,18 @@ new MutationObserver(mount).observe(document.documentElement, { attributes: true
 let mq = 0; new MutationObserver(() => { if (mq) return; mq = requestAnimationFrame(() => { mq = 0; mount(); }); }).observe(document.body, { childList: true, subtree: true });
 document.addEventListener('visibilitychange', () => { if (!au || !on) return; if (document.hidden) au.pause(); else if (onW()) au.play().catch(() => stop()); });
 }
+/* XMAS-MOBILE-POLISH v1 */
+{ document.head.insertAdjacentHTML('beforeend', `<style id="xmmob">
+html.dark .pod.empty .bar{background:rgba(255,255,255,.06)!important;border:1px dashed rgba(255,255,255,.12);border-bottom:0}
+html.dark .pcol{background:rgba(255,255,255,.07)!important}
+html.dark .bar:has(> i){background:rgba(255,255,255,.1)!important}
+html.dark .c.wo{background:rgba(255,255,255,.05)!important}
+@media (max-width:899px){
+ html.xmas .pb .xm-star,html.xmas .pb .xm-bell{display:none!important}
+ html.xmas .pb .xm-gift{width:34px!important;height:34px!important;top:auto!important;bottom:auto!important;right:14px!important;top:118px!important}
+ html.xmas .mtab .xm-tree,html.xmas nav.bottom .xm-tree{display:none!important}
+ html.xmas .xm-lights{left:10px;right:10px}
+ .xm-man{display:none!important}
+}
+</style>`); }
 </script></body></html>
