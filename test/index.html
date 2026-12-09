@@ -7666,7 +7666,7 @@ html.xmas .pbdot::after{content:'';position:absolute;inset:0;background:url("dat
 @keyframes xmSpin{to{transform:rotate(360deg)}}
 html.xmas .xm-cane{background:repeating-linear-gradient(-45deg,#d7193a 0 12px,#fff 12px 17px,#d7193a 17px 29px)!important;color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.55);border-color:transparent!important}
 html.xmas .xm-cane *{color:#fff!important}
-.xm-hat{position:absolute;left:-.42em;top:-.62em;width:1.05em;height:.9em;transform:rotate(-16deg);pointer-events:none;z-index:2}
+.xm-hat{position:absolute;left:0;top:0;transform:rotate(-18deg);transform-origin:60% 80%;pointer-events:auto;cursor:pointer;z-index:2}
 .xm-lights{position:absolute;left:18px;right:18px;top:-7px;height:22px;pointer-events:none;z-index:3}
 .xm-lights svg{position:absolute;inset:0;width:100%;height:100%}
 .xm-lights i{position:absolute;top:6px;width:8px;height:11px;margin-left:-4px;border-radius:50% 50% 45% 45%/55% 55% 45% 45%;animation:xmTw 1.8s ease-in-out infinite}
@@ -7717,7 +7717,9 @@ function snowStop() { cancelAnimationFrame(raf); snow?.remove(); snow = null; }
 let manT = 0;
 function manLoop() { clearTimeout(manT); if (!xmOn()) return; let m = XMQ('.xm-man'); if (!m) { document.body.insertAdjacentHTML('beforeend', MAN); m = XMQ('.xm-man'); } if (typeof S !== 'undefined' && S.view === 'punch') { m.classList.add('on'); setTimeout(() => m.classList.remove('on'), 4200); } manT = setTimeout(manLoop, 26000); }
 function decorate() { if (!xmOn()) return;
- document.querySelectorAll('.alg').forEach(a => { if (a.querySelector('.xm-hat') || a.closest('.authbox')) return; if (getComputedStyle(a).position === 'static') a.style.position = 'relative'; a.insertAdjacentHTML('beforeend', HAT); });
+ document.querySelectorAll('.alg').forEach(a => { if (a.closest('.authbox')) return; const lg = a.querySelector('svg:not(.xm-hat), img'); if (!lg) return; const ar = a.getBoundingClientRect(), r = lg.getBoundingClientRect(); if (!r.width) return; if (getComputedStyle(a).position === 'static') a.style.position = 'relative'; a.style.overflow = 'visible';
+  let h = a.querySelector(':scope > .xm-hat'); if (!h) { a.insertAdjacentHTML('beforeend', HAT); h = a.querySelector(':scope > .xm-hat'); }
+  const w = Math.max(14, r.height * .78); h.style.width = w + 'px'; h.style.height = (w * .87) + 'px'; h.style.left = (r.left - ar.left - w * .12) + 'px'; h.style.top = (r.top - ar.top - w * .36) + 'px'; });
  document.querySelectorAll('.pb').forEach(pb => { if (pb.querySelector('.xm-lights')) return; pb.insertAdjacentHTML('afterbegin', PILE + LIGHTS + STAR + GIFT + BELL); });
  document.querySelectorAll('.pbhi').forEach(h => { if (h.dataset.xm === h.textContent) return; const n = istNow(); let t = h.textContent; if (n.m === 12 && (n.d === 24 || n.d === 25)) t = t.replace(/^(Hi|Hey|Hello|Good (morning|afternoon|evening)),?\s+/i, 'Merry Christmas, '); else if (!/^🎄/.test(t)) t = '🎄 ' + t; h.textContent = t; h.dataset.xm = t; if (!h.nextElementSibling?.classList.contains('xm-chip')) h.insertAdjacentHTML('afterend', `<span class="xm-chip">${chipTxt()}</span>`); });
  document.querySelectorAll('.pb button, .pb .sw').forEach(b => { if (/check\s*(in|out)/i.test(b.textContent || '') && !b.classList.contains('xm-cane')) b.classList.add('xm-cane'); });
