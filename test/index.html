@@ -4871,8 +4871,12 @@ rows.sort((x, y) => x.d.localeCompare(y.d) || (x.act ? -1 : 1));
 const todayN = rows.filter(r => r.w === 'today').length;
 return `<div class="home">${hero.replace(/^<div class="punch">/, '<div class="punch hhero">')}${missCard(miss)}
 <div class="htiles">${qa.map(([i, l, go, c]) => `<button class="htile ${c}" ${go === 'od' ? 'data-od=""' : go === 'fix' ? 'data-fix=""' : go === 'find' ? 'data-hfind=""' : `data-hgo="${go}"`}><span>${ico(i)}</span><b>${l}</b></button>`).join('')}</div>
-<div class="hcard"><div class="hhd"><div><h3>Today at Aeden</h3><span class="small muted">${todayN ? `${todayN} thing${todayN > 1 ? 's' : ''} today` : 'This week'} · leave, on duty, birthdays &amp; new faces</span></div></div>
-${rows.length ? `<div class="hlist">${rows.slice(0, 8).map(r => `<div class="hli ${r.w === 'today' ? 'now' : ''}"><span class="hlic ${r.ic}">${ico(r.ic)}</span>${avatarHTML(r.e, 'sm')}<div class="grow"><b>${esc(r.e.name)}</b><small>${r.txt} · ${r.w}</small></div>${r.act || ''}</div>`).join('')}</div>${rows.length > 8 ? `<div class="small muted" style="margin-top:8px">+${rows.length - 8} more this week</div>` : ''}` : '<p class="small muted" style="margin:0">Everyone is in this week — no leave, birthdays or new joiners. 🎉</p>'}</div>
+<div class="hcard"><div class="hhd"><div><h3>Today at Aeden</h3><span class="small muted">Who's away today, and what's coming up</span></div></div>
+${(() => { const tm = addDays(t, 1); rows.forEach(r => { if (r.w !== 'today' && r.d === tm && (r.w === DOWN[dowOf(tm)] || r.w === fmtD(tm).slice(0, -5))) r.w = 'tomorrow'; });
+const li = r => `<div class="hli ${r.w === 'today' ? 'now' : ''}"><span class="hlic ${r.ic}">${ico(r.ic)}</span>${avatarHTML(r.e, 'sm')}<div class="grow"><b>${esc(r.e.name)}</b><small>${r.txt}${r.w === 'today' ? '' : ' · ' + r.w}</small></div>${r.act || ''}</div>`;
+const tdR = rows.filter(r => r.w === 'today'), upR = rows.filter(r => r.w !== 'today'), lim = Math.max(3, 8 - tdR.length);
+return `<div class="hsec">Today</div>${tdR.length ? `<div class="hlist">${tdR.map(li).join('')}</div>` : '<p class="small muted" style="margin:0 0 4px">Everyone is in today — no one on leave or on duty. ✓</p>'}
+${upR.length ? `<div class="hsec">Coming up</div><div class="hlist">${upR.slice(0, lim).map(li).join('')}</div>${upR.length > lim ? `<div class="small muted" style="margin-top:8px">+${upR.length - lim} more coming up</div>` : ''}` : ''}`; })()}</div>
 </div>`;
 }; }
 document.addEventListener('click', e => {
@@ -7477,6 +7481,8 @@ const b = document.getElementById('pbGo') || g; if (b.dataset.nodev) return toas
 S.outGo = true; try { await stationAction('punch'); } catch (er) { toast(errMsg(er), true); } finally { S.outGo = false; } }, true);
 /* RECURRING-TASKS v1 */
 document.head.insertAdjacentHTML('beforeend', `<style>
+.hsec{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.hcard .hsec:first-of-type{margin-top:10px}
 .rcw{max-width:880px}
 .rcc{border:1px solid var(--line);border-left:4px solid var(--pink);border-radius:var(--r);background:var(--card);padding:14px 16px;margin-bottom:12px}
 .rcc.off{border-left-color:var(--muted);opacity:.75}
