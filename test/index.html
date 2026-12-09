@@ -7910,4 +7910,86 @@ html.dark .c.wo{background:rgba(255,255,255,.05)!important}
  .xm-man{display:none!important}
 }
 </style>`); }
+/* XMAS-CARD v1 — a Christmas card HR/MD write once; everyone sees it on their welcome screen */
+{
+const XC = () => { try { return (typeof C === 'function' ? C() : {}).xcard || null; } catch { return null; } };
+const ymd = () => { const d = new Date(Date.now() + 19800000); return d.toISOString().slice(0, 10); };
+const xcLive = c => !!(c && c.on && String(c.msg || '').trim() && (!c.start || ymd() >= c.start) && (!c.end || ymd() <= c.end));
+const fname = () => { try { return String(S.me?.name || '').split(' ')[0]; } catch { return ''; } };
+document.head.insertAdjacentHTML('beforeend', `<style id="xccss">
+.xc-chip{display:inline-flex;align-items:center;gap:8px;margin:14px auto 0;padding:9px 16px;border-radius:999px;border:1px solid rgba(242,196,90,.55);background:linear-gradient(135deg,#b3122b,#7a0a1b);color:#fff;font:700 14px/1 'DM Sans',system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(179,18,43,.35);animation:xcPulse 2.4s ease-in-out infinite;position:relative;z-index:4}
+.xc-chip:hover{filter:brightness(1.08)}
+@keyframes xcPulse{0%,100%{box-shadow:0 6px 18px rgba(179,18,43,.35),0 0 0 0 rgba(242,196,90,.45)}50%{box-shadow:0 6px 18px rgba(179,18,43,.35),0 0 0 8px rgba(242,196,90,0)}}
+.xc-wrap{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:rgba(4,14,10,.72);backdrop-filter:blur(4px);animation:xcFade .35s ease both}
+@keyframes xcFade{from{opacity:0}to{opacity:1}}
+.xc-card{position:relative;width:min(460px,100%);max-height:calc(100vh - 36px);overflow:auto;border-radius:22px;padding:34px 30px 26px;color:#3a2410;background:radial-gradient(120% 80% at 50% 0%,#fffdf6 0%,#fbf1dc 70%,#f3e2bd 100%);border:3px solid #c9a24a;box-shadow:0 0 0 6px #7a0a1b,0 0 0 8px #c9a24a,0 30px 60px rgba(0,0,0,.5);text-align:center;animation:xcPop .55s cubic-bezier(.2,.9,.3,1.2) both;font-family:'DM Sans',system-ui,sans-serif}
+@keyframes xcPop{from{transform:translateY(24px) scale(.92) rotate(-1.5deg);opacity:0}to{transform:none;opacity:1}}
+.xc-card .xc-holly{position:absolute;width:74px;top:-4px;left:-6px;pointer-events:none}
+.xc-card .xc-holly.r{left:auto;right:-6px;transform:scaleX(-1)}
+.xc-card h2{margin:6px 0 2px;font:italic 700 34px/1.1 Georgia,'Times New Roman',serif;color:#b3122b;letter-spacing:.01em}
+.xc-card .xc-sub{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#1f6e44;font-weight:800}
+.xc-card .xc-rule{display:flex;align-items:center;gap:10px;margin:14px 0 16px;color:#c9a24a}
+.xc-card .xc-rule::before,.xc-card .xc-rule::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#c9a24a,transparent)}
+.xc-card .xc-dear{font:italic 600 18px/1.3 Georgia,serif;color:#5a3a12;text-align:left;margin:0 0 8px}
+.xc-card .xc-msg{font-size:15.5px;line-height:1.65;color:#3a2410;text-align:left;white-space:pre-wrap;margin:0}
+.xc-card .xc-from{margin:18px 0 0;text-align:right;font:italic 600 16px/1.35 Georgia,serif;color:#5a3a12;white-space:pre-wrap}
+.xc-card .xc-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;color:#7a0a1b;font-size:12px;font-weight:700}
+.xc-card .xc-logo svg{height:20px;width:auto;color:#1d2b53}
+.xc-card .xc-x{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(122,10,27,.08);color:#7a0a1b;font-size:20px;cursor:pointer;z-index:2}
+.xc-card .xc-ok{margin-top:18px;padding:11px 26px;border:0;border-radius:999px;background:#b3122b;color:#fff;font:700 15px/1 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(179,18,43,.35)}
+.xc-fruits{font-size:22px;letter-spacing:6px;margin-top:4px}
+@media (max-width:480px){.xc-card{padding:30px 20px 22px}.xc-card h2{font-size:29px}.xc-card .xc-holly{width:58px}}
+
+html .xc-wrap .xc-card{background:radial-gradient(120% 80% at 50% 0%,#fffdf6 0%,#fbf1dc 70%,#f3e2bd 100%)!important;color:#3a2410!important;border-color:#c9a24a!important}
+html .xc-wrap .xc-card h2{color:#b3122b!important}html .xc-wrap .xc-card .xc-sub{color:#1f6e44!important}
+html .xc-wrap .xc-card .xc-dear,html .xc-wrap .xc-card .xc-from{color:#5a3a12!important}html .xc-wrap .xc-card .xc-msg{color:#3a2410!important}
+html .xc-wrap .xc-card .xc-logo,html .xc-wrap .xc-card .xc-logo svg,html .xc-wrap .xc-card .xc-logo *{color:#1d2b53!important}
+html .xc-wrap .xc-card .xc-ok{background:#b3122b!important;color:#fff!important;border:0!important}
+html .xc-wrap .xc-card .xc-x{background:rgba(122,10,27,.08)!important;color:#7a0a1b!important;border:0!important}
+html .xc-chip{background:linear-gradient(135deg,#b3122b,#7a0a1b)!important;color:#fff!important}
+.xc-ed #xc_m{min-height:150px}.xc-ed #xc_f{min-height:64px}
+</style>`);
+const HOLLY = `<svg class="xc-holly" viewBox="0 0 80 60" aria-hidden="true"><path d="M8 30 C16 14 30 10 40 16 C34 20 34 26 40 30 C30 32 24 40 26 50 C18 44 10 40 8 30Z" fill="#1f6e44"/><path d="M40 16 C52 8 66 12 74 26 C66 26 62 32 64 40 C56 34 48 34 40 30 C46 26 46 20 40 16Z" fill="#2f8a55"/><path d="M12 30 C22 26 32 24 40 23 M44 22 C54 22 62 24 70 27" stroke="#14502f" stroke-width="1.4" fill="none"/><circle cx="40" cy="30" r="5.5" fill="#d81f3c"/><circle cx="48" cy="34" r="5" fill="#c3142d"/><circle cx="36" cy="38" r="5" fill="#e0283f"/><circle cx="38.5" cy="28.5" r="1.6" fill="#fff" opacity=".7"/></svg>`;
+function openCard(c) {
+  c = c || XC(); if (!c) return; document.querySelector('.xc-wrap')?.remove();
+  const nm = fname(), logo = typeof LOGO === 'string' ? LOGO : '';
+  const w = document.createElement('div'); w.className = 'xc-wrap'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Christmas card');
+  w.innerHTML = `<div class="xc-card">${HOLLY}${HOLLY.replace('xc-holly', 'xc-holly r')}
+  <div class="xc-sub">Aeden Fruits International</div><h2>${esc(c.title || 'Merry Christmas')}</h2><div class="xc-fruits">🍎🍊🍇🍍🍌</div>
+  <div class="xc-rule">✦</div>${nm ? `<p class="xc-dear">Dear ${esc(nm)},</p>` : ''}<p class="xc-msg">${esc(c.msg || '')}</p>
+  ${c.from ? `<p class="xc-from">${esc(c.from)}</p>` : ''}<div class="xc-logo">${logo}</div><button class="xc-ok">Thank you 🎄</button></div>`;
+  w.addEventListener('click', e => { if (e.target === w || e.target.closest('.xc-x,.xc-ok')) { e.stopPropagation(); w.remove(); } });
+  w.addEventListener('keydown', e => e.stopPropagation(), true);
+  [w, ...w.querySelectorAll('*')].forEach(x => x.setAttribute('data-dk-skip', '')); document.body.appendChild(w); w.querySelector('.xc-ok')?.focus();
+}
+window.openXCard = openCard;
+document.addEventListener('keydown', e => { if (document.querySelector('.xc-wrap')) { if (e.key === 'Escape') document.querySelector('.xc-wrap').remove(); if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); document.querySelector('.xc-wrap').remove(); } } }, true);
+let pend = 0;
+function place() { const sp = document.querySelector('.authbox.splash'), c = XC();
+  if (!sp || !xcLive(c)) { document.querySelectorAll('.xc-chip').forEach(x => x.remove()); return; }
+  if (sp.querySelector('.xc-chip')) return;
+  const tag = sp.querySelector('p.tag'); if (!tag) return;
+  tag.insertAdjacentHTML('afterend', `<div class="xc-chipw" style="text-align:center;margin-top:4px"><button type="button" class="xc-chip" data-dk-skip>💌 Your Christmas card from Aeden</button></div>`);
+  sp.querySelector('.xc-chip').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openCard(c); });
+  const k = 'orbis.xcard.' + (S.me?.id || '') + '.' + (c.ver || c.start || '') ; let seen = false; try { seen = !!localStorage.getItem(k); localStorage.setItem(k, '1'); } catch { }
+  if (!seen) setTimeout(() => { if (document.querySelector('.authbox.splash')) openCard(c); }, 2600);
+}
+new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { place(); } catch { } }); }).observe(document.body, { childList: true, subtree: true });
+/* HR / MD editor on the Computers & settings page */
+const ed = () => { const c = XC() || {}; const y = new Date().getFullYear();
+  return `<div class="card xc-ed" id="xcEd"><h3>💌 Christmas card to everyone</h3><p class="small muted">Write one message. Every staff member sees it as a Christmas card on their welcome screen ("Dear [their name], …") between the dates below. It opens by itself the first time, and they can open it again from the button.</p>
+  <label>Heading<input id="xc_t" value="${esc(c.title || 'Merry Christmas')}" maxlength="40"></label>
+  <label>Message<textarea id="xc_m" maxlength="1200" placeholder="Thank you for all your hard work this year…">${esc(c.msg || '')}</textarea></label>
+  <label>Signed by<textarea id="xc_f" rows="2" maxlength="160" placeholder="Warm wishes,&#10;The Aeden family">${esc(c.from || '')}</textarea></label>
+  <div class="grid2"><label>Show from<input type="date" id="xc_s" value="${esc(c.start || y + '-12-24')}"></label><label>Show until<input type="date" id="xc_e" value="${esc(c.end || (y + 1) + '-01-01')}"></label></div>
+  <div class="hstack" style="gap:10px;margin:10px 0;align-items:center"><input type="checkbox" id="xc_on" style="width:20px;height:20px;margin:0;flex:none" ${c.on ? 'checked' : ''}><b style="font-size:14px">Show the card to everyone</b></div>
+  <div class="hstack wrap" style="gap:8px"><button class="btn" id="xcPrev">👀 Preview</button><button class="btn pri" id="xcSave">Save card</button></div></div>`; };
+const _vs = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _vs(...a); if (!(typeof isAdmin === 'function' && isAdmin())) return h; const k = h.lastIndexOf('</div>'); return k > 0 ? h.slice(0, k) + ed() + h.slice(k) : h + ed(); };
+const val = () => ({ title: $('#xc_t').value.trim() || 'Merry Christmas', msg: $('#xc_m').value.trim(), from: $('#xc_f').value.trim(), start: $('#xc_s').value, end: $('#xc_e').value, on: $('#xc_on').checked });
+document.addEventListener('click', async e => { const b = e.target.closest('#xcPrev,#xcSave'); if (!b) return; e.preventDefault();
+  const v = val(); if (b.id === 'xcPrev') { if (!v.msg) return toast('Write the message first', true); return openCard(v); }
+  if (v.on && !v.msg) return toast('Write the message first', true); if (v.start && v.end && v.end < v.start) return toast('"Show until" is before "Show from"', true);
+  b.disabled = true; try { await saveSettings({ xcard: { ...v, ver: Date.now() } }); toast(v.on ? '💌 Card saved — everyone will see it on their welcome screen' : 'Card saved (not shown yet)'); } catch (er) { toast(typeof errMsg === 'function' ? errMsg(er) : String(er), true); } finally { b.disabled = false; } });
+}
+
 </script></body></html>
