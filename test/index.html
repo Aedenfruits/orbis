@@ -7805,4 +7805,46 @@ if (document.readyState !== 'loading') xmApply(); else addEventListener('DOMCont
   st.insertAdjacentHTML('beforeend', `<label class="xm-capopt"><input type="checkbox" id="phCap" ${on ? 'checked' : ''}><span>🎅 Christmas cap on ${self ? 'my' : 'this'} photo<small>Shows a Santa cap on ${self ? 'your' : 'their'} photo for everyone, in Christmas mode.</small></span></label>`);
   const capPrev = v => { const bx = $('#phBox'); if (!bx) return; bx.style.position = 'relative'; bx.style.overflow = 'visible'; bx.querySelector('.xm-ahat')?.remove(); if (v) bx.insertAdjacentHTML('beforeend', '<svg class="xm-ahat" style="width:58%;left:-12%;top:-24%" viewBox="0 0 30 26" aria-hidden="true"><path d="M4 19 C6 7 15 1 23 4 C28 6 29 12 27 17 L21 18 Z" fill="#d81f3c"/><rect x="1.5" y="17" width="22" height="6.5" rx="3.2" fill="#fff"/><circle cx="27.5" cy="17.5" r="3.4" fill="#fff"/></svg>'); }; capPrev(on);
   $('#phCap').addEventListener('change', async ev => { const v = ev.target.checked; capPrev(v); ev.target.disabled = true; try { const { error } = await sb.from('xmas_caps').upsert({ employee_id: id, cap: v, updated_at: new Date().toISOString() }); if (error) throw error; S.xmCaps = { ...(S.xmCaps || {}) }; if (v) S.xmCaps[id] = true; else delete S.xmCaps[id]; S.xmCapsAt = Date.now(); toast(v ? '🎅 Christmas cap on' : 'Christmas cap off'); try { hats(); } catch { } } catch (er) { ev.target.checked = !v; capPrev(!v); toast(errMsg(er), true); } ev.target.disabled = false; }); } } catch { } return r; }; }
+
+/* XMAS-WELCOME: Christmas layer on the welcome screen (design unchanged, decorations only) */
+document.head.insertAdjacentHTML('beforeend', `<style id="xmwcss">
+html.xmas .authbox.splash{position:relative;z-index:2}
+html.xmas .authbox.splash .wt.now{background:linear-gradient(150deg,#d7193a 0%,#a40f2c 55%,#5c0a1a 100%)!important;box-shadow:0 20px 50px -18px rgba(215,25,58,.6),inset 0 0 0 1px rgba(255,220,150,.25)!important}
+html.xmas .authbox.splash .wt{border-color:rgba(242,196,90,.18)!important}
+html.xmas .authbox.splash .gobtn{background:linear-gradient(90deg,#c8162f,#e8344a 55%,#c8162f)!important;box-shadow:0 0 0 1.5px rgba(242,196,90,.55),0 16px 40px -14px rgba(232,52,74,.7)!important}
+html.xmas .authbox.splash .tw.cn{color:#f2c45a!important;border-color:#f2c45a!important}
+.xmw-wish{display:block;margin-top:14px;font:italic 500 clamp(20px,2.2vw,30px)/1.2 Georgia,'Times New Roman',serif;color:#f7d98a;text-shadow:0 0 18px rgba(247,207,93,.35);letter-spacing:.3px;animation:xmwIn 1.4s ease-out both .4s}
+@keyframes xmwIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.xmw-chip{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#ffe08a;background:rgba(242,196,90,.14);border:1px solid rgba(242,196,90,.35)}
+.xmw-trees{position:fixed;left:0;right:0;bottom:0;height:clamp(90px,16vh,170px);pointer-events:none;z-index:0}
+.xmw-trees svg{width:100%;height:100%;display:block}
+.xmw-trees .tl{animation:xmTw 2.2s ease-in-out infinite}
+.xmw-orn{position:fixed;top:0;pointer-events:none;z-index:1;transform-origin:50% 0;animation:xmSw 4s ease-in-out infinite}
+.xmw-bstar{position:fixed;left:6vw;top:7vh;width:64px;height:64px;pointer-events:none;z-index:0;filter:drop-shadow(0 0 14px #ffe08a) drop-shadow(0 0 34px rgba(247,207,93,.6));animation:xmwGl 3s ease-in-out infinite}
+@keyframes xmwGl{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+.authbox.splash .alg.big .xm-hat{pointer-events:none}
+body:has(.authbox.splash) .xm-man,body:has(.authbox.splash) .xm-drift{display:none!important}
+@media (max-width:899px){.xmw-orn,.xmw-bstar{display:none}.xmw-wish{font-size:19px;margin-top:10px}}
+</style>`);
+{
+const on = () => document.documentElement.classList.contains('xmas');
+const ist = () => { const d = new Date(Date.now() + 19800000); return { m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
+const wish = () => { const n = ist(); if (n.m === 12 && n.d <= 25) return 'Merry Christmas'; if (n.m === 12) return 'Happy New Year'; return 'Happy New Year'; };
+const chip = () => { const n = ist(); if (n.m === 12 && n.d < 25) { const l = 25 - n.d; return `🎄 ${l} day${l > 1 ? 's' : ''} to Christmas`; } if (n.m === 12 && n.d === 25) return '🎄 Merry Christmas!'; if (n.m === 12) return `✨ ${32 - n.d} day${32 - n.d > 1 ? 's' : ''} to New Year`; return '🎆 Happy New Year!'; };
+const LINES = ['Wishing you a joyful Christmas season.', 'May your day be merry and bright.', 'Peace, joy and good cheer to you.', 'Thank you for a wonderful year at Aeden.', 'Warm wishes to you and your family.', 'Here\'s to a bright and happy new year.'];
+const TREES = (() => { const t = []; let x = -20; let i = 0; while (x < 1220) { const h = 70 + ((i * 37) % 60), w = h * .62; t.push(`<g transform="translate(${x} ${160 - h})"><polygon points="${w / 2},0 ${w},${h} 0,${h}" fill="${i % 2 ? '#0b2f23' : '#0e3a2b'}"/><polygon points="${w / 2},${h * .18} ${w * .86},${h * .7} ${w * .14},${h * .7}" fill="${i % 2 ? '#10422f' : '#124a35'}" opacity=".8"/>${[.35, .55, .75].map((k, j) => `<circle class="tl" cx="${w * (.3 + ((i + j) % 3) * .2)}" cy="${h * k}" r="2.2" fill="${['#f7cf5d', '#ff5a6e', '#8cc8ff'][(i + j) % 3]}" style="animation-delay:${((i + j) % 5) * .35}s"/>`).join('')}</g>`); x += w * .78; i++; } return t.join(''); })();
+const TREE_SVG = `<div class="xmw-trees" aria-hidden="true"><svg viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice"><path d="M0 150 Q300 132 600 146 T1200 140 V160 H0Z" fill="#f4f9ff"/>${TREES}<path d="M0 156 Q300 146 600 154 T1200 150 V160 H0Z" fill="#ffffff"/></svg></div>`;
+const ORN = (x, len, col, d) => `<svg class="xmw-orn" style="left:${x}vw;animation-delay:${d}s" width="34" height="${len + 34}" viewBox="0 0 34 ${len + 34}" aria-hidden="true"><line x1="17" y1="0" x2="17" y2="${len}" stroke="#d9c58f" stroke-width="1"/><rect x="13" y="${len - 2}" width="8" height="6" rx="1.5" fill="#c9a24a"/><circle cx="17" cy="${len + 16}" r="13" fill="${col}"/><circle cx="12" cy="${len + 11}" r="4" fill="#fff" opacity=".45"/><path d="M5 ${len + 17} Q17 ${len + 23} 29 ${len + 17}" stroke="#f7cf5d" stroke-width="1.6" fill="none" opacity=".8"/></svg>`;
+const BSTAR = `<svg class="xmw-bstar" viewBox="-32 -32 64 64" aria-hidden="true"><path d="M0-30 L4-4 30 0 4 4 0 30 -4 4 -30 0 -4-4Z" fill="#fff6d6"/><path d="M0-16 L2.5-2.5 16 0 2.5 2.5 0 16 -2.5 2.5 -16 0 -2.5-2.5Z" fill="#ffe08a" transform="rotate(45)"/><circle r="5" fill="#fff"/></svg>`;
+function dress() { const sp = document.querySelector('.authbox.splash'); const extra = document.querySelectorAll('.xmw-trees,.xmw-orn,.xmw-bstar');
+ if (!on() || !sp) { extra.forEach(e => e.remove()); document.querySelectorAll('.xmw-wish,.xmw-chip').forEach(e => e.remove()); return; }
+ if (!document.querySelector('.xmw-trees')) document.body.insertAdjacentHTML('beforeend', TREE_SVG + BSTAR + ORN(30, 70, '#e8344a', 0) + ORN(38, 120, '#f7cf5d', .6) + ORN(46, 50, '#2f9e6b', 1.2));
+ const tag = sp.querySelector('p.tag'); if (tag && !sp.querySelector('.xmw-wish')) tag.insertAdjacentHTML('beforeend', `<span class="xmw-wish">✨ ${wish()} ✨</span>`);
+ const hi = sp.querySelector('.whi'); if (hi && !hi.dataset.xm) { hi.dataset.xm = 1; const w = hi.querySelector('.wwave'); if (w) w.textContent = ' 🎄'; }
+ const wq = sp.querySelector('.wq'); if (wq && !wq.dataset.xm) { wq.dataset.xm = 1; const n = ist(); wq.textContent = LINES[(n.d + n.m) % LINES.length]; wq.insertAdjacentHTML('afterend', `<span class="xmw-chip">${chip()}</span>`); }
+ const lg = sp.querySelector('.alg.big'); if (lg && !lg.querySelector('.xm-hat')) { const svg = lg.querySelector('svg, img'); if (svg) { const ar = lg.getBoundingClientRect(), r = svg.getBoundingClientRect(); if (r.width) { if (getComputedStyle(lg).position === 'static') lg.style.position = 'relative'; lg.style.overflow = 'visible'; const w = r.height * .74; lg.insertAdjacentHTML('beforeend', `<svg class="xm-hat" style="width:${w}px;height:${w * .87}px;left:${r.left - ar.left - w * .12}px;top:${r.top - ar.top - w * .36}px" viewBox="0 0 30 26" aria-hidden="true"><path d="M4 19 C6 7 15 1 23 4 C28 6 29 12 27 17 L21 18 Z" fill="#d81f3c"/><path d="M23 4 C28 5 30 10 28 15" stroke="#ff6b7d" stroke-width="1" fill="none" opacity=".6"/><rect x="1.5" y="17" width="22" height="6.5" rx="3.2" fill="#fff"/><circle cx="27.5" cy="17.5" r="3.4" fill="#fff"/></svg>`); } } }
+}
+let pend = 0; new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { dress(); } catch { } }); }).observe(document.body, { childList: true, subtree: true });
+const _xw = window.xmApply; window.xmApply = () => { try { _xw && _xw(); } catch { } try { dress(); } catch { } };
+}
 </script></body></html>
