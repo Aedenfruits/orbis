@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796785149"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='dark'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796788613"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -4706,10 +4706,10 @@ rows.sort((x, y) => x.d.localeCompare(y.d) || (x.act ? -1 : 1));
 const todayN = rows.filter(r => r.w === 'today').length;
 return `<div class="home">${hero.replace(/^<div class="punch">/, '<div class="punch hhero">')}${missCard(miss)}
 <div class="htiles">${qa.map(([i, l, go, c]) => `<button class="htile ${c}" ${go === 'od' ? 'data-od=""' : go === 'fix' ? 'data-fix=""' : go === 'find' ? 'data-hfind=""' : `data-hgo="${go}"`}><span>${ico(i)}</span><b>${l}</b></button>`).join('')}</div>
-<div class="hcard"><div class="hhd"><div><h3>Today at Aeden</h3><span class="small muted">Who's away today, and what's coming up</span></div></div>
+<div class="hcard"><div class="hhd"><div><h3>Today at Aeden</h3><span class="small muted">Who's away today · birthdays &amp; work anniversaries</span></div></div>
 ${(() => { const tm = addDays(t, 1); rows.forEach(r => { if (r.w !== 'today' && r.d === tm && (r.w === DOWN[dowOf(tm)] || r.w === fmtD(tm).slice(0, -5))) r.w = 'tomorrow'; });
 const li = r => `<div class="hli ${r.w === 'today' ? 'now' : ''}"><span class="hlic ${r.ic}">${ico(r.ic)}</span>${avatarHTML(r.e, 'sm')}<div class="grow"><b>${esc(r.e.name)}</b><small>${r.txt}${r.w === 'today' ? '' : ' · ' + r.w}</small></div>${r.act || ''}</div>`;
-const tdR = rows.filter(r => r.w === 'today'), upR = rows.filter(r => r.w !== 'today'), lim = Math.max(3, 8 - tdR.length);
+const tdR = rows.filter(r => r.w === 'today'), upR = rows.filter(r => r.w !== 'today' && r.ic !== 'leave' && r.ic !== 'truck'), lim = Math.max(3, 8 - tdR.length);
 return `<div class="hsec">Today</div>${tdR.length ? `<div class="hlist">${tdR.map(li).join('')}</div>` : '<p class="small muted" style="margin:0 0 4px">Everyone is in today — no one on leave or on duty. ✓</p>'}
 ${upR.length ? `<div class="hsec">Coming up</div><div class="hlist">${upR.slice(0, lim).map(li).join('')}</div>${upR.length > lim ? `<div class="small muted" style="margin-top:8px">+${upR.length - lim} more coming up</div>` : ''}` : ''}`; })()}</div>
 </div>`;
