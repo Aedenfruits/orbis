@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796904027"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796905836"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -5010,7 +5010,7 @@ ${[0, 1, 2].map(i => `<label>Step ${i + 1}<select id="fl_${i}">${opts(cur[i])}</
 $('#fl_save').onclick = async () => { const ids = [0, 1, 2].map(i => $('#fl_' + i).value).filter((v, i, a) => v && a.indexOf(v) === i);
 if (per) { const p = $('#fl_p').value; if (!p) return toast('Choose the person', true); if (ids.includes(p)) return toast('A person cannot approve their own leave', true); d = '@' + p; }
 const flows = { ...(C().flows || {}) }; if (ids.length) flows[d] = ids; else delete flows[d];
-try { await saveSettings({ flows }); closeDlg(); toast(ids.length ? `✓ ${per ? empById(d.slice(1)).name.split(' ')[0] : d}: ${ids.map(i => empById(i).name.split(' ')[0]).join(' → ')}` : `✓ Path removed — up the tree`); render(); } catch (er) { toast(errMsg(er), true); } };
+try { if (typeof coAdmOnly === 'function' && coAdmOnly()) { if (!per) throw new Error('Set the approval path for one person'); await rpc('co_set_flow', { p_emp: d.slice(1), p_ids: ids }); S.settings = { ...(S.settings || {}), flows }; } else await saveSettings({ flows }); closeDlg(); toast(ids.length ? `✓ ${per ? empById(d.slice(1)).name.split(' ')[0] : d}: ${ids.map(i => empById(i).name.split(' ')[0]).join(' → ')}` : `✓ Path removed — up the tree`); render(); } catch (er) { toast(errMsg(er), true); } };
 });
 function flowFixed(emp, ch) { const F = C().flows || {}; if ((F['@' + emp] || []).length) return true; const d = empById(emp)?.dept, fl = (F[d] || []).filter(id => id !== emp && empById(id)?.active !== false);
 return !!fl.length && fl.length === (ch || []).length && fl.every((id, i) => id === ch[i]); }
@@ -7972,7 +7972,7 @@ function coNames() { try { const L = (C().companies || []).map(c => c && c.name)
 const coOf = e => (e && e.company) || CO_DEF;
 function coInfo(name) { try { return (C().companies || []).find(c => c && c.name === name) || { name }; } catch { return { name }; } }
 function coScope() { try { if (!S.me) return; const base = (S.empsAll || []).filter(e => e.access !== 'dev'); const multi = base.some(e => coOf(e) !== CO_DEF);
-  document.documentElement.classList.toggle('coadm', coAdmOnly()); if (coAdmOnly()) { S.emps = base.filter(e => S.coAdm.includes(coOf(e)) || e.id === S.me.id); return; }
+  document.documentElement.classList.toggle('coadm', coAdmOnly()); if (coAdmOnly()) { S.emps = base.filter(e => S.coAdm.includes(coOf(e)) || e.id === S.me.id || e.id === S.me.reports_to); return; }
   if (typeof isAdmin === 'function' && isAdmin()) { let f = lsGet('coF', ''); if (f && !base.some(e => coOf(e) === f)) { lsSet('coF', ''); f = ''; } S.emps = f ? base.filter(e => coOf(e) === f) : base; return; }
   if (!multi) return; const my = coOf(S.me), keep = new Set([S.me.id, S.me.reports_to, ...(S.team || [])].filter(Boolean)); S.emps = base.filter(e => coOf(e) === my || keep.has(e.id)); } catch { } }
 window.coSet = f => { lsSet('coF', f || ''); coScope(); toast(f ? '🏢 Showing ' + f + ' only' : '🏢 Showing all companies'); render(); };
@@ -8023,4 +8023,8 @@ function coAdmOnly() { return !!(S.me && (S.coAdm || []).length && !['hr', 'md',
 function coRowsOn() { try { return isAdmin() && (!!lsGet('coF', '') || coAdmOnly()); } catch { return false; } }
 function coRows(d) { if (!Array.isArray(d) || !coRowsOn()) return d; return d.filter(r => !r || typeof r !== 'object' || ('employee_id' in r ? coVisId(r.employee_id) : 'assigned_to' in r ? (!r.assigned_to || coVisId(r.assigned_to) || (!!r.assigned_by && coVisId(r.assigned_by))) : 'from_emp' in r ? coVisId(r.from_emp) : true)); }
 { const _q = q; q = async function (p, onFresh) { return coRows(await _q(p, typeof onFresh === 'function' ? (x => onFresh(coRows(x))) : onFresh)); }; }
+
+/* COMPANY HR on the hierarchy page: own company's tree + personal approval paths (department paths and heads are shared by both companies) */
+{ const _hv = VIEWS.hier; VIEWS.hier = async function () { const h = await _hv.apply(this, arguments); if (typeof h !== 'string' || !coAdmOnly()) return h; return h.replace(/<div class="fl" style="--c:[^"]*"><span>[^<]*<\/span><em>[^<]*<\/em><button class="btn sm" data-flow="[^@"][^"]*">Edit<\/button><\/div>/g, ''); }; }
+{ const st = document.createElement('style'); st.textContent = 'html.coadm .hpr:has([data-dhsel]),html.coadm .hpr:has([data-dh]){display:none!important}'; document.head.appendChild(st); }
 </script></body></html>
