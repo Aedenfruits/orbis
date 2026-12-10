@@ -2696,7 +2696,7 @@ table{width:100%;border-collapse:collapse}th{background:#1D2B53;color:#fff;text-
 function openSlip(d, ym) { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups for aedenorbis.com to open the payslip', true); w.document.write(typeof pcFix === 'function' ? pcFix(payslipHTML(d, ym)) : payslipHTML(d, ym)); w.document.close(); }
 VIEWS.payroll = async () => {
 const ym = S.payMonth || shiftMonth(todayStr().slice(0, 7), -1);
-let slips; try { slips = await q(sb.from('payslips').select('*').eq('month', ym)); } catch { return p3Missing(); }
+let slips; try { slips = await q(sb.from('payslips').select('*').eq('month', ym)); slips = (slips || []).filter(x => coVisId(x.employee_id)); } catch { return p3Missing(); }
 S.paySlips = slips; const P = payCfg(); const dr = S.payDraft && S.payDraft.ym === ym ? S.payDraft.rows : null;
 const tot = k => slips.reduce((s, x) => s + (Number(x.data?.[k]) || 0), 0);
 const draftTbl = dr ? `<div class="card flush"><div class="row" style="padding:12px 14px"><h3>Prepare ${esc(monthName(ym))}</h3><span class="small muted">Same columns as your salary sheet. LOP = gross ÷ 30 × LOP days. Edit the white boxes — each row updates live.</span></div><div class="scrollx"><table class="paytbl"><thead><tr><th>Employee</th><th>Gross</th><th>LOP days</th><th>LOP amount</th><th>Net salary</th><th>PF?</th><th>PF</th><th>ESI</th><th>Bonus</th><th>Advance / loan</th><th>TDS</th><th>PT</th><th>Other ded.</th><th>KLWF</th><th>Total deduction</th><th>Salary payable</th></tr></thead><tbody>
@@ -2773,7 +2773,7 @@ ${t.notes ? `<div class="small">${esc(t.notes)}</div>` : ''}${t.reply ? `<div cl
 <div class="hstack">${mine && !(gave === false && t.status === 'done') ? `<select data-tst="${t.id}">${Object.entries(TST).filter(([k]) => gave || isAdmin() || t.status === k || (t.review_req === false ? k !== 'review' : k !== 'done')).map(([k, v]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${v[2]} ${!gave && k === 'review' ? 'Submit for review' : v[0]}</option>`).join('')}</select>` : `<span class="chip ${c}">${ic} ${lab}</span>`}${(gave || isAdmin()) && !mine && t.status === 'review' ? `<button class="btn sm good" data-tkrv="ok" data-id="${t.id}">✓ Approve</button><button class="btn sm" data-tkrv="back" data-id="${t.id}">↩ Send back</button>` : ''}${(gave || isAdmin()) && t.status !== 'done' ? `<button class="btn sm" data-tkdue="${t.id}" title="Change deadline">🗓️</button>` : ''}<button class="btn sm" data-tcom="${t.id}" title="Updates & comments">💬${(S.tcom?.[t.id] || []).length ? ' ' + S.tcom[t.id].length : ''}</button>${gave || isAdmin() ? `<button class="btn sm" data-tk="del" data-id="${t.id}" title="Delete">✕</button>` : ''}</div></div>`;
 }
 VIEWS.tasks = async () => {
-let rows; try { rows = await q(sb.from('tasks').select('*').order('created_at', { ascending: false }).limit(400)); } catch { return p3Missing(); }
+let rows; try { rows = await q(sb.from('tasks').select('*').order('created_at', { ascending: false }).limit(400)); rows = (rows || []).filter(t => coVisId(t.assigned_to) || coVisId(t.assigned_by)); } catch { return p3Missing(); }
 S.tasks = rows; const tab = S.tkTab || 'mine';
 const mine = rows.filter(t => t.assigned_to === S.me.id), given = rows.filter(t => t.assigned_by === S.me.id && t.assigned_to !== S.me.id);
 const list = tab === 'mine' ? mine : given; const ord = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high');
@@ -3439,7 +3439,7 @@ return rows;
 document.addEventListener('focusin', e => { const i = e.target.closest('[data-px][data-k="tds"]'); if (!i || !S.payDraft) return; const x = S.payDraft.rows[i.dataset.px]; if (x?.taxInfo) i.title = `Suggested ${inr(x.tdsSug)}/month · ${x.taxInfo.regime} regime · projected income ${inr(x.taxInfo.proj)} · tax for year ${inr(x.taxInfo.total)} · deducted so far ${inr(x.taxInfo.done)}`; });
 VIEWS.statutory = async () => {
 const ym = S.stMonth || shiftMonth(todayStr().slice(0, 7), -1), fy = S.stFy || fyOf(ym), tab = S.stTab || 'pf';
-let slips; try { slips = await q(sb.from('payslips').select('*').eq('month', ym)); } catch { return p3Missing(); }
+let slips; try { slips = await q(sb.from('payslips').select('*').eq('month', ym)); slips = (slips || []).filter(x => coVisId(x.employee_id)); } catch { return p3Missing(); }
 S.stSlips = slips; const D = slips.map(s => ({ ...s.data, employee_id: s.employee_id })).sort((a, b) => (a.code || '').localeCompare(b.code || ''));
 const sum = k => D.reduce((s, d) => s + (Number(d[k]) || 0), 0);
 const seg = `<div class="seg">${[['pf', 'PF'], ['esi', 'ESI'], ['pt', 'Professional tax'], ['tds', 'Income tax (TDS)']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-st="${k}">${l}</button>`).join('')}</div>`;
@@ -8020,7 +8020,7 @@ const yr = () => new Date(Date.now() + 19800000).getUTCFullYear();
 const E = id => { try { const e = (typeof empById === 'function' && empById(id)) || null; return e && e.access === 'dev' ? { ...e, name: 'ORBIS Developer', dept: '', office: '' } : e; } catch { return null; } };
 let W = null, ld = null;
 async function load(force) { if (!S?.me?.id) return []; if (W && !force) return W; if (ld && !force) return ld;
-  ld = q(sb.from('xmas_wall').select('*').eq('yr', yr()).order('created_at', { ascending: false })).then(r => (W = r || [])).catch(() => (W = [])).finally(() => { ld = null; }); return ld; }
+  ld = q(sb.from('xmas_wall').select('*').eq('yr', yr()).order('created_at', { ascending: false })).then(r => (W = (r || []).filter(c => typeof coVisId !== 'function' || coVisId(c.from_emp) || ((S.empsAll || []).find(e => e.id === c.from_emp) || {}).access === 'dev'))).catch(() => (W = [])).finally(() => { ld = null; }); return ld; }
 const mine = () => (W || []).find(c => c.from_emp === S.me.id);
 document.head.insertAdjacentHTML('beforeend', `<style id="xwcss">
 .xw-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;position:relative;z-index:4}
@@ -8195,4 +8195,8 @@ new MutationObserver(() => { if (coPend) return; coPend = requestAnimationFrame(
 document.addEventListener('click', async e => { if (!e.target.closest('#coSave')) return; const L = (C().companies || []).map(c => ({ ...c }));
   document.querySelectorAll('[data-coi]').forEach(r => { const n = r.dataset.coi; let c = L.find(x => x.name === n); if (!c) { c = { name: n }; L.push(c); } c.legal = r.querySelector('.co_legal').value.trim(); c.address = r.querySelector('.co_addr').value.trim(); c.phone = r.querySelector('.co_ph').value.trim(); c.website = r.querySelector('.co_web').value.trim(); });
   try { await saveSettings({ companies: L }); toast('🏢 Company details saved'); } catch (er) { toast(errMsg(er), true); } });
+
+/* COMPANIES: keep pages to the chosen / own company */
+function coVisId(id) { try { if (!id || !S.me || id === S.me.id) return true; const adm = typeof isAdmin === 'function' && isAdmin(); if (adm && !lsGet('coF', '')) return true; if (!adm && !(S.empsAll || []).some(e => e.access !== 'dev' && (e.company || 'Aeden Fruits') !== 'Aeden Fruits')) return true; return (S.emps || []).some(e => e.id === id); } catch { return true; } }
+{ const _il = insLoad; insLoad = async function () { const D = await _il.apply(this, arguments); try { for (const k of Object.keys(D)) { const v = D[k]; if (Array.isArray(v) && v.length && typeof v[0] === 'object' && v[0]) { if ('employee_id' in v[0]) D[k] = v.filter(x => coVisId(x.employee_id)); else if ('assigned_to' in v[0]) D[k] = v.filter(x => coVisId(x.assigned_to)); } } if (Array.isArray(D.ids)) D.ids = D.ids.filter(coVisId); } catch { } return D; }; }
 </script></body></html>
