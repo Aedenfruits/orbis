@@ -1115,7 +1115,7 @@ S.empsAll = emps || []; S.emps = S.empsAll.filter(e => e.access !== 'dev'); S.se
 S.me = S.empsAll.find(e => e.auth_uid === uid) || null; typeof devMask === 'function' && devMask();
 const tok = lsGet('device', null); S.device = null;
 await Promise.all([
-S.me ? q(sb.from('co_admins').select('company,employee_id')).then(r => { S.coHR = [...new Set((r || []).map(x => x.company))]; S.coAdm = (r || []).filter(x => x.employee_id === S.me.id).map(x => x.company); lsSet('coAdm', { uid, list: S.coAdm }); typeof coScope === 'function' && coScope(); }, () => { }) : Promise.resolve(),
+S.me ? Promise.all([q(sb.from('co_admins').select('company,employee_id')), q(sb.from('co_heads').select('company,employee_id')).catch(() => [])]).then(([r, hd]) => { S.coHR = [...new Set((r || []).map(x => x.company))]; S.coAdm = [...new Set([...(r || []), ...(hd || [])].filter(x => x.employee_id === S.me.id).map(x => x.company))]; lsSet('coAdm', { uid, list: S.coAdm }); typeof coScope === 'function' && coScope(); }, () => { }) : Promise.resolve(),
 S.me ? rpc('my_team').then(r => r || [], () => []).then(r => { S.team = r.filter(id => id && id !== S.me.id); }) : Promise.resolve(),
 loadHolidays(),
 tok ? rpc('device_info', { p_token: tok }).then(d => { if (d) { S.device = { ...d, token: tok }; lsSet('devCache', { tok, d }); } else lsSet('devCache', null); }, er => { const c = lsGet('devCache', null); S.device = { ...((c && c.tok === tok && c.d) || { name: 'This computer' }), token: tok, stale: true }; try { logErr('device-check', String(er?.message || er).slice(0, 120)); } catch { } clearTimeout(window._devRt); window._devRt = setTimeout(async () => { try { const d = await rpc('device_info', { p_token: tok }); if (d) { S.device = { ...d, token: tok }; lsSet('devCache', { tok, d }); } else { S.device = null; lsSet('devCache', null); } if (S.view === 'punch' || S.view === 'setup') render(); } catch { } }, 8000); }) : Promise.resolve()]);
@@ -8210,7 +8210,7 @@ function coPick(sel) { const el = document.querySelector(sel); if (!el) return c
 
 /* COMPANY HR: someone who is HR for one company only (e.g. Aeden Fresh) */
 function coAdmOnly() { return !!(S.me && (S.coAdm || []).length && !['hr', 'md', 'dev'].includes(S.me.access)); }
-{ const _nl = navList; navList = function () { const n = _nl.apply(this, arguments); return coAdmOnly() ? n.filter(x => !['setup', 'log', 'welcome'].includes(x[0])) : n; }; }
+{ const _nl = navList; navList = function () { const n = _nl.apply(this, arguments); return coAdmOnly() ? n.filter(x => !['log', 'welcome'].includes(x[0])) : n; }; }
 { const st = document.createElement('style'); st.textContent = 'html.coadm [data-cosw],html.coadm .cowl{display:none!important}'; document.head.appendChild(st); }
 
 /* COMPANIES: every list loaded for HR / MD follows the company switch (and company HR sees only their company) */
@@ -8225,4 +8225,8 @@ function coRows(d) { d = coHrRows(d); if (!Array.isArray(d) || !coRowsOn()) retu
 /* Companies with their own HR (e.g. Aeden Fresh): punch corrections / on duty, extra breaks and early leaving go to HR only, so managers don't see them to approve */
 function coHrRows(d) { try { if (!Array.isArray(d) || !S.me || !(S.coHR || []).length || ['hr', 'md', 'dev'].includes(S.me.access) || (S.coAdm || []).length) return d;
   return d.filter(r => { if (!r || typeof r !== 'object' || !r.employee_id || r.employee_id === S.me.id) return true; const req = 'minutes_req' in r || 'leave_at' in r || ('kind' in r && 'in_time' in r && 'reason' in r); if (!req) return true; const e = empById(r.employee_id); return !(e && S.coHR.includes(coOf(e))); }); } catch { return d; } }
+
+/* COMPANY HR / HEAD on Computers & settings: only the computers part (the rest are settings shared by both companies) */
+{ const _vsC = VIEWS.setup; VIEWS.setup = async function () { const h = await _vsC.apply(this, arguments); if (typeof h !== 'string' || !coAdmOnly()) return h;
+  try { const box = document.createElement('div'); box.innerHTML = h; box.querySelectorAll('.card').forEach(c => { const t = (c.querySelector('h3')?.textContent || ''); if (!/computer/i.test(t) || /backup/i.test(t)) c.remove(); }); return box.innerHTML; } catch { return h; } }; }
 </script></body></html>
