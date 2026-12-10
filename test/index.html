@@ -1746,7 +1746,7 @@ if (id && id === S.me.id && row.access !== S.me.access && !confirm('You are chan
 b.disabled = true;
 try {
 let emp = id ? empById(id) : null;
-if (!id) { const cs = await q(sb.from('employees').select('code')); const code = 'AFI' + String(Math.max(0, ...cs.map(r => String(r.code || '').toUpperCase().match(/^AFI(\d+)$/)).filter(Boolean).map(z => Number(z[1]))) + 1).padStart(3, '0'); if (S.emps.some(e => e.code === code)) throw new Error('That employee code already exists');
+if (!id) { const cs = await q(sb.from('employees').select('code')); const px = row.company === 'Aeden Fresh' ? 'ADN' : 'AFI'; const code = px + String(Math.max(0, ...cs.map(r => String(r.code || '').toUpperCase().match(new RegExp('^' + px + '(\\d+)$'))).filter(Boolean).map(z => Number(z[1]))) + 1).padStart(3, '0'); if (S.emps.some(e => e.code === code)) throw new Error('That employee code already exists');
 row.code = code; emp = (await q(sb.from('employees').insert(row).select().single())); }
 else await q(sb.from('employees').update(row).eq('id', id));
 { const em = v('e_em').toLowerCase(); if (em && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em)) throw new Error('That email address does not look right');

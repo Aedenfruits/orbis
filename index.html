@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796894020"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796894495"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1595,7 +1595,7 @@ if (id && id === S.me.id && row.access !== S.me.access && !confirm('You are chan
 b.disabled = true;
 try {
 let emp = id ? empById(id) : null;
-if (!id) { const cs = await q(sb.from('employees').select('code')); const code = 'AFI' + String(Math.max(0, ...cs.map(r => String(r.code || '').toUpperCase().match(/^AFI(\d+)$/)).filter(Boolean).map(z => Number(z[1]))) + 1).padStart(3, '0'); if (S.emps.some(e => e.code === code)) throw new Error('That employee code already exists');
+if (!id) { const cs = await q(sb.from('employees').select('code')); const px = row.company === 'Aeden Fresh' ? 'ADN' : 'AFI'; const code = px + String(Math.max(0, ...cs.map(r => String(r.code || '').toUpperCase().match(new RegExp('^' + px + '(\\d+)$'))).filter(Boolean).map(z => Number(z[1]))) + 1).padStart(3, '0'); if (S.emps.some(e => e.code === code)) throw new Error('That employee code already exists');
 row.code = code; emp = (await q(sb.from('employees').insert(row).select().single())); }
 else await q(sb.from('employees').update(row).eq('id', id));
 { const em = v('e_em').toLowerCase(); if (em && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em)) throw new Error('That email address does not look right');
