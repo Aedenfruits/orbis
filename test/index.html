@@ -8200,7 +8200,7 @@ document.addEventListener('click', async e => { if (!e.target.closest('#coSave')
   try { await saveSettings({ companies: L }); toast('🏢 Company details saved'); } catch (er) { toast(errMsg(er), true); } });
 
 /* COMPANIES: keep pages to the chosen / own company */
-function coVisId(id) { try { if (!id || !S.me || id === S.me.id) return true; const adm = typeof isAdmin === 'function' && isAdmin(); if (adm && !lsGet('coF', '')) return true; if (!adm && !(S.empsAll || []).some(e => e.access !== 'dev' && (e.company || 'Aeden Fruits') !== 'Aeden Fruits')) return true; return (S.emps || []).some(e => e.id === id); } catch { return true; } }
+function coVisId(id) { try { if (!id || !S.me || id === S.me.id) return true; const adm = typeof isAdmin === 'function' && isAdmin(); if (adm && !lsGet('coF', '') && !(typeof coAdmOnly === 'function' && coAdmOnly())) return true; if (!adm && !(S.empsAll || []).some(e => e.access !== 'dev' && (e.company || 'Aeden Fruits') !== 'Aeden Fruits')) return true; return (S.emps || []).some(e => e.id === id); } catch { return true; } }
 { const _il = insLoad; insLoad = async function () { const D = await _il.apply(this, arguments); try { for (const k of Object.keys(D)) { const v = D[k]; if (Array.isArray(v) && v.length && typeof v[0] === 'object' && v[0]) { if ('employee_id' in v[0]) D[k] = v.filter(x => coVisId(x.employee_id)); else if ('assigned_to' in v[0]) D[k] = v.filter(x => coVisId(x.assigned_to)); } } if (Array.isArray(D.ids)) D.ids = D.ids.filter(coVisId); } catch { } return D; }; }
 
 /* COMPANIES: news, announcements and polls belong to one company */
@@ -8212,4 +8212,9 @@ function coPick(sel) { const el = document.querySelector(sel); if (!el) return c
 function coAdmOnly() { return !!(S.me && (S.coAdm || []).length && !['hr', 'md', 'dev'].includes(S.me.access)); }
 { const _nl = navList; navList = function () { const n = _nl.apply(this, arguments); return coAdmOnly() ? n.filter(x => !['setup', 'log', 'welcome'].includes(x[0])) : n; }; }
 { const st = document.createElement('style'); st.textContent = 'html.coadm [data-cosw],html.coadm .cowl{display:none!important}'; document.head.appendChild(st); }
+
+/* COMPANIES: every list loaded for HR / MD follows the company switch (and company HR sees only their company) */
+function coRowsOn() { try { return isAdmin() && (!!lsGet('coF', '') || coAdmOnly()); } catch { return false; } }
+function coRows(d) { if (!Array.isArray(d) || !coRowsOn()) return d; return d.filter(r => !r || typeof r !== 'object' || ('employee_id' in r ? coVisId(r.employee_id) : 'assigned_to' in r ? (!r.assigned_to || coVisId(r.assigned_to) || (!!r.assigned_by && coVisId(r.assigned_by))) : 'from_emp' in r ? coVisId(r.from_emp) : true)); }
+{ const _q = q; q = async function (p, onFresh) { return coRows(await _q(p, typeof onFresh === 'function' ? (x => onFresh(coRows(x))) : onFresh)); }; }
 </script></body></html>
