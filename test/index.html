@@ -8164,7 +8164,7 @@ function coNames() { try { const L = (C().companies || []).map(c => c && c.name)
 const coOf = e => (e && e.company) || CO_DEF;
 function coInfo(name) { try { return (C().companies || []).find(c => c && c.name === name) || { name }; } catch { return { name }; } }
 function coScope() { try { if (!S.me) return; const base = (S.empsAll || []).filter(e => e.access !== 'dev'); const multi = base.some(e => coOf(e) !== CO_DEF);
-  if (typeof isAdmin === 'function' && isAdmin()) { const f = lsGet('coF', ''); S.emps = f ? base.filter(e => coOf(e) === f) : base; return; }
+  if (typeof isAdmin === 'function' && isAdmin()) { let f = lsGet('coF', ''); if (f && !base.some(e => coOf(e) === f)) { lsSet('coF', ''); f = ''; } S.emps = f ? base.filter(e => coOf(e) === f) : base; return; }
   if (!multi) return; const my = coOf(S.me), keep = new Set([S.me.id, S.me.reports_to, ...(S.team || [])].filter(Boolean)); S.emps = base.filter(e => coOf(e) === my || keep.has(e.id)); } catch { } }
 window.coSet = f => { lsSet('coF', f || ''); coScope(); toast(f ? '🏢 Showing ' + f + ' only' : '🏢 Showing all companies'); render(); };
 { const _idc = idCfg; idCfg = function () { const c = _idc.apply(this, arguments), n = window._coFor; if (!n || n === CO_DEF) return c; const i = coInfo(n); return { ...c, company: i.legal || i.name || n, address: i.address || c.address, phone: i.phone || '', website: i.website || '' }; }; }
