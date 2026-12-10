@@ -1116,7 +1116,7 @@ const tok = lsGet('device', null); S.device = null;
 await Promise.all([
 S.me ? rpc('my_team').then(r => r || [], () => []).then(r => { S.team = r.filter(id => id && id !== S.me.id); }) : Promise.resolve(),
 loadHolidays(),
-tok ? rpc('device_info', { p_token: tok }).then(d => { if (d) S.device = { ...d, token: tok }; }, () => { }) : Promise.resolve()]);
+tok ? rpc('device_info', { p_token: tok }).then(d => { if (d) { S.device = { ...d, token: tok }; lsSet('devCache', { tok, d }); } else lsSet('devCache', null); }, er => { const c = lsGet('devCache', null); S.device = { ...((c && c.tok === tok && c.d) || { name: 'This computer' }), token: tok, stale: true }; try { logErr('device-check', String(er?.message || er).slice(0, 120)); } catch { } clearTimeout(window._devRt); window._devRt = setTimeout(async () => { try { const d = await rpc('device_info', { p_token: tok }); if (d) { S.device = { ...d, token: tok }; lsSet('devCache', { tok, d }); } else { S.device = null; lsSet('devCache', null); } if (S.view === 'punch' || S.view === 'setup') render(); } catch { } }, 8000); }) : Promise.resolve()]);
 if (S.me) lsSet('meCache', { uid, me: { id: S.me.id, name: S.me.name, bday: S.me.bday || null, auth_uid: uid } });
 }
 async function loadToday() {
