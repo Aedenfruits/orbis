@@ -1115,7 +1115,7 @@ S.empsAll = emps || []; S.emps = S.empsAll.filter(e => e.access !== 'dev'); S.se
 S.me = S.empsAll.find(e => e.auth_uid === uid) || null; typeof devMask === 'function' && devMask();
 const tok = lsGet('device', null); S.device = null;
 await Promise.all([
-S.me ? q(sb.from('co_admins').select('company').eq('employee_id', S.me.id)).then(r => { S.coAdm = (r || []).map(x => x.company); lsSet('coAdm', { uid, list: S.coAdm }); typeof coScope === 'function' && coScope(); }, () => { }) : Promise.resolve(),
+S.me ? q(sb.from('co_admins').select('company,employee_id')).then(r => { S.coHR = [...new Set((r || []).map(x => x.company))]; S.coAdm = (r || []).filter(x => x.employee_id === S.me.id).map(x => x.company); lsSet('coAdm', { uid, list: S.coAdm }); typeof coScope === 'function' && coScope(); }, () => { }) : Promise.resolve(),
 S.me ? rpc('my_team').then(r => r || [], () => []).then(r => { S.team = r.filter(id => id && id !== S.me.id); }) : Promise.resolve(),
 loadHolidays(),
 tok ? rpc('device_info', { p_token: tok }).then(d => { if (d) { S.device = { ...d, token: tok }; lsSet('devCache', { tok, d }); } else lsSet('devCache', null); }, er => { const c = lsGet('devCache', null); S.device = { ...((c && c.tok === tok && c.d) || { name: 'This computer' }), token: tok, stale: true }; try { logErr('device-check', String(er?.message || er).slice(0, 120)); } catch { } clearTimeout(window._devRt); window._devRt = setTimeout(async () => { try { const d = await rpc('device_info', { p_token: tok }); if (d) { S.device = { ...d, token: tok }; lsSet('devCache', { tok, d }); } else { S.device = null; lsSet('devCache', null); } if (S.view === 'punch' || S.view === 'setup') render(); } catch { } }, 8000); }) : Promise.resolve()]);
@@ -8215,10 +8215,14 @@ function coAdmOnly() { return !!(S.me && (S.coAdm || []).length && !['hr', 'md',
 
 /* COMPANIES: every list loaded for HR / MD follows the company switch (and company HR sees only their company) */
 function coRowsOn() { try { return isAdmin() && (!!lsGet('coF', '') || coAdmOnly()); } catch { return false; } }
-function coRows(d) { if (!Array.isArray(d) || !coRowsOn()) return d; return d.filter(r => !r || typeof r !== 'object' || ('employee_id' in r ? coVisId(r.employee_id) : 'assigned_to' in r ? (!r.assigned_to || coVisId(r.assigned_to) || (!!r.assigned_by && coVisId(r.assigned_by))) : 'from_emp' in r ? coVisId(r.from_emp) : true)); }
+function coRows(d) { d = coHrRows(d); if (!Array.isArray(d) || !coRowsOn()) return d; return d.filter(r => !r || typeof r !== 'object' || ('employee_id' in r ? coVisId(r.employee_id) : 'assigned_to' in r ? (!r.assigned_to || coVisId(r.assigned_to) || (!!r.assigned_by && coVisId(r.assigned_by))) : 'from_emp' in r ? coVisId(r.from_emp) : true)); }
 { const _q = q; q = async function (p, onFresh) { return coRows(await _q(p, typeof onFresh === 'function' ? (x => onFresh(coRows(x))) : onFresh)); }; }
 
 /* COMPANY HR on the hierarchy page: own company's tree + personal approval paths (department paths and heads are shared by both companies) */
 { const _hv = VIEWS.hier; VIEWS.hier = async function () { const h = await _hv.apply(this, arguments); if (typeof h !== 'string' || !coAdmOnly()) return h; return h.replace(/<div class="fl" style="--c:[^"]*"><span>[^<]*<\/span><em>[^<]*<\/em><button class="btn sm" data-flow="[^@"][^"]*">Edit<\/button><\/div>/g, ''); }; }
 { const st = document.createElement('style'); st.textContent = 'html.coadm .hpr:has([data-dhsel]),html.coadm .hpr:has([data-dh]){display:none!important}'; document.head.appendChild(st); }
+
+/* Companies with their own HR (e.g. Aeden Fresh): punch corrections / on duty, extra breaks and early leaving go to HR only, so managers don't see them to approve */
+function coHrRows(d) { try { if (!Array.isArray(d) || !S.me || !(S.coHR || []).length || ['hr', 'md', 'dev'].includes(S.me.access) || (S.coAdm || []).length) return d;
+  return d.filter(r => { if (!r || typeof r !== 'object' || !r.employee_id || r.employee_id === S.me.id) return true; const req = 'minutes_req' in r || 'leave_at' in r || ('kind' in r && 'in_time' in r && 'reason' in r); if (!req) return true; const e = empById(r.employee_id); return !(e && S.coHR.includes(coOf(e))); }); } catch { return d; } }
 </script></body></html>
