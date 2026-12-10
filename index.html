@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796877154"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796880504"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -7313,6 +7313,7 @@ html.dark .rcc h4{color:#e8ecf8}
 .rcbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .rcnote{background:#fff7e0;border:1px solid #f3dc9a;color:#6b5200;border-radius:10px;padding:10px 12px;font-size:13px}
 html.dark .rcnote{background:#2b2512;border-color:#5a4a1a;color:#f0d98a}
+.rcnow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(127,140,180,.08);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 8px}.rcnow .g{flex:1;min-width:160px}.rcnow small{display:block;color:var(--muted);font-size:11.5px}.rcnow select{width:auto;margin:0;padding:6px 8px}
 .tks-rec{color:var(--pink)!important;font-weight:800}
 html.dark .tks-rec{color:#ff8fb3!important}
 .seg .tks-rec.on{color:#fff!important}
@@ -7330,7 +7331,7 @@ function rcGivers() { const T = ((C() || {}).taskAs || {})[S.me.id] || []; retur
 function rcPeople() { return taskPeople().filter(p => p.access !== 'dev').sort((a, b) => (a.id === S.me.id) - (b.id === S.me.id) || a.name.localeCompare(b.name)); }
 async function rcLoad() { S.tkRec = await q(sb.from('task_recurring').select('*').order('created_at')) || [];
 const ids = S.tkRec.map(r => r.id); S.tkRecT = {};
-if (ids.length) { const L = await q(sb.from('tasks').select('id,task_no,assigned_to,due,status,done_at,recur_id').in('recur_id', ids).order('due', { ascending: false }).limit(500)) || []; L.forEach(t => (S.tkRecT[t.recur_id] = S.tkRecT[t.recur_id] || []).push(t)); } }
+if (ids.length) { const L = await q(sb.from('tasks').select('id,task_no,assigned_to,assigned_by,review_req,due,status,done_at,recur_id').in('recur_id', ids).order('due', { ascending: false }).limit(500)) || []; L.forEach(t => (S.tkRecT[t.recur_id] = S.tkRecT[t.recur_id] || []).push(t)); } }
 function rcCard(r) { const t = todayStr(), can = rcCanEdit(r), L = S.tkRecT[r.id] || [], cur = L.find(x => x.status !== 'done'), nm = id => esc(empById(id)?.name || '—');
 const nd = rcNext(r, r.last_due || rcAdd(t, -1)), show = rcAdd(nd, -(r.freq === 'daily' ? 0 : r.lead_days || 0));
 const ppl = rcPeople(); if (!ppl.some(p => p.id === r.assignee) && empById(r.assignee)) ppl.unshift(empById(r.assignee));
@@ -7342,7 +7343,10 @@ ${r.notes ? `<div class="small muted" style="margin-top:4px;white-space:pre-wrap
 <div><small>Given by</small><b>${r.given_by === S.me.id ? 'You' : nm(r.given_by)}</b></div>
 <div><small>Shows up</small><b>${r.freq === 'daily' ? 'On the day' : (r.lead_days || 0) + ' day' + ((r.lead_days || 0) === 1 ? '' : 's') + ' before'}</b></div>
 <div><small>This time</small><b>${cur ? `Due ${fmtD(cur.due)} · ${st(cur)}` : r.active ? `Next due ${fmtD(nd)}<br><span class="small muted">Appears on ${fmtD(show < t ? t : show)}</span>` : '—'}</b></div></div>
-${L.length ? `<details class="rch"><summary class="small"><b>History</b> · ${L.length} time${L.length === 1 ? '' : 's'}</summary>${L.slice(0, 24).map(x => `<div data-tkrow="${x.id}" style="cursor:pointer"><span>${fmtD(x.due)} · ${nm(x.assigned_to)}</span><span>${st(x)}</span></div>`).join('')}</details>` : ''}
+${(() => { const x = cur || L[0]; if (!x) return ''; const me = x.assigned_to === S.me.id, opts = [['open', '🗒 Not started'], ['doing', '🔄 Ongoing'], ['done', '✅ Done']];
+  return `<div class="rcnow"><div class="g"><small>${cur ? 'Current' : 'Last time'} · due ${fmtD(x.due)}${x.assigned_to !== S.me.id ? ' · ' + nm(x.assigned_to) : ''}</small><div>${st(x)}${x.status === 'done' && x.done_at ? ` <span class="small muted">· finished ${esc(new Date(x.done_at).toLocaleString('en-IN', { timeZone: TZ, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</span>` : ''}${x.status === 'review' ? ' <span class="small muted">· waiting for ' + nm(x.assigned_by) + ' to approve</span>' : ''}</div></div>
+  ${me && x.status !== 'review' && (cur || x.status !== 'done') ? `<select data-rcst="${x.id}">${opts.map(([k, v]) => `<option value="${k}" ${(x.status === k || (k === 'open' && !['doing', 'done'].includes(x.status))) ? 'selected' : ''}>${v}</option>`).join('')}</select>` : ''}<button class="btn sm" data-tkrow="${x.id}">Open details</button></div>`; })()}
+${L.length ? `<details class="rch" ${L.length ? 'open' : ''}><summary class="small"><b>History</b> · ${L.length} time${L.length === 1 ? '' : 's'} · ${L.filter(x => x.status === 'done' && !(x.due && String(x.done_at || '').slice(0, 10) > x.due)).length} on time · ${L.filter(x => x.status === 'done' && x.due && String(x.done_at || '').slice(0, 10) > x.due).length} late · ${L.filter(x => x.status !== 'done' && x.due && x.due < t).length} overdue</summary>${L.slice(0, 24).map(x => `<div data-tkrow="${x.id}" style="cursor:pointer"><span>${fmtD(x.due)} · ${nm(x.assigned_to)}</span><span>${st(x)}${x.status === 'done' && x.done_at ? ` <small class="muted">${esc(new Date(x.done_at).toLocaleDateString('en-IN', { timeZone: TZ, day: 'numeric', month: 'short' }))}</small>` : ''}</span></div>`).join('')}</details>` : ''}
 ${can ? `<div class="rcbar"><button class="btn sm" data-rc="edit" data-id="${r.id}">✏️ Edit</button><button class="btn sm" data-rc="${r.active ? 'pause' : 'resume'}" data-id="${r.id}">${r.active ? '⏸ Pause' : '▶ Resume'}</button><button class="btn sm" data-rc="del" data-id="${r.id}" style="color:var(--crit)">Delete</button></div>` : ''}</div>`; }
 function rcPage() { const all = S.tkRec || [], mine = all.filter(r => r.assignee === S.me.id), giv = all.filter(r => r.assignee !== S.me.id), canNew = rcPeople().length > 1 || isAdmin() || rcGivers().length;
 const sec = (h, L) => L.length ? `<h3 style="margin:16px 0 8px">${h} <span class="chip">${L.length}</span></h3>${L.sort((a, b) => (b.active - a.active) || a.title.localeCompare(b.title)).map(rcCard).join('')}` : '';
@@ -7926,4 +7930,10 @@ document.addEventListener('click', async e => { if (S.view !== 'plan') return;
   catch (er) { toast(errMsg(er), true); } finally { b.disabled = false; } }, true);
 }
 
+
+/* RECURRING: status change from the recurring card */
+document.addEventListener('change', async e => { const s = e.target.closest('[data-rcst]'); if (!s) return; const id = s.dataset.rcst; let x = null; for (const k in (S.tkRecT || {})) { x = (S.tkRecT[k] || []).find(y => y.id === id) || x; }
+  let st = s.value; if (st === 'done' && x && x.assigned_by && x.assigned_by !== x.assigned_to && x.review_req !== false) st = 'review';
+  s.disabled = true; try { await q(sb.from('tasks').update({ status: st, done_at: st === 'done' ? new Date().toISOString() : null }).eq('id', id)); if (x) { x.status = st; x.done_at = st === 'done' ? new Date().toISOString() : null; }
+    toast(st === 'review' ? '✅ Sent for approval to ' + (empById(x?.assigned_by)?.name || 'the person who gave it').split(' ')[0] : st === 'done' ? '✅ Done — nice work!' : 'Status updated'); refreshBadges?.(); render(); } catch (er) { s.disabled = false; toast(errMsg(er), true); } });
 </script></body></html>
