@@ -2531,14 +2531,14 @@ return S.star;
 }
 async function loadNews() {
 try { const [ann, reads] = await Promise.all([q(sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(60)), q(isAdmin() ? sb.from('announcement_reads').select('*') : sb.from('announcement_reads').select('*').eq('employee_id', S.me.id))]);
-S.ann = ann.filter(a => !a.office || a.office === S.me.office || isAdmin()); S.annReads = reads; }
+S.ann = ann.filter(a => (!a.office || a.office === S.me.office || isAdmin()) && coPostOk(a)); S.annReads = reads; }
 catch { S.ann = []; S.annReads = []; }
 return S.ann;
 }
 const annSeen = (a, id = S.me.id) => a.created_by === id || (S.annReads || []).some(r => r.ann_id === a.id && r.employee_id === id);
 function teamOfMgr(mid) { const out = new Set(), q2 = [mid]; while (q2.length) { const m = q2.shift(); S.emps.forEach(e => { if (e.reports_to === m && !out.has(e.id) && e.id !== mid) { out.add(e.id); q2.push(e.id); } }); } return out; }
 const annAudience = a => annAudience0(a).filter(e => e.id !== a.created_by);
-const annAudience0 = a => a.team_of ? S.emps.filter(e => e.active && e.auth_uid && (a.team_of === S.me.id && (S.team || []).length ? S.team.includes(e.id) : teamOfMgr(a.team_of).has(e.id))) : S.emps.filter(e => e.active && e.auth_uid && (!a.office || e.office === a.office));
+const annAudience0 = a => a.team_of ? S.emps.filter(e => e.active && e.auth_uid && (a.team_of === S.me.id && (S.team || []).length ? S.team.includes(e.id) : teamOfMgr(a.team_of).has(e.id))) : S.emps.filter(e => e.active && e.auth_uid && (!a.company || coOf(e) === a.company) && (!a.office || e.office === a.office));
 const annCanManage = a => isAdmin() || (a.team_of && a.team_of === S.me.id && a.created_by === S.me.id);
 const isMgr = () => !isAdmin() && (S.team || []).length > 0;
 VIEWS.news = async () => {
@@ -2550,7 +2550,7 @@ ${pushCard()}
 ${today.length ? `<div class="card celeb">${today.map(c => `<div class="row" style="justify-content:flex-start;gap:12px">${avatarHTML(c.e)}<div><b>${esc(c.txt)} today!</b><div class="small muted">${esc(c.e.desig || '')} · ${esc(c.e.dept || '')}</div></div></div>`).join('')}<div class="confetti">${'🎊🎉✨🎈🎂'.repeat(4)}</div></div>` : ''}
 ${star ? `<div class="card starc"><div class="row" style="justify-content:flex-start;gap:14px">${star.emp ? avatarHTML(star.emp) : ''}<div><span class="eyebrow">⭐ Star of ${esc(star.month)}</span><h3 style="margin:2px 0">${esc(star.name)}</h3><div class="small muted">${star.pct}% attendance score · ${star.ontime}/${star.days} days on time</div></div></div></div>` : ''}
 ${isAdmin() ? `<div class="card"><h3>Post an announcement</h3><label>Title<input id="an_t" placeholder="e.g. Office closed on Friday"></label><label>Message<textarea id="an_b" rows="3"></textarea></label>
-<div class="grid2"><label>Who sees it<select id="an_o"><option value="">Everyone</option>${(C().offices || []).map(o => `<option>${esc(o)}</option>`).join('')}</select></label><label class="chk" style="align-self:end"><input type="checkbox" id="an_p"> Pin to top</label></div><button class="btn pri" id="an_post">📢 Post</button></div>` : ''}
+<div class="grid2"><label>Who sees it<select id="an_o"><option value="">Everyone</option>${(C().offices || []).map(o => `<option>${esc(o)}</option>`).join('')}</select></label><label class="chk" style="align-self:end"><input type="checkbox" id="an_p"> Pin to top</label></div>${coPickHTML('an_c')}<button class="btn pri" id="an_post">📢 Post</button></div>` : ''}
 ${isMgr() ? `<div class="card"><h3>Post to my team</h3><p class="small muted">Only your team (${nPpl((S.team || []).length)}) will see this.</p><label>Title<input id="an_t" placeholder="e.g. Month-end closing on Saturday"></label><label>Message<textarea id="an_b" rows="3"></textarea></label>
 <label class="chk"><input type="checkbox" id="an_p"> Pin to top</label><button class="btn pri" id="an_post" data-team="1">📢 Post to my team</button></div>` : ''}
 ${list.length ? list.map(a => { const seen = annSeen(a), aud = audience(a), sc = aud.filter(e => annSeen(a, e.id)).length;
@@ -2566,7 +2566,7 @@ const b = e.target.closest('#an_post,[data-anseen],[data-anpin],[data-andel],[da
 try {
 if (b.id === 'notifOn') { await pushTurnOn(b); render(); }
 if (b.id === 'an_post') { const title = $('#an_t').value.trim(); if (!title) return toast('Write a title', true);
-const team = !!b.dataset.team; await q(sb.from('announcements').insert({ title, body: $('#an_b').value.trim(), office: team ? '' : $('#an_o').value, pinned: $('#an_p').checked, created_by: S.me.id, ...(team ? { team_of: S.me.id } : {}) })); toast(team ? '📢 Posted to your team' : '📢 Posted'); render(); }
+const team = !!b.dataset.team; await q(sb.from('announcements').insert({ title, body: $('#an_b').value.trim(), office: team ? '' : $('#an_o').value, pinned: $('#an_p').checked, created_by: S.me.id, company: team ? coOf(S.me) : coPick('#an_c'), ...(team ? { team_of: S.me.id } : {}) })); toast(team ? '📢 Posted to your team' : '📢 Posted'); render(); }
 if (b.dataset.anseen) { await q(sb.from('announcement_reads').upsert({ ann_id: b.dataset.anseen, employee_id: S.me.id }, { onConflict: 'ann_id,employee_id', ignoreDuplicates: true })); await refreshBadges(); render(); }
 if (b.dataset.anpin) { await q(sb.from('announcements').update({ pinned: b.dataset.v === '1' }).eq('id', b.dataset.anpin)); render(); }
 if (b.dataset.andel) { if (!confirm('Delete this announcement?')) return; await q(sb.from('announcements').delete().eq('id', b.dataset.andel)); render(); }
@@ -4264,7 +4264,7 @@ document.addEventListener('click', async e => { const q2 = e.target.closest('[da
 const g = e.target.closest('#wGo'); if (!g) return; try { await q(sb.from('wishes').insert({ to_emp: g.dataset.to, from_emp: S.me.id, kind: g.dataset.k, msg: $('#w_m').value.trim() || null })); closeDlg(); toast('🎉 Wishes sent'); render(); } catch (er) { toast(errMsg(er), true); } });
 async function pollsHTML() {
 let polls = [], mine = []; try { [polls, mine] = await Promise.all([q(sb.from('polls').select('*').order('created_at', { ascending: false }).limit(10)), q(sb.from('poll_votes').select('*').eq('employee_id', S.me.id))]); } catch { return ''; }
-polls = polls.filter(p => !p.office || p.office === S.me.office || isAdmin()); const now = new Date().toISOString();
+polls = polls.filter(p => (!p.office || p.office === S.me.office || isAdmin()) && coPostOk(p)); const now = new Date().toISOString();
 const res = await Promise.all(polls.map(p => rpc('poll_results', { p_poll: p.id }).catch(() => ({ total: 0, counts: {} })))); S.polls = polls;
 const card = (p, i) => { const v = mine.find(x => x.poll_id === p.id), closed = p.closed || (p.closes_at && p.closes_at < now), R = res[i] || { total: 0, counts: {} }, show = v || closed || (S.pollPeek || {})[p.id];
 return `<div class="card poll"><div class="row"><span class="eyebrow">📊 Poll${closed ? ' · closed' : p.closes_at ? ' · closes ' + fmtD(ymd(p.closes_at)) : ''}</span>${isAdmin() ? `<span class="hstack">${!v && !closed ? `<button class="btn sm" data-ppeek="${p.id}">${(S.pollPeek || {})[p.id] ? 'Hide results' : '👁 Results'}</button>` : ''}${closed ? '' : `<button class="btn sm" data-pclose="${p.id}">Close</button>`}<button class="btn sm" data-pdel="${p.id}">🗑</button></span>` : ''}</div><h3 style="margin:4px 0 10px">${esc(p.question)}</h3>
@@ -4284,10 +4284,10 @@ if (t.closest('[data-pundo]')) { await q(sb.from('poll_votes').delete().eq('poll
 if (t.closest('[data-pclose]')) { await q(sb.from('polls').update({ closed: true }).eq('id', t.closest('[data-pclose]').dataset.pclose)); return render(); }
 if (t.closest('[data-pdel]')) { if (!confirm('Delete this poll and its votes?')) return; await q(sb.from('polls').delete().eq('id', t.closest('[data-pdel]').dataset.pdel)); return render(); }
 if (t.closest('#pNew')) return dlg('New poll', `<label>Question<input id="p_q" maxlength="200" placeholder="e.g. Which date for the team outing?"></label><label>Options (one per line)<textarea id="p_o" rows="4" placeholder="Sat 6 Dec\nSat 13 Dec\nSun 14 Dec"></textarea></label>
-<div class="grid2"><label>Who can vote<select id="p_of"><option value="">Everyone</option>${(C().offices || []).map(o => `<option>${esc(o)}</option>`).join('')}</select></label><label>Closes on (optional)<input type="date" id="p_c"></label></div>
+<div class="grid2"><label>Who can vote<select id="p_of"><option value="">Everyone</option>${(C().offices || []).map(o => `<option>${esc(o)}</option>`).join('')}</select></label><label>Closes on (optional)<input type="date" id="p_c"></label></div>${coPickHTML('p_co')}
 <label class="chk"><input type="checkbox" id="p_m"> People can pick more than one option</label><p class="small muted">Votes are anonymous — everyone sees only the percentages.</p>`, '<button class="btn pri" id="pGo">Post poll</button>');
 if (t.closest('#pGo')) { const opts = $('#p_o').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 10); if (!$('#p_q').value.trim() || opts.length < 2) return toast('Write the question and at least 2 options', true);
-await q(sb.from('polls').insert({ question: $('#p_q').value.trim(), options: opts, multi: $('#p_m').checked, office: $('#p_of').value || null, closes_at: $('#p_c').value ? new Date($('#p_c').value + 'T23:59:00+05:30').toISOString() : null, created_by: S.me.id })); closeDlg(); toast('📊 Poll posted'); render(); }
+await q(sb.from('polls').insert({ question: $('#p_q').value.trim(), options: opts, multi: $('#p_m').checked, office: $('#p_of').value || null, company: coPick('#p_co'), closes_at: $('#p_c').value ? new Date($('#p_c').value + 'T23:59:00+05:30').toISOString() : null, created_by: S.me.id })); closeDlg(); toast('📊 Poll posted'); render(); }
 } catch (er) { toast(errMsg(er), true); }
 });
 const _navF2 = navList; navList = function () { const n = _navF2(); const i = n.findIndex(x => x[0] === 'people'); if (!n.some(x => x[0] === 'org')) n.splice(i >= 0 ? i + 1 : n.length, 0, ['org', 'Org chart', '🌳']); const j = n.findIndex(x => x[0] === 'policies'); if (!n.some(x => x[0] === 'help')) n.splice(j >= 0 ? j + 1 : n.length, 0, ['help', 'Ask HR', '🙋']); return n; };
@@ -8199,4 +8199,9 @@ document.addEventListener('click', async e => { if (!e.target.closest('#coSave')
 /* COMPANIES: keep pages to the chosen / own company */
 function coVisId(id) { try { if (!id || !S.me || id === S.me.id) return true; const adm = typeof isAdmin === 'function' && isAdmin(); if (adm && !lsGet('coF', '')) return true; if (!adm && !(S.empsAll || []).some(e => e.access !== 'dev' && (e.company || 'Aeden Fruits') !== 'Aeden Fruits')) return true; return (S.emps || []).some(e => e.id === id); } catch { return true; } }
 { const _il = insLoad; insLoad = async function () { const D = await _il.apply(this, arguments); try { for (const k of Object.keys(D)) { const v = D[k]; if (Array.isArray(v) && v.length && typeof v[0] === 'object' && v[0]) { if ('employee_id' in v[0]) D[k] = v.filter(x => coVisId(x.employee_id)); else if ('assigned_to' in v[0]) D[k] = v.filter(x => coVisId(x.assigned_to)); } } if (Array.isArray(D.ids)) D.ids = D.ids.filter(coVisId); } catch { } return D; }; }
+
+/* COMPANIES: news, announcements and polls belong to one company */
+function coPostOk(a) { try { if (!a || !a.company || !coMulti()) return true; if (isAdmin()) { const f = lsGet('coF', ''); return !f || a.company === f; } return a.company === coOf(S.me); } catch { return true; } }
+function coPickHTML(id) { if (!coMulti()) return ''; const f = lsGet('coF', '') || CO_DEF; return `<label>Company<select id="${id}">${coNames().map(n => `<option value="${esc(n)}" ${n === f ? 'selected' : ''}>${esc(n)} staff only</option>`).join('')}<option value="*">Both companies</option></select></label>`; }
+function coPick(sel) { const el = document.querySelector(sel); if (!el) return (isAdmin() && lsGet('coF', '')) || CO_DEF; return el.value === '*' ? null : el.value; }
 </script></body></html>
