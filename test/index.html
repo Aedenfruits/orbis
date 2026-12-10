@@ -1988,7 +1988,7 @@ const lbEmp = p => S.emps.find(e => e.name === p.name && (e.dept || '') === (p.d
 const lbAv = (p, cls) => { const e = lbEmp(p), u = e?.photo_at && S.photoUrl[e.id + '@' + e.photo_at]; return `<div class="${cls}"${e ? ` data-ava="${e.id}"` : ''}>${u ? `<img src="${u}" alt="">` : esc(initials(p.name))}</div>`; };
 VIEWS.board = async () => {
 const mo = S.lbMonth || todayStr().slice(0, 7), cur = todayStr().slice(0, 7);
-const d = await rpc('leaderboard', { p_month: mo + '-01' }); const top = d.top || [], me = d.me;
+const d = await rpc('leaderboard', { p_month: mo + '-01', p_company: (typeof isAdmin === 'function' && isAdmin()) ? lsGet('coF', '') || null : null }); const top = d.top || [], me = d.me;
 const [y, m] = mo.split('-').map(Number), label = new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 const MED = ['🥇', '🥈', '🥉'];
 const podCard = (p, i, cls) => !p ? `<div class="pod ${cls} empty"><div class="bar"></div></div>` : `<div class="pod ${cls} ${p.me ? 'me' : ''}" style="--d:${i}">
@@ -2524,7 +2524,7 @@ return out;
 async function starOfMonth() {
 if (S.star !== undefined) return S.star;
 const d = new Date(todayStr()); d.setDate(1); d.setMonth(d.getMonth() - 1); const pm = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-try { let w = null; try { w = await rpc('star_of_month', { p_month: pm + '-01' }); } catch { const r = await rpc('leaderboard', { p_month: pm + '-01' }); w = (r.top || []).find(x => x.rank === 1 && x.days >= 5) || null; }
+try { let w = null; try { w = await rpc('star_of_month', { p_month: pm + '-01' }); } catch { const r = await rpc('leaderboard', { p_month: pm + '-01', p_company: null }); w = (r.top || []).find(x => x.rank === 1 && x.days >= 5) || null; }
 S.star = w ? { ...w, month: d.toLocaleDateString('en-IN', { month: 'long' }), emp: (w.emp && empById(w.emp)) || S.emps.find(e => e.name === w.name && e.dept === w.dept) } : null; }
 catch { S.star = null; }
 return S.star;
@@ -4858,7 +4858,7 @@ const qa = [['leave', 'Leave', '#leave', 'c1'], ['truck', 'On duty', 'od', 'c2']
 if (onMobile()) qa.splice(4, 2, ['my', 'My attendance', '#my', 'c5'], ['edit', 'Regularise', 'fix', 'c6']);
 const miss = await missedOuts();
 const mon = monOf(t), sun = addDays(mon, 6); let off = [];
-try { off = await rpc('off_this_week', { p_from: mon, p_to: sun }); } catch { }
+try { off = await rpc('off_this_week', { p_from: mon, p_to: sun }); const vis = new Set((S.emps || []).map(e => e.id)); off = (off || []).filter(o => vis.has(o.employee_id)); } catch { }
 const by = new Map(); for (const o of off || []) { const c = by.get(o.employee_id + o.kind); if (!c || o.from_date < c.from_date) by.set(o.employee_id + o.kind, o); }
 const when = (f, to) => f <= t && to >= t ? 'today' : to < t ? `till ${fmtD(to).slice(0, -5)}` : f === to ? DOWN[dowOf(f)] : `${DOW[dowOf(f)]}–${DOW[dowOf(to)]}`;
 const rows = [];
