@@ -8132,7 +8132,7 @@ document.addEventListener('change', async e => { const s = e.target.closest('[da
     toast(st === 'review' ? '✅ Sent for approval to ' + (empById(x?.assigned_by)?.name || 'the person who gave it').split(' ')[0] : st === 'done' ? '✅ Done — nice work!' : 'Status updated'); refreshBadges?.(); render(); } catch (er) { s.disabled = false; toast(errMsg(er), true); } });
 /* XMAS-CAROL v1 — carol team walking across the Christmas welcome screen */
 {
-document.head.insertAdjacentHTML('beforeend', `<style id="xclcss">.xmw-carol{position:fixed;left:0;bottom:6px;width:min(560px,40vw);z-index:4;pointer-events:none;animation:carolWalk 18s linear infinite;will-change:transform}
+document.head.insertAdjacentHTML('beforeend', `<style id="xclcss">.authbox.splash.wl>.gobtn{position:relative;z-index:6}.xmw-carol{position:fixed;left:0;bottom:6px;width:min(480px,30vw,52vh);z-index:4;pointer-events:none;animation:carolWalk 18s linear infinite;will-change:transform}
 @keyframes carolWalk{0%{transform:translate3d(-105%,0,0)}100%{transform:translate3d(100vw,0,0)}}
 .xmw-carol svg{width:100%;height:auto;display:block}
 .xmw-carol .cw{transform-box:fill-box;transform-origin:50% 100%;animation:cBob .42s ease-in-out infinite alternate}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796894495"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796895069"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -7938,7 +7938,7 @@ document.addEventListener('change', async e => { const s = e.target.closest('[da
     toast(st === 'review' ? '✅ Sent for approval to ' + (empById(x?.assigned_by)?.name || 'the person who gave it').split(' ')[0] : st === 'done' ? '✅ Done — nice work!' : 'Status updated'); refreshBadges?.(); render(); } catch (er) { s.disabled = false; toast(errMsg(er), true); } });
 /* XMAS-CAROL v1 — carol team walking across the Christmas welcome screen */
 {
-document.head.insertAdjacentHTML('beforeend', `<style id="xclcss">.xmw-carol{position:fixed;left:0;bottom:6px;width:min(560px,40vw);z-index:4;pointer-events:none;animation:carolWalk 18s linear infinite;will-change:transform}
+document.head.insertAdjacentHTML('beforeend', `<style id="xclcss">.authbox.splash.wl>.gobtn{position:relative;z-index:6}.xmw-carol{position:fixed;left:0;bottom:6px;width:min(480px,30vw,52vh);z-index:4;pointer-events:none;animation:carolWalk 18s linear infinite;will-change:transform}
 @keyframes carolWalk{0%{transform:translate3d(-105%,0,0)}100%{transform:translate3d(100vw,0,0)}}
 .xmw-carol svg{width:100%;height:auto;display:block}
 .xmw-carol .cw{transform-box:fill-box;transform-origin:50% 100%;animation:cBob .42s ease-in-out infinite alternate}
