@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796987332"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796989922"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -7430,7 +7430,7 @@ html.dark .bdg{background:#232a40;border-color:#36405e;color:#e8ecf8}html.dark .
 { const _saN = stationAction; stationAction = async function (kind) { const r = await _saN.apply(this, arguments);
   try { if (kind === 'bend') { const sh = shiftOf(S.me), now = hm(new Date().toISOString()), end = String(sh?.end || '18:00').slice(0, 5);
     const [eh, em] = end.split(':').map(Number), lim = `${String(Math.floor((eh * 60 + em - 45) / 60)).padStart(2, '0')}:${String((eh * 60 + em - 45) % 60).padStart(2, '0')}`;
-    if (now >= lim) setTimeout(() => dlg('🚪 Leaving for the day?', `<p style="margin:0">Your shift ends at <b>${hm12('2000-01-01T' + end + ':00+05:30')}</b>. If you are going home now, <b>check out</b> so your day is complete.</p><p class="small muted" style="margin:8px 0 0">Ending a break does not check you out.</p>`, `<button class="btn pri" data-bco>Check out now</button>`), 400); } } catch { }
+    if (false && now >= lim) setTimeout(() => dlg('🚪 Leaving for the day?', `<p style="margin:0">Your shift ends at <b>${hm12('2000-01-01T' + end + ':00+05:30')}</b>. If you are going home now, <b>check out</b> so your day is complete.</p><p class="small muted" style="margin:8px 0 0">Ending a break does not check you out.</p>`, `<button class="btn pri" data-bco>Check out now</button>`), 400); } } catch { }
   return r; };
   document.addEventListener('click', e => { if (!e.target.closest('[data-bco]')) return; closeDlg(); stationAction('punch'); }); }
 /* FIELD-ADDRESS: fill the real address from GPS for field staff (OpenStreetMap) */
