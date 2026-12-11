@@ -8249,4 +8249,52 @@ window.addEventListener('storage', e => { try { if (e.key !== 'orbis.auth' || !S
 /* SMOOTH v1: on lower-power phones and PCs, skip the costly glass blur and let decorative loops play once, so scrolling stays smooth */
 (() => { try { const mem = navigator.deviceMemory || 8, cpu = navigator.hardwareConcurrency || 8; if (mem <= 4 || cpu <= 4) document.documentElement.classList.add('lowfx'); } catch { }
   const st = document.createElement('style'); st.textContent = 'html.lowfx *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.lowfx .alg,html.lowfx .alg *,html.lowfx [class*="xm-"],html.lowfx [class*="xm-"] *{animation-iteration-count:1!important}'; document.head.appendChild(st); })();
+
+/* HOL-UPLOAD v1: add many holidays at once from an Excel/CSV file (Date · Holiday name · Office), with a check-before-saving preview */
+(() => {
+const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+const p2 = n => String(n).padStart(2, '0');
+const okYmd = (y, m, d) => { const dt = new Date(Date.UTC(y, m - 1, d)); return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? `${y}-${p2(m)}-${p2(d)}` : null; };
+function holDate(v) { if (v == null || v === '') return null;
+  if (v instanceof Date && !isNaN(v)) return okYmd(v.getFullYear(), v.getMonth() + 1, v.getDate());
+  if (typeof v === 'number' && v > 20000 && v < 80000) { const dt = new Date(Math.round((v - 25569) * 864e5)); return okYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()); }
+  const s = String(v).trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/,/g, ' ').replace(/\s+/g, ' '); let m;
+  if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return okYmd(+m[1], +m[2], +m[3]);
+  if ((m = s.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{2,4})$/))) return okYmd(+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+  if ((m = s.match(/^(\d{1,2})[-/ ]([a-z]{3,9})[-/ ](\d{2,4})$/)) && MON[m[2].slice(0, 4)] || (m && MON[m[2].slice(0, 3)])) return okYmd(+m[3] < 100 ? 2000 + +m[3] : +m[3], MON[m[2].slice(0, 4)] || MON[m[2].slice(0, 3)], +m[1]);
+  if ((m = s.match(/^([a-z]{3,9}) (\d{1,2}) (\d{4})$/)) && MON[m[1].slice(0, 3)]) return okYmd(+m[3], MON[m[1].slice(0, 3)], +m[2]);
+  return null; }
+window.holDate = holDate;
+const _hsc = holSetupCard; holSetupCard = function () { return _hsc.apply(this, arguments).replace('<button class="btn sm pri" id="hAdd">+ Add holiday</button>', '<div class="hstack" style="flex-wrap:wrap;gap:8px"><button class="btn sm pri" id="hAdd">+ Add holiday</button><button class="btn sm" id="hUp" type="button">⬆ Upload Excel / CSV</button><button class="btn sm" id="hTpl" type="button">⬇ Download template</button></div><input type="file" id="hFile" accept=".xlsx,.xls,.csv" hidden><p class="small muted" style="margin:6px 0 0">Have the full holiday list? Download the template, fill it in Excel, then upload it — you can check everything before it is saved.</p>'); };
+async function tpl() { try { const X = await loadXLSX(), y = todayStr().slice(0, 4), ny = +y + 1, offs = C().offices || [];
+  const rows = [['Date', 'Holiday name', 'Office'], [`26-01-${ny}`, 'Republic Day', ''], [`14-04-${ny}`, 'Vishu', offs[0] || ''], [`15-08-${ny}`, 'Independence Day', '']];
+  const ws = X.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 18 }];
+  const help = X.utils.aoa_to_sheet([['How to fill'], ['Date: like 26-01-2027 (day-month-year). Excel dates also work.'], ['Holiday name: e.g. Onam'], ['Office: leave empty for all offices, or write one of: ' + (offs.join(', ') || '—')], ['Delete the example rows before uploading.']]); help['!cols'] = [{ wch: 90 }];
+  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Holidays'); X.utils.book_append_sheet(wb, help, 'How to fill'); X.writeFile(wb, 'ORBIS holiday list template.xlsx'); } catch (er) { toast(errMsg(er), true); } }
+async function readFile(f) { const X = await loadXLSX(), wb = X.read(await f.arrayBuffer(), { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
+  const aoa = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }).filter(r => r.some(c => String(c).trim() !== ''));
+  if (!aoa.length) throw new Error('The file is empty');
+  const H = aoa[0].map(h => String(h).toLowerCase().replace(/[^a-z]/g, '')); let iD = H.findIndex(h => /date|day/.test(h)), iN = H.findIndex(h => /name|holiday|occasion|festival|reason/.test(h)), iO = H.findIndex(h => /office|branch|location/.test(h)), body = aoa.slice(1);
+  if (iD < 0 || iN < 0) { iD = 0; iN = 1; iO = aoa[0].length > 2 ? 2 : -1; body = holDate(aoa[0][0]) ? aoa : aoa.slice(1); }
+  const offs = C().offices || [], seen = {};
+  return body.map((r, k) => { const day = holDate(r[iD]), name = String(r[iN] ?? '').trim().slice(0, 80), ro = iO >= 0 ? String(r[iO] ?? '').trim() : '', all = !ro || /^all/i.test(ro), off = all ? '' : offs.find(o => o.toLowerCase() === ro.toLowerCase());
+    let err = !day ? `Date not understood: "${esc(String(r[iD]))}"` : !name ? 'Holiday name is empty' : off === undefined ? `Office "${esc(ro)}" not found` : '';
+    if (!err && seen[day] != null) err = 'Same date twice in the file'; if (day && !err) seen[day] = k;
+    const ex = day ? (S.holidays || []).find(h => h.day === day) : null;
+    return { day, name, office: off || '', err, ex }; }); }
+function preview(rows) { const ok = rows.filter(r => !r.err), bad = rows.length - ok.length, rep = ok.filter(r => r.ex).length;
+  dlg('⬆ Upload holidays', `<p class="small muted" style="margin:0 0 8px"><b>${ok.length}</b> holiday${ok.length === 1 ? '' : 's'} ready${bad ? ` · <b style="color:var(--crit,#e2336b)">${bad} row${bad === 1 ? '' : 's'} with a problem (will be skipped)</b>` : ''}${rep ? ` · ${rep} will replace a holiday already on that date` : ''}.</p>
+  <div class="card flush" style="max-height:48vh;overflow:auto;margin:0"><table><thead><tr><th>Date</th><th>Holiday</th><th>Office</th><th></th></tr></thead><tbody>${rows.map(r => `<tr style="${r.err ? 'opacity:.75' : ''}"><td style="white-space:nowrap">${r.day ? `${DOW[dowOf(r.day)].slice(0, 3)} ${fmtD(r.day)}` : '—'}</td><td>${esc(r.name || '—')}</td><td>${r.office ? esc(r.office) : 'All offices'}</td><td class="small">${r.err ? `<span style="color:var(--crit,#e2336b)">⚠ ${r.err}</span>` : r.ex ? `<span class="muted">replaces “${esc(r.ex.name)}”</span>` : '<span style="color:#1e9e57">✓</span>'}</td></tr>`).join('')}</tbody></table></div>`,
+  ok.length ? `<button class="btn pri" id="hUpGo">Add ${ok.length} holiday${ok.length === 1 ? '' : 's'}</button>` : '');
+  S.hUpRows = ok; }
+document.addEventListener('click', async e => { const b = e.target.closest('#hUp,#hTpl,#hUpGo'); if (!b) return;
+  if (b.id === 'hTpl') return tpl();
+  if (b.id === 'hUp') { const f = $('#hFile'); if (f) { f.value = ''; f.click(); } return; }
+  const rows = S.hUpRows || []; if (!rows.length) return; b.disabled = true; b.textContent = 'Saving…';
+  try { for (let i = 0; i < rows.length; i += 200) await q(sb.from('holidays').upsert(rows.slice(i, i + 200).map(r => ({ day: r.day, name: r.name, office: r.office })))); await loadHolidays(); closeDlg(); toast(`✓ ${rows.length} holiday${rows.length === 1 ? '' : 's'} added`); S.hUpRows = null; render(); }
+  catch (er) { b.disabled = false; b.textContent = 'Try again'; toast(errMsg(er), true); } });
+document.addEventListener('change', async e => { if (e.target.id !== 'hFile') return; const f = e.target.files?.[0]; if (!f) return;
+  if (f.size > 5242880) return toast('The file is bigger than 5 MB', true);
+  try { const rows = await readFile(f); if (!rows.length) return toast('No holidays found in the file', true); preview(rows); } catch (er) { toast(errMsg(er), true); } });
+})();
 </script></body></html>
