@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796907836"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796961364"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -5812,10 +5812,10 @@ const onChange = p => { const emp = (p.new || p.old || {}).employee_id; if (!S.m
 if (emp === S.me.id) { clearTimeout(tMe); tMe = setTimeout(async () => { try { await loadToday(); if (['punch', 'my', 'register', 'regularise', 'fix'].includes(S.view)) reRender(); } catch { } }, 350); }
 else if (['team', 'insights', 'register'].includes(S.view)) { clearTimeout(tTeam); tTeam = setTimeout(reRender, 2000 + Math.floor(Math.random() * 6000)); } };
 const rtStart = () => { if (ch || !S.me || !S.session || !sb.channel) return;
-try { ch = sb.channel('orbis-live-' + S.me.id)
-.on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, onChange)
-.on('postgres_changes', { event: '*', schema: 'public', table: 'breaks' }, onChange)
-.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'punch_fixes' }, onChange)
+try { const own = isAdmin() || (S.team || []).length ? {} : { filter: `employee_id=eq.${S.me.id}` }; ch = sb.channel('orbis-live-' + S.me.id)
+.on('postgres_changes', { event: '*', schema: 'public', table: 'attendance', ...own }, onChange)
+.on('postgres_changes', { event: '*', schema: 'public', table: 'breaks', ...own }, onChange)
+.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'punch_fixes', ...own }, onChange)
 .subscribe(st => { if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { try { sb.removeChannel(ch); } catch { } ch = null; setTimeout(rtStart, 15000); } }); } catch { ch = null; } };
 const _rr = render; render = async function () { const r = await _rr.apply(this, arguments); rtStart(); return r; };
 sb.auth.onAuthStateChange?.((ev) => { if (ev === 'SIGNED_OUT' && ch) { try { sb.removeChannel(ch); } catch { } ch = null; } });
@@ -6227,7 +6227,7 @@ try { if (typeof refreshBadges === 'function') refreshBadges(); } catch { }
 if (['games'].includes(S.view)) return; try { await quietRender(); } catch { } }
 const kick = p => { const t = p?.table; if (t === 'employees' || t === 'app_settings' || t === 'holidays') { S.coreStale = true; }
 clearTimeout(tmr); tmr = setTimeout(async () => { if (S.coreStale && !busy()) { S.coreStale = false; try { await loadCore(); } catch { } } liveRender(); }, 1500 + Math.floor(Math.random() * 7000)); };
-const liveRt = () => { if (lch || !S.me || !S.session || !sb.channel) return;
+const liveRt = () => { /* DB-LOAD v1: the all-tables live channel is off (it kept the database busy); pages refresh every 60 s instead */ return; if (lch || !S.me || !S.session || !sb.channel) return;
 try { let c = sb.channel('orbis-all-' + S.me.id); LIVE_T.filter(t => isAdmin() || !['announcement_reads', 'poll_votes'].includes(t)).forEach(t => { c = c.on('postgres_changes', { event: '*', schema: 'public', table: t }, kick); });
 const me = c; lch = c; c.subscribe(st => { if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && lch === me) { lch = null; setTimeout(() => { try { sb.removeChannel(me); } catch { } }, 0); setTimeout(liveRt, 10000); } }); } catch { lch = null; } };
 const _rrL = render; render = async function () { const r = await _rrL.apply(this, arguments); liveRt(); return r; };
