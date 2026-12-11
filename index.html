@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796985808"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1796987190"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -8102,5 +8102,34 @@ document.addEventListener('click', async e => { const b = e.target.closest('#hUp
 document.addEventListener('change', async e => { if (e.target.id !== 'hFile') return; const f = e.target.files?.[0]; if (!f) return;
   if (f.size > 5242880) return toast('The file is bigger than 5 MB', true);
   try { const rows = await readFile(f); if (!rows.length) return toast('No holidays found in the file', true); preview(rows); } catch (er) { toast(errMsg(er), true); } });
+})();
+
+/* WK-XMAS v1: Christmas dressing for the week/holiday-complete card (Christmas look only; layout unchanged) */
+(() => { const st = document.createElement('style'); st.textContent = `
+html.xmas .wkcard{overflow:visible}html.xmas .wkfull .wkcard{padding-top:46px}
+.wkxm-cap{position:absolute;left:-3px;right:-3px;top:-9px;height:24px;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 2px rgba(0,0,0,.22))}
+.wkxm-cap svg{width:100%;height:100%;display:block}
+.wkxm-li{position:absolute;left:26px;right:26px;top:10px;height:20px;pointer-events:none;z-index:4}
+.wkxm-li svg{position:absolute;inset:0;width:100%;height:100%}
+.wkxm-li i{position:absolute;top:7px;width:8px;height:11px;margin-left:-4px;border-radius:50% 50% 45% 45%/55% 55% 45% 45%;box-shadow:0 0 8px 2px currentColor;animation:wkxmTw 1.6s ease-in-out infinite}
+.wkxm-li i::before{content:'';position:absolute;left:2px;top:-3px;width:4px;height:4px;border-radius:1px;background:#2c3b33}
+@keyframes wkxmTw{0%,100%{opacity:1}50%{opacity:.4}}
+.wkxm-holly{position:absolute;left:-14px;top:-16px;width:66px;pointer-events:none;z-index:5;transform:rotate(-14deg);filter:drop-shadow(0 4px 4px rgba(0,0,0,.3))}
+.wkxm-holly2{left:auto;right:-14px;transform:rotate(14deg) scaleX(-1)}
+.wkxm-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.wkxm-snow b{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:wkxmFall linear infinite}
+@keyframes wkxmFall{to{transform:translate3d(var(--dx),110vh,0)}}
+.wkxm-msg{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:#ffe08a;background:rgba(242,196,90,.14);border:1px solid rgba(242,196,90,.38)}
+html.xmas .wkconf2 i:nth-child(4n+1){background:#c8102e!important}html.xmas .wkconf2 i:nth-child(4n+2){background:#1f8a4c!important}html.xmas .wkconf2 i:nth-child(4n+3){background:#f4c542!important}html.xmas .wkconf2 i:nth-child(4n){background:#fff!important;border-radius:50%}
+@media (prefers-reduced-motion:reduce){.wkxm-snow{display:none}.wkxm-li i{animation:none}}`; document.head.appendChild(st);
+const HOLLY = `<svg viewBox="0 0 80 60"><path d="M8 30 C16 14 30 10 40 16 C34 20 34 26 40 30 C30 32 24 40 26 50 C18 44 10 40 8 30Z" fill="#1f6e44"/><path d="M40 16 C52 8 66 12 74 26 C66 26 62 32 64 40 C56 34 48 34 40 30 C46 26 46 20 40 16Z" fill="#2f8a55"/><path d="M12 30 C22 26 32 24 40 23 M44 22 C54 22 62 24 70 27" stroke="#14502f" stroke-width="1.4" fill="none"/><circle cx="40" cy="30" r="5.5" fill="#d81f3c"/><circle cx="48" cy="34" r="5" fill="#c3142d"/><circle cx="35" cy="36" r="4.6" fill="#e0263f"/><circle cx="38.5" cy="28.5" r="1.6" fill="#fff" opacity=".6"/></svg>`;
+const CAP = `<svg viewBox="0 0 200 24" preserveAspectRatio="none"><path d="M0 10 Q6 0 18 3 Q30 0 42 4 Q56 -1 70 4 Q84 0 98 4 Q112 -1 126 4 Q140 0 154 4 Q168 -1 182 4 Q194 1 200 8 L200 12 Q192 22 184 14 Q178 22 170 13 Q160 20 150 13 Q140 23 128 13 Q118 19 108 13 Q96 22 86 13 Q76 19 66 13 Q54 23 44 13 Q34 19 24 13 Q14 22 8 14 Q2 18 0 12Z" fill="#fff"/></svg>`;
+const LC = ['#ff4d6d', '#f7cf5d', '#7ee0a8', '#8cc8ff', '#ffffff'];
+window.wkXmas = function () { const el = document.querySelector('.wkfull'); if (!el || el.dataset.xm || !document.documentElement.classList.contains('xmas')) return; el.dataset.xm = 1; const card = el.querySelector('.wkcard'); if (!card) return;
+  const N = 14, lights = `<div class="wkxm-li" aria-hidden="true"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0 3 Q7 10 14 4 T28 4 T42 4 T56 4 T70 4 T84 4 T100 4" stroke="#2c3b33" stroke-width=".7" fill="none"/></svg>${Array.from({ length: N }, (_, i) => `<i style="left:${3 + i * (94 / (N - 1))}%;background:${LC[i % 5]};color:${LC[i % 5]};animation-delay:${(i % 4) * .3}s"></i>`).join('')}</div>`;
+  card.insertAdjacentHTML('afterbegin', `<div class="wkxm-cap" aria-hidden="true">${CAP}</div>${lights}<div class="wkxm-holly" aria-hidden="true">${HOLLY}</div><div class="wkxm-holly wkxm-holly2" aria-hidden="true">${HOLLY}</div>`);
+  const sub = card.querySelector('.wks'); if (sub) sub.insertAdjacentHTML('afterend', `<div class="wkxm-msg">🎄 Merry Christmas from Aeden</div>`);
+  const sn = document.createElement('div'); sn.className = 'wkxm-snow'; sn.setAttribute('aria-hidden', 'true'); let h = ''; for (let k = 0; k < 40; k++) { const s = 2 + (k * 7) % 5, d = 7 + (k * 13) % 8; h += `<b style="left:${(k * 37) % 100}%;width:${s}px;height:${s}px;--dx:${((k * 23) % 60) - 30}px;animation-duration:${d}s;animation-delay:-${(k * 1.7) % d}s;opacity:${.45 + (k % 5) * .1}"></b>`; } sn.innerHTML = h; el.insertBefore(sn, el.firstChild); };
+const _cel = typeof celebrate === 'function' ? celebrate : null; if (_cel) celebrate = function () { const r = _cel.apply(this, arguments); try { wkXmas(); } catch { } return r; };
 })();
 </script></body></html>
