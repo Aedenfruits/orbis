@@ -8326,4 +8326,8 @@ window.wkXmas = function () { const el = document.querySelector('.wkfull'); if (
   const sn = document.createElement('div'); sn.className = 'wkxm-snow'; sn.setAttribute('aria-hidden', 'true'); let h = ''; for (let k = 0; k < 40; k++) { const s = 2 + (k * 7) % 5, d = 7 + (k * 13) % 8; h += `<b style="left:${(k * 37) % 100}%;width:${s}px;height:${s}px;--dx:${((k * 23) % 60) - 30}px;animation-duration:${d}s;animation-delay:-${(k * 1.7) % d}s;opacity:${.45 + (k % 5) * .1}"></b>`; } sn.innerHTML = h; el.insertBefore(sn, el.firstChild); };
 const _cel = typeof celebrate === 'function' ? celebrate : null; if (_cel) celebrate = function () { const r = _cel.apply(this, arguments); try { wkXmas(); } catch { } return r; };
 })();
+
+/* NO-DRAG v1: pictures, logos and links can't be dragged out of ORBIS (only real drag-and-drop items like task cards can move) */
+(() => { const st = document.createElement('style'); st.textContent = 'img,svg,a,.ava,.alg{-webkit-user-drag:none;user-drag:none}'; document.head.appendChild(st);
+  document.addEventListener('dragstart', e => { const t = e.target; if (t && t.closest && t.closest('[draggable="true"]')) return; e.preventDefault(); }, true); })();
 </script></body></html>
