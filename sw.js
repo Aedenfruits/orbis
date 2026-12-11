@@ -1,4 +1,4 @@
-const C = 'orbis-v316', LIB = 'orbis-lib'; let pending = false;
+const C = 'orbis-v317', LIB = 'orbis-lib'; let pending = false;
 /* LIB keeps the code libraries ORBIS needs to start. It is never cleared on an update, so opening the app does not depend on downloading them again. */
 const bn = t => +(((t || '').match(/name="orbis-build" content="(\d+)"/) || [])[1]) || 0;
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll([new Request('/', { cache: 'no-cache' }), '/icon-orbis-s-192.png'])).catch(() => { })); });

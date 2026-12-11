@@ -1002,7 +1002,7 @@ const EMAIL_DOMAIN = 'staff.aedenfruits.com';
 function tFetch(u, o = {}) { const url = String(u?.url || u), ms = /\/storage\/v1\//.test(url) ? 120000 : /\/functions\/v1\//.test(url) ? 40000 : 20000;
 { const m = String(o.method || 'GET').toUpperCase(), rd = url.match(/\/rpc\/([a-z_]+)/); if (m !== 'GET' && m !== 'HEAD' && /\/rest\/v1\//.test(url) && !(rd && typeof RPC_READ !== 'undefined' && RPC_READ.has(rd[1]))) QC.lastWrite = Date.now(); }
 if (o.signal) return fetch(u, o); if (/\/auth\/v1\//.test(url)) { const ac2 = new AbortController(), t2 = setTimeout(() => ac2.abort(), 45000); return fetch(u, { ...o, signal: ac2.signal }).finally(() => clearTimeout(t2)); } const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
-return fetch(u, { ...o, signal: ac.signal }).finally(() => clearTimeout(t)); }
+return fetch(u, { ...o, signal: ac.signal }).finally(() => clearTimeout(t)).then(r => (r.status === 401 && /\/rest\/v1\//.test(url) && !o.__r401) ? fix401(r, u, o) : r); }
 const authFresh = (() => { let p = null, last = 0; return () => { if (p) return p; if (Date.now() - last < 20000) return Promise.resolve(); p = sb.auth.getSession().catch(() => { }).finally(() => { last = Date.now(); p = null; }); return p; }; })();
 const sbLock = (() => { const q = {}; return async (name, _t, fn) => { const prev = q[name] || Promise.resolve(); let rel; const cur = new Promise(r => rel = r); q[name] = prev.then(() => cur);
 await Promise.race([prev, new Promise(r => setTimeout(r, 8000))]); try { return await fn(); } finally { rel(); } }; })();
@@ -8229,4 +8229,13 @@ function coHrRows(d) { try { if (!Array.isArray(d) || !S.me || !(S.coHR || []).l
 /* COMPANY HR / HEAD on Computers & settings: only the computers part (the rest are settings shared by both companies) */
 { const _vsC = VIEWS.setup; VIEWS.setup = async function () { const h = await _vsC.apply(this, arguments); if (typeof h !== 'string' || !coAdmOnly()) return h;
   try { const box = document.createElement('div'); box.innerHTML = h; box.querySelectorAll('.card').forEach(c => { const t = (c.querySelector('h3')?.textContent || ''); if (!/computer/i.test(t) || /backup/i.test(t)) c.remove(); }); return box.innerHTML; } catch { return h; } }; }
+
+/* SESSION-GUARD v1: a request that went out without the person's sign-in (e.g. signed out in another window of the same browser) is retried once with the current sign-in; if that sign-in belongs to someone else, or is gone, the app reloads instead of showing "no permission" */
+async function fix401(r, u, o) { if (/client_errors/.test(String(u?.url || u))) return r; try { const me = S.session?.user?.id; let { data } = await sb.auth.getSession(); let ses = data?.session;
+  if (!ses) { try { const rr = await sb.auth.refreshSession(); ses = rr?.data?.session; } catch { } }
+  if (ses && me && ses.user?.id === me) { const h = new Headers(o.headers || {}); h.set('Authorization', 'Bearer ' + ses.access_token); return tFetch(u, { ...o, headers: h, __r401: 1 }); }
+  try { logErr('session-401', (ses ? 'other user signed in' : 'no session') + ' · ' + String(u?.url || u).split('?')[0].split('/').slice(-1)[0]); } catch { }
+  if (!fix401.busy) { fix401.busy = 1; try { toast(ses ? 'Someone else signed in on this browser — reloading ORBIS' : 'Your sign-in ended — please sign in again', true); } catch { } setTimeout(() => location.reload(), 1600); }
+} catch { } return r; }
+window.addEventListener('storage', e => { try { if (e.key !== 'orbis.auth' || !S.session?.user?.id) return; const v = e.newValue ? JSON.parse(e.newValue) : null, uid = v?.user?.id || v?.currentSession?.user?.id || null; if (uid !== S.session.user.id) { toast(uid ? 'Someone else signed in on this browser — reloading ORBIS' : 'You were signed out in another window', true); setTimeout(() => location.reload(), 1400); } } catch { } });
 </script></body></html>
