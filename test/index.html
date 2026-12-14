@@ -2300,7 +2300,7 @@ if (window.qrcode) return Promise.resolve(window.qrcode);
 return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.onload = () => ok(window.qrcode); s.onerror = () => bad(new Error('Could not load the QR code maker.')); document.head.appendChild(s); });
 }
 const blobToData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
-function idCfg() { const c = { company: 'Aeden Fruits International Pvt Ltd', address: '', phone: '', website: 'www.aedenfruits.com', signatory: 'Authorised Signatory', ...(C().idcard || {}) }; if (!String(c.address || '').trim()) c.address = 'Bldg No. 503/A, Service Rd, Madavana, Panangad, Ernakulam, Kerala 682506'; return c; }
+function letterCfg() { return { ...idCfg(), signatory: C().letterSig || 'HR' }; } function idCfg() { const c = { company: 'Aeden Fruits International Pvt Ltd', address: '', phone: '', website: 'www.aedenfruits.com', signatory: 'Authorised Signatory', ...(C().idcard || {}) }; if (!String(c.address || '').trim()) c.address = 'Bldg No. 503/A, Service Rd, Madavana, Panangad, Ernakulam, Kerala 682506'; return c; }
 function idDlg() {
 const c = idCfg(), list = S.emps.filter(e => e.active);
 dlg('🪪 Company ID cards', `<p class="small muted">Pick the employees, check the company details, then <b>Create cards</b>. A print page opens: front side first, back side after — print on thick card paper (or save as PDF for a card printer), cut and laminate. Size: standard ID card, 54 × 86 mm.</p>
@@ -2676,7 +2676,7 @@ return { code: e.code, name: e.name, desig: e.desig || '', dept: e.dept || '', o
 cal: r['Calendar days'], working: r['Working days'], present: r.Present, payable: r['Payable days'], lop: r['Absent / LOP days'], half: r['Half days'], leave: lv, late: r['Late days'] || 0, lateCut: r['Late cut (days)'] || 0, xlv: r['Extra leave cut (days)'] || 0, basicPct: c.basicPct, ...payCalc(x.ctc, r, x.ex) };
 }
 function payslipHTML(d, ym) {
-const co = idCfg(); const rows = Math.max(d.earn.length, d.ded.length);
+const co = letterCfg(); const rows = Math.max(d.earn.length, d.ded.length);
 const tr = [...Array(rows)].map((_, i) => `<tr><td>${esc(d.earn[i]?.[0] || '')}</td><td class="n">${d.earn[i] ? inr(d.earn[i][1]) : ''}</td><td>${esc(d.ded[i]?.[0] || '')}</td><td class="n">${d.ded[i] ? inr(d.ded[i][1]) : ''}</td></tr>`).join('');
 const kv = (k, v) => v ? `<div><span>${k}</span><b>${esc(String(v))}</b></div>` : '';
 return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payslip ${esc(d.code)} ${ym}</title><style>@media (max-width:640px){body{padding:12px!important}.pg{padding:18px 16px!important}.hd{flex-wrap:wrap}.hd .tt{margin-left:0!important;text-align:left!important;width:100%}.info{grid-template-columns:1fr!important}.att div{min-width:28%}th,td{padding:6px 5px!important;font-size:12px}}
@@ -2874,7 +2874,7 @@ S.badge = b; paintBadges(); return b;
 };
 const p4Missing = () => p3Missing().replace('Phase 3', 'Phase 4');
 function letterHTML(title, body, ym, opt) {
-const co = idCfg();
+const co = letterCfg();
 if (opt && opt.lh) { const u = f => location.origin + '/' + f;
 return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>*{box-sizing:border-box}@page{size:A4;margin:0}html,body{margin:0}body{font:13px/1.5 system-ui,Segoe UI,Arial;color:#1b2440;background:#e9ecf3}p{margin:0 0 9px}
 .sheet{position:relative;width:210mm;min-height:297mm;margin:16px auto;background:#fff;box-shadow:0 2px 18px #0002;overflow:hidden}
@@ -3004,7 +3004,7 @@ if (a === 'aret') { await q(sb.from('assets').update({ assigned_to: null, assign
 if (a === 'ff') { if (!(await needDek(() => { exitOpen(id).then(() => document.querySelector(`[data-ex="ff"][data-id="${id}"]`)?.click()); }))) return; const f = x.settlement?.net != null ? { ...x.settlement } : await ffCalc(x); ffDlg(x, f); }
 if (a === 'ffsave') { const t = ffTotals(S.ff); await q(sb.from('exits').update({ settlement: t, status: x.status === 'closed' ? 'closed' : 'settled' }).eq('id', id)); toast('Settlement saved'); S.exits = await q(sb.from('exits').select('*').order('last_day', { ascending: false })); exitOpen(id); }
 if (a === 'del') { if (!confirm('Delete this exit record?')) return; await q(sb.from('exits').delete().eq('id', id)); closeDlg(); render(); }
-if (a === 'ffprint' || a === 'rel' || a === 'exp') { const em = empById(x.employee_id) || {}; const co = idCfg(); const he = /^(ms|mrs|miss)\b/i.test(em.name || '') ? 'her' : 'his';
+if (a === 'ffprint' || a === 'rel' || a === 'exp') { const em = empById(x.employee_id) || {}; const co = letterCfg(); const he = /^(ms|mrs|miss)\b/i.test(em.name || '') ? 'her' : 'his';
 const intro = `<p><b>${esc(em.name)}</b> (Employee code ${esc(em.code)}${em.desig ? ', ' + esc(em.desig) : ''}${em.dept ? ', ' + esc(em.dept) : ''})</p>`;
 const sig = `<div class="sig"><span></span><div>For ${esc(co.company)}<br>${esc(co.signatory)}</div></div>`;
 if (a === 'ffprint') { const t = x.settlement; const rows = Math.max(t.earn.length, t.ded.length);
@@ -3489,7 +3489,7 @@ if (a === 'pfx') await xlsxOut(D.filter(d => d.pf > 0).map(d => ({ UAN: d.uan, N
 if (a === 'esi') await xlsxOut(D.filter(d => d.esiWage > 0).map(d => ({ 'IP Number (10 Digits)': d.esino, 'IP Name ( Only Alphabets and Space )': String(d.name || '').replace(/[^A-Za-z ]/g, ''), 'No of Days for which wages paid/payable during the month': Math.round(d.payable), 'Total Monthly Wages': Math.round(d.esiWage), 'Reason Code for Zero workings days(numeric only; provide 0 for all other reasons- Click on the link for reference)': d.payable > 0 ? 0 : 1, 'Last Working Day( Format DD/MM/YYYY or DD-MM-YYYY)': '', 'Employee share': d.esi, 'Employer share': d.esiER })), 'ESI ' + ym, `ORBIS-ESIC-${ym}.xlsx`);
 if (a === 'pt') await xlsxOut(D.map(d => ({ Code: d.code, Name: d.name, 'Gross salary': d.gross, 'Professional tax': d.pt || 0 })), 'PT ' + ym, `ORBIS-PT-${ym}.xlsx`);
 if (a === 'tdsx') await xlsxOut((S.stTax || []).map(r => ({ Code: r.code, Name: r.name, PAN: r.pan, Regime: r.regime, 'Months paid': r.months, 'Gross paid so far': r.gross, 'Projected annual': r.proj, 'Standard deduction': r.std, 'Other deductions': r.ded, Taxable: r.taxable, Tax: r.tax, Cess: r.cess, 'Total tax': r.total, 'TDS deducted': r.done, Balance: r.bal })), 'TDS', `ORBIS-TDS-working.xlsx`);
-if (a === 'f16') { const r = S.stTax[b.dataset.i], fy = S.stFy || fyOf(ym), co = idCfg();
+if (a === 'f16') { const r = S.stTax[b.dataset.i], fy = S.stFy || fyOf(ym), co = letterCfg();
 openDoc(letterHTML(`Salary & tax statement FY ${fy}`, `<p><b>${esc(r.name)}</b> · ${esc(r.code)}${r.pan ? ' · PAN ' + esc(r.pan) : ''} · ${r.regime === 'old' ? 'Old' : 'New'} tax regime</p>
 <table><tbody><tr><td>Gross salary paid (${r.months} months)</td><td class="n">${inr(r.gross)}</td></tr><tr><td>Projected salary for the year</td><td class="n">${inr(r.proj)}</td></tr><tr><td>Less: standard deduction</td><td class="n">−${inr(r.std)}</td></tr>${r.ded ? `<tr><td>Less: deductions declared (80C, 80D, HRA, home loan…)</td><td class="n">−${inr(r.ded)}</td></tr>` : ''}
 <tr><td><b>Taxable income</b></td><td class="n"><b>${inr(r.taxable)}</b></td></tr><tr><td>Income tax</td><td class="n">${inr(r.tax)}</td></tr><tr><td>Health & education cess (4%)</td><td class="n">${inr(r.cess)}</td></tr></tbody><tfoot><tr><td>Total tax for the year</td><td class="n">${inr(r.total)}</td></tr></tfoot></table>
@@ -3712,7 +3712,7 @@ try { await aprSave(ns); closeDlg(); toast(next ? (ns === 'done' ? '🎉 Review 
 }
 if (t.closest('#aprBack')) { const a = S.apr, ps = APR_STEPS[APR_STEPS.indexOf(a.status) - 1]; if (!confirm(`Send this review back to "${APR_ST[ps][0]}"?`)) return; try { await q(sb.from('appraisals').update({ status: ps }).eq('id', a.id)); closeDlg(); toast('↩ Sent back'); render(); } catch (er) { toast(errMsg(er), true); } }
 if (t.closest('#aprDel')) { if (!confirm('Delete this review? This cannot be undone.')) return; try { await q(sb.from('appraisals').delete().eq('id', S.apr.id)); closeDlg(); toast('Deleted'); render(); } catch (er) { toast(errMsg(er), true); } }
-if (t.closest('#aprPrint')) { const a = S.apr, e2 = empById(a.employee_id) || {}, st = S.aprSt, co = idCfg();
+if (t.closest('#aprPrint')) { const a = S.apr, e2 = empById(a.employee_id) || {}, st = S.aprSt, co = letterCfg();
 openDoc(letterHTML(`Performance review — ${esc(a.cycle)}`, `<p><b>${esc(e2.name || '')}</b> · ${esc(e2.code || '')} · ${esc(e2.desig || '')} · ${esc(e2.dept || '')}<br>Review period: ${esc(a.period_from)} to ${esc(a.period_to)} · Reviewed by ${esc(empById(a.manager_id)?.name || 'HR')}</p>
 <p>Attendance ${st.pct}% (${st.present} of ${st.wd} working days) · On time ${st.ontime}% · Work-plan rating ${st.rv ?? '—'}</p>
 <table><thead><tr><th>Goal</th><th class="n">Weight</th><th class="n">Self</th><th class="n">Manager</th></tr></thead><tbody>${a.goals.map((g, i) => `<tr><td>${esc(g.t)}${a.mgr.r?.[i]?.c ? `<br><small>${esc(a.mgr.r[i].c)}</small>` : ''}</td><td class="n">${g.w}%</td><td class="n">${a.self.r?.[i]?.r || '—'}</td><td class="n">${a.mgr.r?.[i]?.r || '—'}</td></tr>`).join('')}</tbody>
@@ -4156,7 +4156,7 @@ ${kind === 'offer' ? `<label>Accept offer by<input type="date" id="lt_x" value="
 S.ltr = { kind, e };
 }
 function ltrMake() {
-const { kind, e } = S.ltr, g = id => ($('#' + id)?.value || '').trim(), co = idCfg(), name = g('lt_n'), sal = Number(g('lt_s')), sh = e ? shiftOf(e) : shiftsCfg()[0];
+const { kind, e } = S.ltr, g = id => ($('#' + id)?.value || '').trim(), co = letterCfg(), name = g('lt_n'), sal = Number(g('lt_s')), sh = e ? shiftOf(e) : shiftsCfg()[0];
 if (!name || !g('lt_d')) return toast('Enter the name and designation', true); if (!sal) return toast('Enter the monthly salary', true);
 const leave = ltypes().map(t => `${t.days} days ${t.name.toLowerCase()}`).join(', '), wo = weekOffs(e).map(i => DOWN[i]).join(' and ') + satTxt();
 const to = `<p>To,<br><b>${esc(name)}</b>${g('lt_a') ? '<br>' + esc(g('lt_a')) : ''}</p>`;
@@ -4384,7 +4384,7 @@ return `<div class="stack narrow"><div><span class="eyebrow">HR</span><h2>Letter
 <div class="card"><h3>Waiting (${pend.length})</h3>${pend.map(li).join('') || '<p class="muted small">Nothing waiting 🎉</p>'}</div>${done.length ? `<div class="card"><h3>Issued / rejected</h3>${done.map(li).join('')}</div>` : ''}</div>`;
 };
 function ltrBody(r, sal) {
-const e = empById(r.employee_id) || {}, co = idCfg(), she = r.g === 'f', he = she ? 'She' : 'He', his = she ? 'her' : 'his', him = she ? 'her' : 'him', since = e.join_date ? fmtD(e.join_date) : '—';
+const e = empById(r.employee_id) || {}, co = letterCfg(), she = r.g === 'f', he = she ? 'She' : 'He', his = she ? 'her' : 'his', him = she ? 'her' : 'him', since = e.join_date ? fmtD(e.join_date) : '—';
 const to = r.addressed_to ? `<p>To,<br><b>${esc(r.addressed_to)}</b></p>` : '<p><b>TO WHOMSOEVER IT MAY CONCERN</b></p>';
 const who = `<b>${esc(e.name)}</b> (Employee code ${esc(e.code)})`, role = `<b>${esc(e.desig || 'Staff')}</b>${e.dept ? ` in our ${esc(e.dept)} department` : ''}`;
 const KC = { salary: 'SC', employment: 'EC', address: 'AP', noc: 'NOC', experience: 'EXP' }, ref = `AFI/HR/${KC[r.kind] || 'L'}/${todayStr().slice(0, 4)}/${esc(e.code || '')}-${String(r.id || '').slice(0, 4).toUpperCase()}`;
