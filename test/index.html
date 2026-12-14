@@ -8362,4 +8362,12 @@ const isAssetAdmin = () => !!(S.me && (C().assetAdmins || []).includes(S.me.id))
     if (ago < 90) { dlg('☕ End your break already?', `<p>You started your <b>${esc(ob.kind || '')} break</b> only <b>${Math.max(1, Math.round(ago))} seconds</b> ago.</p><p class="small muted">Your break is running. If you tapped twice by mistake, keep it on.</p>`, `<button class="btn pri" id="bgKeep">Keep my break on</button><button class="btn" id="bgEnd">Yes, end the break</button>`); return; } }
   return _sa.apply(this, arguments); };
   document.addEventListener('click', e => { if (e.target.closest('#bgKeep')) { closeDlg(); toast('☕ Your break is still on'); } if (e.target.closest('#bgEnd')) { closeDlg(); stationAction('bend', null, true).then(() => { if (S.view === 'punch') render(); }); } }); })();
+
+/* PLAN-SYNC v1: ORBIS open in several tabs / devices — every window shows the latest plan (merge-on-save keeps everyone's items) */
+(() => { let bc = null; try { bc = new BroadcastChannel('orbis-plan'); } catch { }
+  const busy = () => document.activeElement?.matches?.('input,textarea,select') || document.querySelector('dialog[open]') || (typeof planIdle === 'function' && !planIdle());
+  const fresh = async () => { if (S.view !== 'plan' || !S.me || busy()) return; try { const it = await getPlan(S.me.id, todayStr()); if (JSON.stringify(it) !== JSON.stringify(S.planT || [])) render(); } catch { } };
+  const _sp = savePlan; savePlan = async function () { const r = await _sp.apply(this, arguments); try { bc && bc.postMessage({ emp: S.me?.id, day: arguments[0] }); } catch { } return r; };
+  if (bc) bc.onmessage = e => { if (e.data?.emp === S.me?.id) setTimeout(fresh, 300); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); addEventListener('focus', fresh); })();
 </script></body></html>
