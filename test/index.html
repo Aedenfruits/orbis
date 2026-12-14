@@ -4396,7 +4396,7 @@ address: ['Address proof', `<p>This is to certify that ${who} is working with ${
 noc: ['No objection certificate', `<p>This is to certify that ${who} is working with ${esc(co.company)} as ${role} since ${since}.</p><p>The company has <b>no objection</b> to ${him} ${esc(r.purpose || 'applying for a passport / visa')}. ${he} will continue in employment with us.</p>`],
 experience: ['Experience certificate', `<p>This is to certify that ${who} has worked with ${esc(co.company)} as ${role} from ${since}. During this period ${his} conduct and performance were good.</p><p>We wish ${him} the very best.</p>`] }[r.kind];
 const why = r.purpose && r.kind !== 'noc' ? `<p>This certificate is issued at ${his} request for the purpose of <b>${esc(r.purpose)}</b>.</p>` : '<p>This certificate is issued at the employee\'s request.</p>';
-return { title: T[0], ref, body: `${to}${T[1]}${why}<p class="disc">This certificate is issued without any risk or liability on the part of the company or its officials. Details can be verified with our HR department.</p><div class="sig"><div class="seal">Company seal</div><div>For ${esc(co.company)}<br><br>${esc(co.signatory)}</div></div>` };
+return { title: T[0], ref, body: `${to}${T[1]}${why}<div class="sig"><div class="seal">Company seal</div><div>For ${esc(co.company)}<br><br>${esc(co.signatory)}</div></div>` };
 }
 document.addEventListener('click', async e => { const t = e.target;
 const iss = t.closest('[data-ltiss]'); if (iss) { const r = S.ltrAll.find(x => x.id === iss.dataset.ltiss); let sal = '', salSrc = '';
