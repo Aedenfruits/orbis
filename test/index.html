@@ -8337,4 +8337,10 @@ const _cel = typeof celebrate === 'function' ? celebrate : null; if (_cel) celeb
     try { if (!(S.tasks || []).some(t => t.id === id)) { let x = await q(sb.from('tasks').select('*').eq('id', id).maybeSingle()); if (Array.isArray(x)) x = x[0]; if (!x?.id) return toast('This task is no longer available', true); (S.tasks = S.tasks || []).push(x); }
       try { const r = await q(sb.from('task_extensions').select('*').eq('task_id', id).order('created_at', { ascending: false })); S.tkExt = S.tkExt || {}; S.tkExt[id] = r; } catch { }
       tkDet(id); } catch (er) { toast(errMsg(er), true); } }); })();
+
+/* TEST-VAULT v1 — TEST app only: the vault opens by itself (practice data), no vault password needed */
+(() => { if (!/\/test(\/|$)/.test(location.pathname)) return; const TPW = 'orbis-test-practice-vault';
+async function tUnlock() { if (S.dek) { vaultTouch(); return true; } if (!(await vaultLoad())) await vaultCreate(TPW); else { const raw = await vaultOpenRaw(TPW, false); S.dek = await importDek(raw); raw.fill(0); } vaultTouch(); return true; }
+const _nd = needDek; needDek = async function (after) { try { return await tUnlock(); } catch { return _nd(after); } };
+setInterval(() => { if (S.me && !S.dek && isAdmin() && !S.tvBusy) { S.tvBusy = 1; tUnlock().then(() => { if (['docs', 'payroll', 'emps'].includes(S.view)) render(); }).catch(() => { }).finally(() => { S.tvBusy = 0; }); } }, 4000); })();
 </script></body></html>
