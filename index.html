@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1797241625"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1797259142"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -8170,4 +8170,11 @@ const isAssetAdmin = () => !!(S.me && (C().assetAdmins || []).includes(S.me.id))
   const _sp = savePlan; savePlan = async function () { const r = await _sp.apply(this, arguments); try { bc && bc.postMessage({ emp: S.me?.id, day: arguments[0] }); } catch { } return r; };
   if (bc) bc.onmessage = e => { if (e.data?.emp === S.me?.id) setTimeout(fresh, 300); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); addEventListener('focus', fresh); })();
+
+/* PAY-FROM v1: ORBIS payroll starts from C().payFrom (default Dec 2026) — earlier months are done the old way */
+(() => { const pf = () => C().payFrom || '2026-12';
+  const _pp = payPrepare; payPrepare = async function (ym) { if (ym < pf()) { toast(`ORBIS payroll starts from ${monthName(pf())}. Prepare ${monthName(ym)} the old way.`, true); return []; } return _pp.apply(this, arguments); };
+  const _pv = VIEWS.payroll; VIEWS.payroll = async (...a) => { let h = await _pv(...a); const ym = S.payMonth || shiftMonth(todayStr().slice(0, 7), -1);
+    if (ym < pf() && !(S.paySlips || []).length) h = h.replace(/data-pay="prep"/g, 'data-pay="prep" disabled title="Before ORBIS payroll start"').replace(/(<div class="card)/, `<div class="card" style="border-left:4px solid #f59e0b"><b>📅 ORBIS payroll starts from ${esc(monthName(pf()))}.</b><div class="small muted" style="margin-top:4px">${esc(monthName(ym))} was before staff started using ORBIS for attendance, so its LOP would be wrong here. Please prepare ${esc(monthName(ym))} the old way. Use ‹ › above to go to ${esc(monthName(pf()))}.</div></div>$1`);
+    return h; }; })();
 </script></body></html>

@@ -8370,4 +8370,11 @@ const isAssetAdmin = () => !!(S.me && (C().assetAdmins || []).includes(S.me.id))
   const _sp = savePlan; savePlan = async function () { const r = await _sp.apply(this, arguments); try { bc && bc.postMessage({ emp: S.me?.id, day: arguments[0] }); } catch { } return r; };
   if (bc) bc.onmessage = e => { if (e.data?.emp === S.me?.id) setTimeout(fresh, 300); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); addEventListener('focus', fresh); })();
+
+/* PAY-FROM v1: ORBIS payroll starts from C().payFrom (default Dec 2026) — earlier months are done the old way */
+(() => { const pf = () => C().payFrom || '2026-12';
+  const _pp = payPrepare; payPrepare = async function (ym) { if (ym < pf()) { toast(`ORBIS payroll starts from ${monthName(pf())}. Prepare ${monthName(ym)} the old way.`, true); return []; } return _pp.apply(this, arguments); };
+  const _pv = VIEWS.payroll; VIEWS.payroll = async (...a) => { let h = await _pv(...a); const ym = S.payMonth || shiftMonth(todayStr().slice(0, 7), -1);
+    if (ym < pf() && !(S.paySlips || []).length) h = h.replace(/data-pay="prep"/g, 'data-pay="prep" disabled title="Before ORBIS payroll start"').replace(/(<div class="card)/, `<div class="card" style="border-left:4px solid #f59e0b"><b>📅 ORBIS payroll starts from ${esc(monthName(pf()))}.</b><div class="small muted" style="margin-top:4px">${esc(monthName(ym))} was before staff started using ORBIS for attendance, so its LOP would be wrong here. Please prepare ${esc(monthName(ym))} the old way. Use ‹ › above to go to ${esc(monthName(pf()))}.</div></div>$1`);
+    return h; }; })();
 </script></body></html>
