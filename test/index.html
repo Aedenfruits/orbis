@@ -4625,9 +4625,7 @@ const days = rows.slice().sort((a, b) => a.day.localeCompare(b.day)), carried = 
 days.forEach(r => (r.items || []).forEach(i => { if (i.src) carried.add(i.src); }));
 const pend = [], done = [];
 days.forEach(r => (r.items || []).forEach(i => { if (!i.task) return; if (i.st === 'done') done.push({ ...i, day: r.day }); else if (!carried.has(i.id)) pend.push({ ...i, day: r.day, age: Math.round((new Date(t) - new Date(r.day)) / 864e5) }); }));
-const wk = i => i.taskId ? 't:' + i.taskId : 'n:' + String(i.task).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), last = {}; days.forEach(r => (r.items || []).forEach(i => { if (i.task) { const k = wk(i); if (!last[k] || r.day >= last[k]) last[k] = r.day; } }));
-const pend1 = pend.filter(i => last[wk(i)] <= i.day), seen = new Set(), pendU = pend1.filter(i => { const k = wk(i); if (seen.has(k)) return false; seen.add(k); return true; });
-return { pend: pendU.sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || a.day.localeCompare(b.day)), done: done.sort((a, b) => b.day.localeCompare(a.day)) };
+return { pend: pend.sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || a.day.localeCompare(b.day)), done: done.sort((a, b) => b.day.localeCompare(a.day)) };
 }
 const wpAge = n => n <= 0 ? 'today' : n === 1 ? 'since yesterday' : `${n} days pending`;
 const wpPendRow = (i, mine) => `<div class="wp st-${i.st || 'plan'} ${i.urgent ? 'urg' : ''}"><div class="wpt"><b>${fmtD(i.day).slice(0, -5)}</b><small class="${i.age >= 3 ? 'red' : ''}">${wpAge(i.age)}</small></div><div class="wpm"><div>${i.urgent ? '<span class="u">⚡ Urgent</span>' : ''}${esc(i.task)}</div><small>${WST[i.st || 'plan'][2]} ${WST[i.st || 'plan'][0]} · ${esc(i.from)}–${esc(i.to)}</small></div>
