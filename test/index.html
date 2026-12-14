@@ -8343,4 +8343,8 @@ const _cel = typeof celebrate === 'function' ? celebrate : null; if (_cel) celeb
 async function tUnlock() { if (S.dek) { vaultTouch(); return true; } if (!(await vaultLoad())) await vaultCreate(TPW); else { const raw = await vaultOpenRaw(TPW, false); S.dek = await importDek(raw); raw.fill(0); } vaultTouch(); return true; }
 const _nd = needDek; needDek = async function (after) { try { return await tUnlock(); } catch { return _nd(after); } };
 setInterval(() => { if (S.me && !S.dek && isAdmin() && !S.tvBusy) { S.tvBusy = 1; tUnlock().then(() => { if (['docs', 'payroll', 'emps'].includes(S.view)) render(); }).catch(() => { }).finally(() => { S.tvBusy = 0; }); } }, 4000); })();
+
+/* ASSET-ADMIN v1: asset admins (Settings → assetAdmins, e.g. Saniya) get the full Assets page to add / edit / assign items */
+const isAssetAdmin = () => !!(S.me && (C().assetAdmins || []).includes(S.me.id));
+(() => { const _nl = navList; navList = function () { const n = _nl.apply(this, arguments); if (isAssetAdmin() && !n.some(x => x[0] === 'assets')) { const i = n.findIndex(x => x[0] === 'docs'); n.splice(i >= 0 ? i + 1 : n.length, 0, ['assets', 'Assets', '💻']); } return n; }; })();
 </script></body></html>
