@@ -1998,7 +1998,7 @@ const lbEmp = p => S.emps.find(e => e.name === p.name && (e.dept || '') === (p.d
 const lbAv = (p, cls) => { const e = lbEmp(p), u = e?.photo_at && S.photoUrl[e.id + '@' + e.photo_at]; return `<div class="${cls}"${e ? ` data-ava="${e.id}"` : ''}>${u ? `<img src="${u}" alt="">` : esc(initials(p.name))}</div>`; };
 VIEWS.board = async () => {
 const mo = S.lbMonth || todayStr().slice(0, 7), cur = todayStr().slice(0, 7);
-const d = await rpc('leaderboard', { p_month: mo + '-01', p_company: (typeof isAdmin === 'function' && isAdmin()) ? lsGet('coF', '') || null : null }); const top = d.top || [], me = d.me;
+const d = (await rpc('leaderboard', { p_month: mo + '-01', p_company: (typeof isAdmin === 'function' && isAdmin()) ? lsGet('coF', '') || null : null })) || {}; const top = d.top || [], me = d.me;
 const [y, m] = mo.split('-').map(Number), label = new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 const MED = ['🥇', '🥈', '🥉'];
 const podCard = (p, i, cls) => !p ? `<div class="pod ${cls} empty"><div class="bar"></div></div>` : `<div class="pod ${cls} ${p.me ? 'me' : ''}" style="--d:${i}">
