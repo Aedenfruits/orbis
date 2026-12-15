@@ -3897,7 +3897,6 @@ if (tkOver >= 2) { flags.push(`${tkOver} overdue tasks`); score += 1; }
 return { e, days: days.length, present: pres(days), pct: pctf(pres(days), days.length), late: late.length, dow, absent: absent.length, noOut: noOut.length, avgIn, brOver, bridge: bridge.length, tkOver, plans, planPct: pctf(plans, pres(days)), p1, p2, flags, score };
 }
 function insPayroll(D) {
-{ const PF0 = C().payFrom || ''; D = { ...D, pls: (D.pls || []).filter(p => !PF0 || p.month >= PF0) }; }
 if (!D.pls.length) return null; const months = [...new Set(D.pls.map(p => p.month))].sort(), cur = months[months.length - 1], prev = months[months.length - 2];
 const C1 = D.pls.filter(p => p.month === cur), out = [];
 for (const p of C1) { const _n0 = out.length; const d = p.data, n = esc(d.name || empById(p.employee_id)?.name || ''), o = prev && D.pls.find(x => x.month === prev && x.employee_id === p.employee_id)?.data;
