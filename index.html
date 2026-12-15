@@ -1567,7 +1567,7 @@ const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); 
 VIEWS.employees = async () => {
 const heads = await q(sb.from('dept_heads').select('*')); S.heads = heads;
 const list = S.emps.filter(e => S.showLeft || e.active);
-return `<div class="stack"><div class="row"><div><span class="eyebrow">Employee records</span><h2>Manage staff <span class="pink">${S.emps.filter(e => e.active).length}</span></h2></div><div class="row" style="gap:8px"><button class="btn" data-idc="1">🪪 ID cards</button><button class="btn" data-imp="open">⬆ Import from Excel / Google Sheet</button><button class="btn pri" data-emp="new">+ Add employee</button></div></div>
+return `<div class="stack"><div class="row"><div><span class="eyebrow">Employee records</span><h2>Manage staff <span class="pink">${S.emps.filter(e => e.active).length}</span></h2></div><div class="row" style="gap:8px"><button class="btn" data-empx="1">⬇ Excel</button><button class="btn" data-idc="1">🪪 ID cards</button><button class="btn" data-imp="open">⬆ Import from Excel / Google Sheet</button><button class="btn pri" data-emp="new">+ Add employee</button></div></div>
 <div class="card flush scroll"><table><thead><tr><th>Code</th><th>Name</th><th>Department</th><th>Office</th><th>Reports to</th><th>Access</th><th>Login</th><th></th></tr></thead><tbody>
 ${list.map(e => `<tr class="${e.active ? '' : 'muted'}"><td>${esc(e.code)}</td><td><div class="row" style="gap:10px;justify-content:flex-start">${avatarHTML(e, 'sm')}<div><b>${esc(e.name)}</b><div class="small muted">${esc(e.desig)}</div></div></div></td><td>${esc(e.dept)}${heads.find(h => h.employee_id === e.id && h.dept === e.dept) ? ' <span class="chip">Head</span>' : ''}</td><td>${esc(e.office)}</td><td>${esc(empById(e.reports_to)?.name || '—')}</td><td>${e.access ? `<span class="chip good">${e.access.toUpperCase()}</span>` : 'Employee'}</td><td>${e.auth_uid ? '✓' : '<span class="chip warn">none</span>'}</td><td><button class="btn sm" data-emp="edit" data-id="${e.id}">Edit</button><button class="btn sm" data-photo="${e.id}" title="Photo">📷</button><button class="btn sm" data-priv="${e.id}" title="Private details (encrypted)">🔒</button></td></tr>`).join('')}</tbody></table></div>
 <label class="chk"><input type="checkbox" id="showLeft" ${S.showLeft ? 'checked' : ''}> Show staff who left</label>
@@ -1584,7 +1584,7 @@ const x = id ? empById(id) : { active: true, access: '' }; const opt = (arr, v) 
 dlg(id ? 'Edit employee' : 'Add employee', `<div class="grid2"><label>Employee code<input id="e_code" value="${esc(x.code || (id ? '' : nextEmpCode().next))}" ${id ? 'disabled' : 'readonly style="background:var(--bg2,#f3f4f6);font-weight:600"'}>${!id ? `<small class="muted">Auto-generated${nextEmpCode().last ? ` · last added: ${esc(nextEmpCode().last.code)} · ${esc(nextEmpCode().last.name)}` : ''}</small>` : ''}</label><label>Full name<input id="e_name" value="${esc(x.name || '')}"></label>
 <label>Designation<input id="e_desig" value="${esc(x.desig || '')}"></label><label>Department<select id="e_dept"><option></option>${opt(C().depts || [], x.dept)}</select></label>
 <label>Office<select id="e_office"><option></option>${opt(C().offices || [], x.office)}</select></label><label>Company<select id="e_co">${(coAdmOnly() ? S.coAdm : coNames()).map(n => `<option ${((x.company || (coAdmOnly() ? S.coAdm[0] : 'Aeden Fruits')) === n) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label><label>Joining date<input type="date" id="e_join" value="${x.join_date || ''}"></label><label>Biometric machine ID <span class="small muted">(only if different from code)</span><input id="e_bio" value="${esc(x.bio_id || '')}" placeholder="e.g. 71"></label><label>Shift<select id="e_shift">${shiftsCfg().map(z => `<option value="${z.k}" ${(x.shift || 'gen') === z.k ? 'selected' : ''}>${esc(z.name)} · ${z.start}–${z.end}</option>`).join('')}</select>${id ? (x.shift_locked ? `<small class="muted">🔒 Chosen by staff on ${fmtD(ymd(x.shift_locked_at))}</small><label class="chk small" style="margin-top:4px"><input type="checkbox" id="e_shul"> Let them choose again (one more time)</label>` : '<small class="muted">Staff has not chosen a shift yet</small>') : ''}</label><label>Weekly off${woBoxes('e_wo', weekOffs(x))}</label>
-<label>Reports to<select id="e_mgr"><option value="">— nobody —</option>${S.emps.filter(o => o.id !== id && o.active).map(o => `<option value="${o.id}" ${x.reports_to === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
+<label>Reports to<select id="e_mgr"><option value="">— nobody —</option>${S.emps.filter(o => o.id !== id && o.active && o.access !== 'dev').sort((a, b) => String(a.name).localeCompare(String(b.name))).map(o => `<option value="${o.id}" ${x.reports_to === o.id ? 'selected' : ''}>${esc(o.name)}${o.code ? ' · ' + esc(o.code) : ''}</option>`).join('')}</select></label>
 <label>Access level<select id="e_acc"><option value="" ${!x.access ? 'selected' : ''}>Employee — own data (+ team if manager)</option><option value="hr" ${x.access === 'hr' ? 'selected' : ''}>HR — all employees</option><option value="md" ${x.access === 'md' ? 'selected' : ''}>MD / Director — all employees</option>${x.access === 'dev' || isDev() ? `<option value="dev" ${x.access === 'dev' ? 'selected' : ''}>ORBIS Developer — everything</option>` : ''}</select></label></div>
 <label>Email for reminders <span class="small muted">(personal or company)</span><input type="email" id="e_em" placeholder="name@gmail.com"></label>
 <label class="chk"><input type="checkbox" id="e_np" ${x.no_punch ? 'checked' : ''}> No punching needed (directors / MD) — always counted present, not shown as late or absent</label>
@@ -2879,22 +2879,22 @@ async function pulseCard() {
 const t = todayStr(); if (![5, 6].includes(dowOf(t))) return ''; const wk = weekOf(t);
 let r; try { r = await q(sb.from('pulse').select('mood').eq('employee_id', S.me.id).eq('week', wk).maybeSingle()); } catch { return ''; }
 if (r) return '';
-return `<div class="card pulse"><div><b>💗 How was your week?</b><div class="small muted">One tap. HR sees only the team total — never who said what.</div></div><div class="pm">${[4, 3, 2, 1].map(n => `<button data-mood="${n}" title="${MOODS[n][1]}">${MOODS[n][0]}<small>${MOODS[n][1]}</small></button>`).join('')}</div><input id="pl_n" maxlength="300" placeholder="Anything to share? (optional, anonymous)"></div>`;
+return `<div class="card pulse"><div><b>💗 How was your week?</b><div class="small muted">One tap. HR can see your answer.</div></div><div class="pm">${[4, 3, 2, 1].map(n => `<button data-mood="${n}" title="${MOODS[n][1]}">${MOODS[n][0]}<small>${MOODS[n][1]}</small></button>`).join('')}</div><input id="pl_n" maxlength="300" placeholder="Anything to share? (optional)"></div>`;
 }
 const _punchV = VIEWS.punch; VIEWS.punch = async () => { const h = await _punchV(); const c = await pulseCard(); return c ? `<div style="max-width:720px;margin:0 auto 14px">${c}</div>${h}` : h; };
 document.addEventListener('click', async e => { const b = e.target.closest('[data-mood]'); if (!b) return;
-try { await q(sb.from('pulse').upsert({ employee_id: S.me.id, week: weekOf(todayStr()), mood: Number(b.dataset.mood), note: ($('#pl_n')?.value || '').trim() })); b.closest('.pulse').innerHTML = `<b>${MOODS[b.dataset.mood][0]} Thanks! Have a good weekend.</b>`; } catch (er) { toast(errMsg(er), true); } });
+try { await q(sb.from('pulse').upsert({ employee_id: S.me.id, week: weekOf(todayStr()), mood: Number(b.dataset.mood), note: ($('#pl_n')?.value || '').trim(), named: true })); b.closest('.pulse').innerHTML = `<b>${MOODS[b.dataset.mood][0]} Thanks! Have a good weekend.</b>`; } catch (er) { toast(errMsg(er), true); } });
 VIEWS.pulse = async () => {
 const t = todayStr(), wk = weekOf(t), from = addDays(wk, -7 * 7);
 let rows; try { rows = await q(sb.from('pulse').select('*').gte('week', from)); } catch { return p4Missing(); }
 const act = S.emps.filter(e => e.active).length, weeks = [...Array(8)].map((_, i) => addDays(from, i * 7));
 const avg = rs => rs.length ? rs.reduce((s, r) => s + r.mood, 0) / rs.length : 0; const face = v => v ? MOODS[Math.max(1, Math.min(4, Math.round(v)))][0] : '—';
-const cur = rows.filter(r => r.week === wk), notes = cur.filter(r => r.note).map(r => r.note).sort(() => Math.random() - .5);
+const cur = rows.filter(r => r.week === wk), notes = cur.filter(r => r.note).map(r => (r.named && empById(r.employee_id) ? empById(r.employee_id).name + ': ' : '') + r.note);
 const depts = [...new Set(S.emps.filter(e => e.active).map(e => e.dept || 'Other'))].map(d => [d, rows.filter(r => r.week >= addDays(wk, -21) && (empById(r.employee_id)?.dept || 'Other') === d)]).filter(([, rs]) => rs.length >= 3);
-return `<div class="stack narrow"><div><span class="eyebrow">People</span><h2>Team pulse</h2><p class="small muted">Every Friday and Saturday staff see "How was your week?" on the Punch page. Answers are shown here only as totals — no names.</p></div>
-<div class="card"><div class="row"><h3>This week</h3><span class="small muted">${cur.length} of ${act} answered</span></div><div class="pdist">${[4, 3, 2, 1].map(n => { const c = cur.filter(r => r.mood === n).length; return `<div><span>${MOODS[n][0]} ${MOODS[n][1]}</span><div class="bar"><i style="width:${cur.length ? c / cur.length * 100 : 0}%"></i></div><b>${c}</b></div>`; }).join('')}</div>
-${notes.length ? `<h4>What people said (anonymous)</h4>${notes.map(n => `<div class="pnote">“${esc(n)}”</div>`).join('')}` : ''}</div>
-<div class="card"><h3>Last 8 weeks</h3><div class="ptrend">${weeks.map(w => { const rs = rows.filter(r => r.week === w), v = avg(rs); return `<div title="${rs.length} answers"><div class="pcol"><i style="height:${v / 4 * 100}%"></i></div><span>${face(v)}</span><small>${fmtD(w).slice(0, -5)}</small></div>`; }).join('')}</div></div>
+return `<div class="stack narrow"><div><span class="eyebrow">People</span><h2>Team pulse</h2><p class="small muted">Every Friday and Saturday staff see "How was your week?" on the Punch page. Tap a mood or a week to see who answered. Answers from before 15 Dec 2026 were given anonymously and stay without names.</p></div>
+<div class="card"><div class="row"><h3>This week</h3><span class="small muted">${cur.length} of ${act} answered</span></div><div class="pdist">${[4, 3, 2, 1].map(n => { const c = cur.filter(r => r.mood === n).length; return `<div data-pwk="${wk}" data-pmd="${n}" style="cursor:pointer"><span>${MOODS[n][0]} ${MOODS[n][1]}</span><div class="bar"><i style="width:${cur.length ? c / cur.length * 100 : 0}%"></i></div><b>${c}</b></div>`; }).join('')}</div>
+${notes.length ? `<h4>What people said</h4>${notes.map(n => `<div class="pnote">“${esc(n)}”</div>`).join('')}` : ''}</div>
+<div class="card"><h3>Last 8 weeks</h3><div class="ptrend">${weeks.map(w => { const rs = rows.filter(r => r.week === w), v = avg(rs); return `<div title="${rs.length} answers" data-pwk="${w}" style="cursor:pointer"><div class="pcol"><i style="height:${v / 4 * 100}%"></i></div><span>${face(v)}</span><small>${fmtD(w).slice(0, -5)}</small></div>`; }).join('')}</div></div>
 ${depts.length ? `<div class="card"><h3>By department <span class="small muted">(last 4 weeks, 3+ answers)</span></h3>${depts.map(([d, rs]) => `<div class="li"><span>${esc(d)}</span><span>${face(avg(rs))} <b>${avg(rs).toFixed(1)}</b><small class="muted"> / 4</small></span></div>`).join('')}</div>` : ''}</div>`;
 };
 const LOGT = { employees: 'employee', attendance: 'attendance', leave_requests: 'leave request', extra_breaks: 'extra break', punch_fixes: 'punch correction', employee_private: '🔒 private details', emp_docs: 'document', payslips: 'payslip', policies: 'policy', holidays: 'holiday', devices: 'computer', app_settings: 'settings', leave_adjust: 'leave balance', announcements: 'announcement', assets: 'asset', exits: 'exit', doc_vault: 'document vault' };
@@ -3747,7 +3747,7 @@ return { e, days: days.length, present: pres(days), pct: pctf(pres(days), days.l
 function insPayroll(D) {
 if (!D.pls.length) return null; const months = [...new Set(D.pls.map(p => p.month))].sort(), cur = months[months.length - 1], prev = months[months.length - 2];
 const C1 = D.pls.filter(p => p.month === cur), out = [];
-for (const p of C1) { const d = p.data, n = esc(d.name || empById(p.employee_id)?.name || ''), o = prev && D.pls.find(x => x.month === prev && x.employee_id === p.employee_id)?.data;
+for (const p of C1) { const _n0 = out.length; const d = p.data, n = esc(d.name || empById(p.employee_id)?.name || ''), o = prev && D.pls.find(x => x.month === prev && x.employee_id === p.employee_id)?.data;
 if (o && o.net && Math.abs(d.net - o.net) / o.net > .15) out.push(['warn', `${n}: net pay ${d.net > o.net ? 'up' : 'down'} ${Math.round(Math.abs(d.net - o.net) / o.net * 100)}% vs ${monthName(prev)} (${inr(o.net)} → ${inr(d.net)})${d.lop ? ` — ${d.lop} LOP day${d.lop > 1 ? 's' : ''}` : ''}`]);
 if (!d.gross) out.push(['bad', `${n}: zero salary — monthly salary missing in 🔒 details?`]);
 if (d.pf > 0 && !/^\d{12}$/.test(String(d.uan || '').replace(/\s/g, ''))) out.push(['bad', `${n}: PF deducted but no valid UAN`]);
@@ -3755,8 +3755,8 @@ if (d.esiWage > 0 && !/^\d{10}$/.test(String(d.esino || '').replace(/\s/g, '')))
 if ((d.ctc || 0) * 12 > 1275000 && !d.tds) out.push(['warn', `${n}: yearly salary above ₹12.75 lakh but no TDS this month`]);
 if ((d.tds || (d.ctc || 0) * 12 > 500000) && !d.pan) out.push(['warn', `${n}: PAN missing`]);
 if (!d.acct4) out.push(['warn', `${n}: bank account missing — cannot be in the bank transfer file`]);
-if (d.lop >= 5) out.push(['warn', `${n}: ${d.lop} loss-of-pay days — check leave was applied correctly`]); }
-const unpub = C1.filter(p => !p.published).length; if (unpub) out.unshift(['warn', `${unpub} payslip${unpub > 1 ? 's' : ''} for ${monthName(cur)} not yet published to staff`]);
+if (d.lop >= 5) out.push(['warn', `${n}: ${d.lop} loss-of-pay days — check leave was applied correctly`]); for (let j = _n0; j < out.length; j++) out[j][2] = p.employee_id; }
+const unpub = C1.filter(p => !p.published).length; if (unpub) out.unshift(['warn', `${unpub} payslip${unpub > 1 ? 's' : ''} for ${monthName(cur)} not yet published to staff — tap to see which`, 'unpub']); S.insPls = C1; S.insPayCur = cur;
 return { cur, list: out, n: C1.length };
 }
 VIEWS.insights = async () => {
@@ -3776,7 +3776,7 @@ if (tot('noOut')) hl.push(`Check-out was missed <b>${tot('noOut')}</b> times —
 const best = P.filter(p => p.days >= 5 && p.pct === 100 && !p.late); if (best.length) hl.push(`🌟 Perfect attendance, never late: <b>${best.slice(0, 6).map(p => esc(p.e.name.split(' ')[0])).join(', ')}</b>${best.length > 6 ? ` and ${best.length - 6} more` : ''}.`);
 const watch = P.filter(p => p.score >= 2).sort((a, b) => b.score - a.score);
 let mood = ''; if (D.pu.length) { const wk = [...new Set(D.pu.map(x => x.week))].sort(), av = wk.map(w => { const r = D.pu.filter(x => x.week === w); return r.reduce((s, x) => s + x.mood, 0) / r.length; });
-const last = av[av.length - 1], first = av[0]; mood = `<div class="card"><h3>💗 Team mood</h3><div class="insbars">${wk.map((w, i) => `<div title="${fmtD(w)}: ${av[i].toFixed(1)}"><i style="height:${Math.round(av[i] / 4 * 100)}%"></i><small>${fmtD(w).split(' ').slice(0, 2).join(' ')}</small></div>`).join('')}</div><p class="small muted">Average of the Friday pulse (4 = great, 1 = tough), anonymous. ${wk.length > 1 ? (last < first - .3 ? '⚠️ Mood is falling — a good time for a team chat.' : last > first + .3 ? 'Mood is rising 👍' : 'Mood is steady.') : ''}</p></div>`; }
+const last = av[av.length - 1], first = av[0]; mood = `<div class="card"><h3>💗 Team mood</h3><div class="insbars">${wk.map((w, i) => `<div title="${fmtD(w)}: ${av[i].toFixed(1)}"><i style="height:${Math.round(av[i] / 4 * 100)}%"></i><small>${fmtD(w).split(' ').slice(0, 2).join(' ')}</small></div>`).join('')}</div><p class="small muted">Average of the Friday pulse (4 = great, 1 = tough). ${isAdmin() ? '<a href="#pulse">See who answered ›</a> ' : ''}${wk.length > 1 ? (last < first - .3 ? '⚠️ Mood is falling — a good time for a team chat.' : last > first + .3 ? 'Mood is rising 👍' : 'Mood is steady.') : ''}</p></div>`; }
 S.insP = P; const pay = isAdmin() ? insPayroll(D) : null, t = D.t;
 const today = D.att.filter(a => a.day === t && a.in_at), onLv = D.lv.filter(l => l.from_date <= t && l.to_date >= t && D.ids.includes(l.employee_id));
 const overdue = D.tk.filter(k => k.status !== 'done' && k.due && k.due < t && D.ids.includes(k.assigned_to)).length, md = t.slice(5), bday = S.emps.filter(e => e.active && e.bday === md);
@@ -3785,7 +3785,7 @@ return `<div class="stack"><div><span class="eyebrow">Smart insights</span><h2>�
 <div class="card"><h3>☀️ Today</h3>${brief}</div>
 <div class="card insai"><h3>✨ What ORBIS noticed</h3><ul>${hl.map(x => `<li>${x}</li>`).join('')}</ul></div>
 <div class="card"><h3>🙋 People who may need a check-in</h3>${watch.length ? watch.map(p => `<div class="insw"><div class="insav s${Math.min(3, p.score >= 4 ? 3 : p.score >= 3 ? 2 : 1)}">${esc(initials(p.e.name))}</div><div><b>${esc(p.e.name)}</b> <span class="small muted">${esc(p.e.dept || '')}</span><div class="small">${p.flags.map(esc).join(' · ')}</div></div></div>`).join('') + '<p class="small muted">A quiet one-to-one chat often helps — there may be a health, family or work-load reason.</p>' : '<p class="muted">Nobody stands out right now 👍</p>'}</div>
-${pay ? `<div class="card"><h3>🧾 Payroll check · ${esc(monthName(pay.cur))}</h3>${pay.list.length ? `<ul class="insl">${pay.list.map(([k, x]) => `<li class="${k}">${x}</li>`).join('')}</ul>` : `<p class="muted">All ${pay.n} payslips look consistent ✔</p>`}<p class="small muted">Checks: big net-pay changes vs last month, missing salary, UAN, ESI number, PAN, bank account, high LOP and TDS.</p></div>` : ''}
+${pay ? `<div class="card"><h3>🧾 Payroll check · ${esc(monthName(pay.cur))}</h3>${pay.list.length ? `<ul class="insl">${pay.list.map(([k, x, a]) => `<li class="${k}"${a ? ` data-insp="${a}" style="cursor:pointer" title="Tap for details"` : ''}>${x}${a ? ' <span class="muted">›</span>' : ''}</li>`).join('')}</ul>` : `<p class="muted">All ${pay.n} payslips look consistent ✔</p>`}<p class="small muted">Checks: big net-pay changes vs last month, missing salary, UAN, ESI number, PAN, bank account, high LOP and TDS.</p></div>` : ''}
 ${mood}
 <div class="card flush"><div class="row" style="padding:14px 14px 0"><h3>Everyone at a glance</h3><button class="btn sm" id="insX">⬇ Excel</button></div><div class="scrollx"><table><thead><tr><th>Employee</th><th>Attendance</th><th>Late</th><th>Absent (no leave)</th><th>No check-out</th><th>Avg in</th><th>Work plans</th><th>Overdue tasks</th></tr></thead><tbody>
 ${P.sort((a, b) => b.score - a.score || a.pct - b.pct).map(p => `<tr><td><b>${esc(p.e.name)}</b><div class="small muted">${esc(p.e.code)}</div></td><td><span class="${p.pct < 85 ? 'pink' : ''}">${p.pct}%</span> <span class="small muted">${p.present}/${p.days}</span></td><td>${p.late || '—'}</td><td class="${p.absent ? 'pink' : ''}">${p.absent || '—'}</td><td>${p.noOut || '—'}</td><td>${p.avgIn != null ? `${pad(Math.floor(p.avgIn / 60))}:${pad(p.avgIn % 60)}` : '—'}</td><td>${p.present ? p.planPct + '%' : '—'}</td><td>${p.tkOver || '—'}</td></tr>`).join('')}</tbody></table></div></div></div>`;
@@ -7053,6 +7053,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) nfPu
 new MutationObserver(() => { document.querySelectorAll('.tkdu:not([data-sb])').forEach(u => { u.dataset.sb = '1'; requestAnimationFrame(() => { u.scrollTop = u.scrollHeight; }); }); }).observe(document.documentElement, { childList: true, subtree: true });
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
+if ((m = tag.match(/^newj(.+)$/))) { S.dirQ = m[1]; S.dirOff = ''; return; }
 if (tag === 'sum' || /^(brkm|brt|nout)/.test(tag)) { S.tmTab = 'today'; return; }
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
 if ((m = tag.match(/^txd([0-9a-f-]{36})$/))) { q(sb.from('task_extensions').select('task_id').eq('id', m[1]).maybeSingle()).then(x => { if (x?.task_id) { S.tkGo = x.task_id; if (S.view === 'tasks') render(); } }).catch(() => { }); return; }
@@ -8313,4 +8314,46 @@ document.addEventListener('change', async e => { const k = e.target.closest('[da
 const _nd = nfDeep; nfDeep = function (n) { const m = String(n?.tag || '').match(/^rsg:([0-9a-f-]{36})$/); if (m) { S.ibMatch = null; S.tkGo = ''; S.rsgGo = m[1]; return; } return _nd.apply(this, arguments); };
 const _rd = render; render = async function () { const r = await _rd.apply(this, arguments); if (S.rsgGo && S.me) { const id = S.rsgGo; S.rsgGo = null; setTimeout(() => { if (S.view === 'clearance') document.getElementById('clr_' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); else if (S.view === 'profile') document.getElementById('rsgCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); else rsgOpen(id); }, 350); } return r; };
 })();
+
+/* STAFF-EXPORT · INS-DRILL · PULSE-NAMES (v351) */
+{ const dmyX = d => d ? String(d).slice(0, 10).split('-').reverse().join('-') : '';
+  const accL = a => a === 'hr' ? 'HR' : a === 'md' ? 'MD' : 'Employee';
+  async function staffExport(withPriv) {
+    const X = await loadXLSX(); const L = (S.emps || []).filter(x => x.access !== 'dev' && coVisId(x.id)).sort((a, b) => String(a.code || '').localeCompare(String(b.code || '')));
+    const rows = []; let n = 0;
+    for (const x of L) { let p = {}; if (withPriv) { try { p = await privGet(x.id); } catch { } if (++n % 10 === 0) toast(`Reading private details ${n}/${L.length}…`); }
+      const m = empById(x.reports_to);
+      const r = { 'Employee code': x.code || '', 'Full name': x.name || '', Company: x.company || 'Aeden Fruits', Status: x.active ? 'Active' : 'Left', Designation: x.desig || '', Department: x.dept || '', Office: x.office || '',
+        'Joining date (DD-MM-YYYY)': dmyX(x.join_date), 'Reports to (employee code)': m?.code || '', 'Reports to (name)': m?.name || '', 'Access (Employee / HR / MD)': accL(x.access) };
+      if (withPriv) PRIV.forEach(([k, lab]) => { let v = p[k] || ''; if (k === 'dob') v = dmyX(v); r[lab] = v; });
+      rows.push(r); }
+    const wb = X.utils.book_new(), ws = X.utils.json_to_sheet(rows);
+    ws['!cols'] = Object.keys(rows[0] || { a: 1 }).map(k => ({ wch: Math.max(12, Math.min(40, k.length + 2)) })); ws['!freeze'] = { xSplit: 2, ySplit: 1 };
+    X.utils.book_append_sheet(wb, ws, 'Staff'); X.writeFile(wb, `ORBIS-staff-${withPriv ? 'full-' : ''}${todayStr()}.xlsx`);
+    toast(`⬇ ${rows.length} staff exported${withPriv ? ' with private details — keep this file safe' : ''}`); }
+  document.addEventListener('click', async e => { const b = e.target.closest('[data-empx]'); if (!b) return; const a = b.dataset.empx;
+    if (a === '1') { return dlg('⬇ Export staff to Excel', `<p>Choose what goes in the file.</p><p class="small muted">The file uses the same columns as <b>Import from Excel</b>, so it can be corrected and imported back.</p>`,
+      `<button class="btn" data-empx="basic">Staff details only</button><button class="btn pri" data-empx="full">🔒 With private details</button>`); }
+    closeDlg();
+    try { if (a === 'full') { if (!(await needDek(() => staffExport(true)))) return; await staffExport(true); } else await staffExport(false); } catch (er) { toast(errMsg(er), true); } });
+
+  /* Insights: payroll check rows open their details */
+  document.addEventListener('click', e => { const li = e.target.closest('[data-insp]'); if (!li) return; const a = li.dataset.insp, P = S.insPls || [];
+    if (a === 'unpub') { const U = P.filter(p => !p.published);
+      return dlg(`🧾 Not yet published · ${esc(monthName(S.insPayCur || ''))}`, `<p class="small muted">Tap a name to open the payslip. Publish from Payroll when it is final.</p><div class="list">${U.map(p => { const d = p.data || {}; return `<div class="li" data-insslip="${p.employee_id}" style="cursor:pointer"><div class="grow"><b>${esc(d.name || empById(p.employee_id)?.name || '')}</b> <span class="small muted">${esc(d.code || '')}</span><br><small>${d.payable ?? ''} paid days · gross ${inr(d.gross)} · deductions ${inr(d.totalDed)}</small></div><b>${inr(d.net)}</b><span class="chip warn">Draft</span><span class="muted">›</span></div>`; }).join('')}</div>`,
+        `<button class="btn pri" data-insgo="pay">Open Payroll</button>`); }
+    const p = P.find(x => x.employee_id === a); if (p) openSlip(p.data, p.month); });
+  document.addEventListener('click', e => { const r = e.target.closest('[data-insslip]'); if (r) { const p = (S.insPls || []).find(x => x.employee_id === r.dataset.insslip); if (p) { closeDlg(); openSlip(p.data, p.month); } return; }
+    const g = e.target.closest('[data-insgo]'); if (g) { closeDlg(); S.payMonth = S.insPayCur; S.payDraft = null; location.hash = 'payroll'; } });
+
+  /* Team pulse: HR sees who answered (answers given after staff were told) */
+  const pName = r => { const em = empById(r.employee_id); return r.named && em ? em : null; };
+  function pulseWeekDlg(w, mood) { const R = (S.pulseRows || []).filter(r => r.week === w && (!mood || r.mood === Number(mood)) && coVisId(r.employee_id));
+    const named = R.filter(pName), anon = R.length - named.length;
+    const grp = [4, 3, 2, 1].filter(n => !mood || n === Number(mood)).map(n => { const G = named.filter(r => r.mood === n); if (!G.length) return '';
+      return `<h4>${MOODS[n][0]} ${MOODS[n][1]} · ${G.length}</h4><div class="list">${G.map(r => { const em = pName(r); return `<div class="li"><div class="grow"><b>${esc(em.name)}</b> <span class="small muted">${esc(em.code || '')} · ${esc(em.dept || '')}</span>${r.note ? `<br><small>“${esc(r.note)}”</small>` : ''}</div></div>`; }).join('')}</div>`; }).join('');
+    dlg(`💗 Team pulse · week of ${esc(fmtD(w))}`, (grp || '<p class="muted">No named answers for this week.</p>') + (anon ? `<p class="small muted">${anon} earlier answer${anon > 1 ? 's were' : ' was'} given when the pulse was anonymous, so ${anon > 1 ? 'they are' : 'it is'} not shown by name.</p>` : ''), ''); }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-pwk]'); if (!b || !isAdmin()) return; pulseWeekDlg(b.dataset.pwk, b.dataset.pmd || ''); });
+  const _pv = VIEWS.pulse; VIEWS.pulse = async () => { const h = await _pv(); try { S.pulseRows = await q(sb.from('pulse').select('*').gte('week', addDays(weekOf(todayStr()), -7 * 7))); } catch { } return h; };
+}
 </script></body></html>
