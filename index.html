@@ -2499,7 +2499,7 @@ dlg('🔒 Unlock the vault', '<p class="small muted">Salaries and bank details a
 const go = async () => { try { const raw = await vaultOpenRaw($('#nd_pw').value, false); S.dek = await importDek(raw); raw.fill(0); vaultTouch(); closeDlg(); after && after(); } catch (er) { toast(errMsg(er), true); } };
 $('#nd_un').onclick = go; $('#nd_pw').onkeydown = e => { if (e.key === 'Enter') go(); }; return false;
 }
-const payCfg = () => { const P = { basicPct: 50, hraG: 25, convPct: 15, pf: true, pfCap: 15000, esi: true, esiLimit: 21000, pt: 0, klwf: 0, ...(C().pay || {}) }; P.hraPct = P.basicPct ? P.hraG * 100 / P.basicPct : 0; return P; };
+const payCfg = () => { const P = { basicPct: 50, hraG: 25, convPct: 15, pf: true, pfCap: 25000, esi: true, esiLimit: 21000, pt: 0, klwf: 0, ...(C().pay || {}) }; P.hraPct = P.basicPct ? P.hraG * 100 / P.basicPct : 0; return P; };
 function salSplit(m) { const P = payCfg(), b = Math.round(m * P.basicPct / 100), h = Math.round(m * P.hraG / 100), c = Math.round(m * P.convPct / 100); return [['Basic', b], ['House rent allowance', h], ['Conveyance allowance', c], ['Special allowance', m - b - h - c]]; }
 function payCalc(ctc, row, ex = {}) {
 const P = payCfg(), cal = row['Calendar days'] || 30, payable = row['Payable days'] || 0, n = v => Math.round(Number(v) || 0);
@@ -2585,7 +2585,7 @@ if (b.dataset.slip) { const s = S.paySlips.find(x => x.id === b.dataset.slip); r
 if (b.dataset.myslip) { const s = S.mySlips.find(x => x.id === b.dataset.myslip); lsSet('paySeen', s.month > (lsGet('paySeen') || '') ? s.month : lsGet('paySeen')); refreshBadges(); return openSlip(s.data, s.month); }
 const a = b.dataset.pay, ym = S.payMonth || shiftMonth(todayStr().slice(0, 7), -1); const t0 = b.textContent;
 try {
-if (a === 'cfg') { await saveSettings({ pay: { ...payCfg(), basicPct: Number($('#ps_b').value) || 0, hraG: Number($('#ps_h').value) || 0, convPct: Number($('#ps_cv').value) || 0, pfCap: Number($('#ps_pc').value) || 15000, klwf: Number($('#ps_kl').value) || 0, pt: Number($('#ps_pt').value) || 0, pf: $('#ps_pf').checked, esi: $('#ps_esi').checked } }); toast('Salary structure saved'); return render(); }
+if (a === 'cfg') { await saveSettings({ pay: { ...payCfg(), basicPct: Number($('#ps_b').value) || 0, hraG: Number($('#ps_h').value) || 0, convPct: Number($('#ps_cv').value) || 0, pfCap: Number($('#ps_pc').value) || 25000, klwf: Number($('#ps_kl').value) || 0, pt: Number($('#ps_pt').value) || 0, pf: $('#ps_pf').checked, esi: $('#ps_esi').checked } }); toast('Salary structure saved'); return render(); }
 if (a === 'prep') { if (!(await needDek(() => b.click()))) return; b.disabled = true; b.textContent = 'Calculating…'; await payPrepare(ym); render(); setTimeout(() => document.querySelector('.paytbl')?.scrollIntoView({ behavior: 'smooth' }), 200); return; }
 if (a === 'save' || a === 'pub') { const rows = S.payDraft.rows.filter(x => x.ctc > 0); if (!rows.length) return toast('No one has a monthly salary saved', true);
 b.disabled = true; b.textContent = 'Saving…';
