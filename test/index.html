@@ -3897,6 +3897,7 @@ if (tkOver >= 2) { flags.push(`${tkOver} overdue tasks`); score += 1; }
 return { e, days: days.length, present: pres(days), pct: pctf(pres(days), days.length), late: late.length, dow, absent: absent.length, noOut: noOut.length, avgIn, brOver, bridge: bridge.length, tkOver, plans, planPct: pctf(plans, pres(days)), p1, p2, flags, score };
 }
 function insPayroll(D) {
+{ const PF0 = C().payFrom || ''; D = { ...D, pls: (D.pls || []).filter(p => !PF0 || p.month >= PF0) }; }
 if (!D.pls.length) return null; const months = [...new Set(D.pls.map(p => p.month))].sort(), cur = months[months.length - 1], prev = months[months.length - 2];
 const C1 = D.pls.filter(p => p.month === cur), out = [];
 for (const p of C1) { const _n0 = out.length; const d = p.data, n = esc(d.name || empById(p.employee_id)?.name || ''), o = prev && D.pls.find(x => x.month === prev && x.employee_id === p.employee_id)?.data;
@@ -8540,10 +8541,10 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
   /* Insights: payroll check rows open their details */
   document.addEventListener('click', e => { const li = e.target.closest('[data-insp]'); if (!li) return; const a = li.dataset.insp, P = S.insPls || [];
     if (a === 'unpub') { const U = P.filter(p => !p.published);
-      return dlg(`🧾 Not yet published · ${esc(monthName(S.insPayCur || ''))}`, `<p class="small muted">Tap a name to open the payslip. Publish from Payroll when it is final.</p><div class="list">${U.map(p => { const d = p.data || {}; return `<div class="li" data-insslip="${p.employee_id}" style="cursor:pointer"><div class="grow"><b>${esc(d.name || empById(p.employee_id)?.name || '')}</b> <span class="small muted">${esc(d.code || '')}</span><br><small>${d.payable ?? ''} paid days · gross ${inr(d.gross)} · deductions ${inr(d.totalDed)}</small></div><b>${inr(d.net)}</b><span class="chip warn">Draft</span><span class="muted">›</span></div>`; }).join('')}</div>`,
+      return dlg(`🧾 Not yet published · ${esc(monthName(S.insPayCur || ''))}`, `<p class="small muted">Tap a name to see why — paid days, cuts and anything missing.</p><div class="list">${U.map(p => { const d = p.data || {}; return `<div class="li" data-insslip="${p.employee_id}" style="cursor:pointer"><div class="grow"><b>${esc(d.name || empById(p.employee_id)?.name || '')}</b> <span class="small muted">${esc(d.code || '')}</span><br><small>${d.payable ?? ''} paid days · gross ${inr(d.gross)} · deductions ${inr(d.totalDed)}</small></div><b>${inr(d.net)}</b><span class="chip warn">Draft</span><span class="muted">›</span></div>`; }).join('')}</div>`,
         `<button class="btn pri" data-insgo="pay">Open Payroll</button>`); }
-    const p = P.find(x => x.employee_id === a); if (p) openSlip(p.data, p.month); });
-  document.addEventListener('click', e => { const r = e.target.closest('[data-insslip]'); if (r) { const p = (S.insPls || []).find(x => x.employee_id === r.dataset.insslip); if (p) { closeDlg(); openSlip(p.data, p.month); } return; }
+    const p = P.find(x => x.employee_id === a); if (p) insWhy(p); });
+  document.addEventListener('click', e => { const r = e.target.closest('[data-insslip]'); if (r) { const p = (S.insPls || []).find(x => x.employee_id === r.dataset.insslip); if (p) { closeDlg(); insWhy(p); } return; }
     const g = e.target.closest('[data-insgo]'); if (g) { closeDlg(); S.payMonth = S.insPayCur; S.payDraft = null; location.hash = 'payroll'; } });
 
   /* Team pulse: HR sees who answered (answers given after staff were told) */
@@ -8555,5 +8556,32 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
     dlg(`💗 Team pulse · week of ${esc(fmtD(w))}`, (grp || '<p class="muted">No named answers for this week.</p>') + (anon ? `<p class="small muted">${anon} earlier answer${anon > 1 ? 's were' : ' was'} given when the pulse was anonymous, so ${anon > 1 ? 'they are' : 'it is'} not shown by name.</p>` : ''), ''); }
   document.addEventListener('click', e => { const b = e.target.closest('[data-pwk]'); if (!b || !isAdmin()) return; pulseWeekDlg(b.dataset.pwk, b.dataset.pmd || ''); });
   const _pv = VIEWS.pulse; VIEWS.pulse = async () => { const h = await _pv(); try { S.pulseRows = await q(sb.from('pulse').select('*').gte('week', addDays(weekOf(todayStr()), -7 * 7))); } catch { } return h; };
+}
+
+/* INS-WHY: explain a payslip in plain words (v352) */
+{ function insWhy(p) { const d = p.data || {}, em = empById(p.employee_id) || {}, lvT = (d.leave || []).reduce((s, z) => s + (Number(z[1]) || 0), 0), R = [];
+    const PF0 = C().payFrom || '';
+    if (PF0 && p.month < PF0) R.push(['warn', `ORBIS payroll starts from ${monthName(PF0)}. This ${monthName(p.month)} draft was made before that and is not used — you can ignore it.`]);
+    if (!d.gross && !d.fullGross) R.push(['bad', 'No monthly salary saved in 🔒 private details, so the payslip is zero.']);
+    if (!d.payable && !d.present && !lvT) R.push(['bad', `No punch-in and no approved leave on any day of ${monthName(p.month)}, so every working day was counted as absent (${d.lop || 0} loss-of-pay days).` + (em.no_punch ? '' : ' If this person works outside the office or should not punch, tick “No punching needed” or “Field staff” in Edit, then Recalculate. If they really were absent, this is correct.')]);
+    else if (d.lop) R.push(['warn', `${d.lop} day${d.lop > 1 ? 's' : ''} absent without leave (loss of pay).`]);
+    if (d.half) R.push(['warn', `${d.half} half day${d.half > 1 ? 's' : ''} — half a day cut for each.`]);
+    if (d.xlv) R.push(['warn', `${d.xlv} day${d.xlv > 1 ? 's' : ''} cut for leave above the monthly allowance.`]);
+    if (d.lateCut) R.push(['warn', `${d.lateCut} day${d.lateCut > 1 ? 's' : ''} cut for ${d.late} late arrivals.`]);
+    if (!d.acct4) R.push(['bad', 'Bank account missing in 🔒 private details — cannot be paid through the bank transfer sheet.']);
+    if (!d.pan) R.push(['warn', 'PAN missing in 🔒 private details.']);
+    if (d.pf > 0 && !/^\d{12}$/.test(String(d.uan || '').replace(/\s/g, ''))) R.push(['bad', 'PF is deducted but there is no valid 12-digit UAN.']);
+    if (d.esiWage > 0 && !/^\d{10}$/.test(String(d.esino || '').replace(/\s/g, ''))) R.push(['bad', 'ESI is deducted but there is no 10-digit ESI number.']);
+    if (!p.published) R.push(['warn', 'Not published yet — staff cannot see it until you press Publish all in Payroll.']);
+    const row = (k, v) => `<tr><td>${k}</td><td class="right"><b>${v}</b></td></tr>`;
+    dlg(`🧾 ${esc(d.name || em.name || '')} · ${esc(monthName(p.month))}`,
+      `<p class="small muted">${esc(d.code || em.code || '')}${em.dept ? ' · ' + esc(em.dept) : ''}${p.published ? ' · <span class="chip good">Published</span>' : ' · <span class="chip warn">Draft</span>'}</p>
+      <h4>Why</h4>${R.length ? `<ul class="insl">${R.map(([k, x]) => `<li class="${k}">${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">Everything looks fine ✔</p>'}
+      <h4>Days</h4><table><tbody>${row('Days in month', d.cal ?? '—')}${d.doj && String(d.doj).slice(0, 7) === p.month ? row('Joined on', esc(fmtD(d.doj))) : ''}${row('Present', d.present ?? 0)}${row('Leave', lvT)}${row('Absent / loss of pay', d.lop ?? 0)}${d.half ? row('Half days', d.half) : ''}${d.xlv ? row('Extra leave cut', d.xlv) : ''}${d.lateCut ? row(`Late cut (${d.late} lates)`, d.lateCut) : ''}${row('Paid days', `${d.payable ?? 0} of ${d.cal ?? '—'}`)}</tbody></table>`,
+      `<button class="btn" data-insw="slip" data-id="${p.employee_id}">Open payslip</button><button class="btn" data-insw="emp" data-id="${p.employee_id}">Edit staff</button><button class="btn pri" data-insgo="pay">Open Payroll</button>`); }
+  window.insWhy = insWhy;
+  document.addEventListener('click', e => { const b = e.target.closest('[data-insw]'); if (!b) return; const p = (S.insPls || []).find(x => x.employee_id === b.dataset.id);
+    if (b.dataset.insw === 'slip' && p) return openSlip(p.data, p.month);
+    if (b.dataset.insw === 'emp') { closeDlg(); location.hash = 'employees'; setTimeout(() => document.querySelector(`[data-emp="edit"][data-id="${b.dataset.id}"]`)?.click(), 900); } }, true);
 }
 </script></body></html>
