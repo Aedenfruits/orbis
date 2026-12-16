@@ -8843,4 +8843,63 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   if (window.FRUITS) FRUITS.coconut = ['#f5f5f4', '<svg viewBox="0 0 64 64"><circle cx="32" cy="34" r="22" fill="#78350f"/><path d="M12 30a22 22 0 0 1 40 0c-6-4-13-6-20-6s-14 2-20 6z" fill="#fff7ed"/><g fill="#451a03"><circle cx="26" cy="20" r="2.5"/><circle cx="34" cy="18" r="2.5"/><circle cx="31" cy="25" r="2.5"/></g><path d="M18 40c4 6 10 9 14 9" stroke="#a16207" stroke-width="2" fill="none" opacity=".6"/></svg>'];
   const _fr = window.FRUIT_FOR; if (_fr) window.FRUIT_FOR = t => /roles/i.test(String(t || '')) ? 'coconut' : _fr(t);
 }
+
+/* ANNIV-POSTER: work-anniversary poster (design E) in News from 9:00 AM, with download & share */
+{ const istMin = () => { const d = new Date(Date.now() + 19800000); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dmyL = d => { const [y, m, dd] = String(d).split('-').map(Number); return `${dd} ${MON[m - 1]} ${y}`; };
+  const svgImg = svg => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); });
+  const urlImg = u => new Promise(r => { if (!u) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
+  const fitFont = (ctx, txt, weight, size, maxW, fam) => { let s = size; do { ctx.font = `${weight} ${s}px ${fam}`; if (ctx.measureText(txt).width <= maxW) break; s -= 2; } while (s > 20); return s; };
+  const spaced = (ctx, txt, x, y, sp) => { for (const ch of txt) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; } };
+  const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  async function annivPoster(e, day) { const key = e.id + '@' + day + '@' + (e.photo_at || ''); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
+    const yrs = Number(day.slice(0, 4)) - Number(String(e.join_date).slice(0, 4));
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); try { await document.fonts?.ready; } catch { }
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#141b3d'; x.fillRect(0, 0, 360, H);
+    // big years number
+    x.fillStyle = '#ff3d7f'; x.textBaseline = 'top'; const ys = String(yrs); fitFont(x, ys, 900, 700, 620, fam); x.fillText(ys, 30, 120);
+    // photo
+    const px = 300, py = 160, pw = 640, ph = 760; x.save(); x.shadowColor = 'rgba(20,27,61,.45)'; x.shadowBlur = 60; x.shadowOffsetY = 30; rr(x, px, py, pw, ph, 40); x.fillStyle = '#e2e8f0'; x.fill(); x.restore();
+    x.save(); rr(x, px, py, pw, ph, 40); x.clip();
+    const img = await urlImg(await photoUrl(e));
+    if (img) { const s = Math.max(pw / img.width, ph / img.height), iw = img.width * s, ih = img.height * s; x.drawImage(img, px + (pw - iw) / 2, py + (ph - ih) / 2.6, iw, ih); }
+    else { const g = x.createLinearGradient(px, py, px + pw, py + ph); g.addColorStop(0, '#c7d2fe'); g.addColorStop(1, '#fbcfe8'); x.fillStyle = g; x.fillRect(px, py, pw, ph); x.fillStyle = '#141b3d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 240px ${fam}`; x.fillText(initials(e.name), px + pw / 2, py + ph / 2); x.textAlign = 'left'; x.textBaseline = 'top'; }
+    x.restore();
+    // logo
+    x.font = `800 40px ${fam}`; x.fillStyle = '#fff'; x.fillText('aeden', 60, 60); const lw = x.measureText('aeden').width; x.fillStyle = '#ff3d7f'; x.fillText('.', 60 + lw, 60);
+    // fruit
+    const fr = window.FRUITS && FRUITS.pineapple && await svgImg(FRUITS.pineapple[1]); if (fr) { x.save(); x.translate(980, 170); x.rotate(0.21); x.drawImage(fr, -60, -60, 120, 120); x.restore(); }
+    // texts
+    x.fillStyle = '#ff3d7f'; x.font = `800 26px ${fam}`; spaced(x, 'YEARS · WORK ANNIVERSARY', 400, 962, 6);
+    x.fillStyle = '#141b3d'; fitFont(x, e.name, 900, 86, W - 440, fam); x.fillText(e.name, 400, 1000);
+    x.fillStyle = '#475569'; const role = [e.desig, e.dept].filter(Boolean).join(' · '); fitFont(x, role, 500, 30, W - 440, fam); x.fillText(role, 400, 1110);
+    const pill = `With Aeden since ${dmyL(e.join_date)}`; x.font = `700 26px ${fam}`; const pwid = x.measureText(pill).width + 40; rr(x, 400, 1166, pwid, 50, 25); x.fillStyle = '#ffe4ec'; x.fill(); x.fillStyle = '#141b3d'; x.fillText(pill, 420, 1178);
+    x.save(); x.translate(176, 1290); x.rotate(-Math.PI / 2); x.fillStyle = '#c7d2fe'; x.font = `700 22px ${fam}`; spaced(x, `CELEBRATING ${yrs} YEAR${yrs > 1 ? 'S' : ''} TOGETHER`, 0, 0, 8); x.restore();
+    x.fillStyle = '#94a3b8'; x.font = `600 20px ${fam}`; x.fillText((e.company || 'Aeden Fruits').toUpperCase() + ' · ORBIS', 400, 1290);
+    const url = c.toDataURL('image/jpeg', 0.92); S.posterC[key] = url; return url; }
+  window.annivPoster = annivPoster;
+  async function posterBlob(e, day) { const u = await annivPoster(e, day); return await (await fetch(u)).blob(); }
+  async function fill() { for (const im of document.querySelectorAll('img[data-poster]:not([data-done])')) { im.dataset.done = '1'; const e = empById(im.dataset.poster); if (!e) continue; try { im.src = await annivPoster(e, im.dataset.day); im.closest('.apost')?.classList.add('ready'); } catch { } } }
+  document.head.insertAdjacentHTML('beforeend', `<style id="apcss">.apost{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:18px;align-items:center}.apost img{width:100%;aspect-ratio:4/5;border-radius:16px;background:#eef2ff;cursor:zoom-in;box-shadow:0 18px 40px -22px rgba(20,27,61,.5)}.apost .hstack{flex-wrap:wrap;gap:8px}@media (max-width:640px){.apost{grid-template-columns:1fr}}</style>`);
+  const _nw = VIEWS.news; VIEWS.news = async (...a) => { let h = await _nw(...a); if (typeof h !== 'string') return h; const t = todayStr();
+    const cel = celebrations(0).filter(c => c.i === 0 && c.k === 'ann' && (istMin() >= 540 || c.e.id === S.me.id));
+    if (!cel.length) return h;
+    const cards = cel.map(c => { const e = c.e, y = Number(t.slice(0, 4)) - Number(e.join_date.slice(0, 4)), me = e.id === S.me.id, did = (S.wishes || []).some(w => w.to_emp === e.id && w.kind === 'ann' && w.from_emp === S.me.id);
+      return `<div class="card apost"><img data-poster="${e.id}" data-day="${t}" alt="Work anniversary poster" data-pview="${e.id}"><div><span class="eyebrow">Work anniversary</span><h3 style="margin:4px 0">${me ? `Happy ${y}-year work anniversary, ${esc(e.name.split(' ')[0])}! 🎉` : `${esc(e.name)} completes ${y} year${y > 1 ? 's' : ''} at Aeden today`}</h3><p class="small muted">${esc([e.desig, e.dept].filter(Boolean).join(' · '))} · with us since ${esc(dmyL(e.join_date))}</p>
+        <div class="hstack" style="margin-top:12px">${me ? '' : `<button class="btn sm ${did ? '' : 'pri'}" data-wish="${e.id}" data-k="ann" ${did ? 'disabled' : ''}>${did ? '✓ Congratulated' : '🎉 Congratulate'}</button>`}<button class="btn sm" data-pdl="${e.id}">⬇ Download</button><button class="btn sm" data-psh="${e.id}">↗ Share</button></div></div></div>`; }).join('');
+    setTimeout(fill, 0);
+    const i = h.indexOf('<div class="wishbar">'); return i >= 0 ? h.slice(0, i) + cards + h.slice(i) : (() => { const k = h.indexOf('<div class="card'); return k >= 0 ? h.slice(0, k) + cards + h.slice(k) : cards + h; })(); };
+  new MutationObserver(() => { if (document.querySelector('img[data-poster]:not([data-done])')) fill(); }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('click', async ev => {
+    const v = ev.target.closest('[data-pview]'); if (v && v.src) return dlg('🎉 Work anniversary', `<img src="${v.src}" style="width:100%;border-radius:14px">`, `<button class="btn" data-pdl="${v.dataset.pview}">⬇ Download</button><button class="btn pri" data-psh="${v.dataset.pview}">↗ Share</button>`);
+    const d = ev.target.closest('[data-pdl]'), s = ev.target.closest('[data-psh]'); if (!d && !s) return; const e = empById((d || s).dataset.pdl || (d || s).dataset.psh); if (!e) return; const day = todayStr();
+    const name = `Aeden work anniversary - ${e.name}.jpg`;
+    try { const blob = await posterBlob(e, day), file = new File([blob], name, { type: 'image/jpeg' });
+      if (s && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: `Happy work anniversary, ${e.name}! 🎉` }); } catch { } return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      if (s) { toast('Poster saved — attach it in WhatsApp'); window.open('https://wa.me/?text=' + encodeURIComponent(`Happy work anniversary, ${e.name}! 🎉`), '_blank'); } else toast('⬇ Poster downloaded'); }
+    catch (er) { toast(errMsg(er), true); } });
+}
 </script></body></html>
