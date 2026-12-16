@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1797408216"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1797409994"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -8580,5 +8580,67 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   document.head.insertAdjacentHTML('beforeend', '<style id="frcss">.hubt{position:relative;padding-right:76px!important}.hubt .fr{position:absolute;top:14px;right:14px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;transition:transform .2s}.hubt:hover .fr{transform:rotate(-8deg) scale(1.06)}.hubt .fr svg{width:34px;height:34px}@media (max-width:600px){.hubt{padding-right:58px!important}.hubt .fr{width:38px;height:38px;border-radius:11px;top:12px;right:12px}.hubt .fr svg{width:27px;height:27px}}</style>');
   const add = () => document.querySelectorAll('.hubt:not([data-fr])').forEach(b => { b.dataset.fr = '1'; const f = FRUIT_FOR(b.dataset.hubt || b.textContent || ''), x = FRUITS[f]; if (x) b.insertAdjacentHTML('beforeend', `<span class="fr" style="background:${x[0]}" aria-hidden="true">${x[1]}</span>`); });
   new MutationObserver(() => { if (S.view === 'setup' && document.querySelector('.hubt:not([data-fr])')) add(); }).observe(document.body, { childList: true, subtree: true });
+}
+
+/* ROLES: Roles & permissions box in ORBIS Settings */
+{ const meTop = () => ['md', 'dev'].includes(S.me?.access);
+  const ACC = { '': 'Employee', hr: 'HR', md: 'MD / top management', dev: 'ORBIS Developer' };
+  const scopeOf = (key, id) => { const v = (C()[key] || {})[id]; return v === undefined ? 'all' : (Array.isArray(v) && v.length ? 'depts' : 'team'); };
+  const scopeTxt = (key, id) => { const v = (C()[key] || {})[id]; return v === undefined ? 'everyone they can see' : Array.isArray(v) && v.length ? 'own team + ' + v.join(', ') : 'own team only'; };
+  const roleRows = () => { const s = C(), ids = new Set([...Object.keys(s.apprScope || {}), ...Object.keys(s.taskScope || {}), ...(s.noApprove || []), ...(s.assetAdmins || [])]);
+    (S.coAdmRows || []).forEach(r => ids.add(r.employee_id)); (S.coHeadRows || []).forEach(r => ids.add(r.employee_id));
+    S.emps.filter(e => e.access && e.access !== 'dev').forEach(e => ids.add(e.id));
+    return [...ids].map(empById).filter(e => e && e.active && e.access !== 'dev' && coVisId(e.id)).sort((a, b) => (b.access ? 1 : 0) - (a.access ? 1 : 0) || a.name.localeCompare(b.name)); };
+  const chips = e => { const s = C(), out = [];
+    out.push(`<span class="chip ${e.access ? 'good' : ''}">${esc(ACC[e.access || ''])}</span>`);
+    if ((s.noApprove || []).includes(e.id)) out.push('<span class="chip warn">Not an approver</span>');
+    if ((s.apprScope || {})[e.id] !== undefined) out.push(`<span class="chip">Approves: ${esc(scopeTxt('apprScope', e.id))}</span>`);
+    if ((s.taskScope || {})[e.id] !== undefined) out.push(`<span class="chip">Tasks: ${esc(scopeTxt('taskScope', e.id))}</span>`);
+    if ((s.assetAdmins || []).includes(e.id)) out.push('<span class="chip">Asset admin</span>');
+    (S.coAdmRows || []).filter(r => r.employee_id === e.id).forEach(r => out.push(`<span class="chip">${esc(r.company)} HR</span>`));
+    (S.coHeadRows || []).filter(r => r.employee_id === e.id).forEach(r => out.push(`<span class="chip">${esc(r.company)} head</span>`));
+    return out.join(' '); };
+  async function loadCo() { try { [S.coAdmRows, S.coHeadRows] = await Promise.all([q(sb.from('co_admins').select('company,employee_id')), q(sb.from('co_heads').select('company,employee_id'))]); } catch { S.coAdmRows = S.coAdmRows || []; S.coHeadRows = S.coHeadRows || []; } }
+  function card() { const R = roleRows();
+    return `<div class="card" id="roleCard"><h3>🔐 Roles & permissions (${R.length} with a role)</h3><p class="small muted">Who is HR or top management, who approves leave, whose tasks people see, asset admins and company HR. Tap a person to change it. Everyone else is a normal employee who sees only their own data (and their team if people report to them).</p>
+      <div class="row" style="justify-content:flex-start;gap:8px;margin:6px 0 10px"><select id="roleAdd" style="width:auto;min-width:240px;margin:0"><option value="">+ Give a role to someone…</option>${S.emps.filter(e => e.active && e.access !== 'dev' && coVisId(e.id) && !R.includes(e)).sort((a, b) => a.name.localeCompare(b.name)).map(e => `<option value="${e.id}">${esc(e.name)}${e.code ? ' · ' + esc(e.code) : ''}</option>`).join('')}</select></div>
+      <div class="list">${R.map(e => `<div class="li" data-role="${e.id}" style="cursor:pointer">${avatarHTML(e, 'sm')}<div class="grow"><b>${esc(e.name)}</b> <span class="small muted">${esc(e.code || '')} · ${esc(e.desig || e.dept || '')}</span><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px">${chips(e)}</div></div><span class="muted">›</span></div>`).join('')}</div></div>`; }
+  const scopeField = (key, id, label, help) => { const sc = scopeOf(key, id), v = (C()[key] || {})[id] || [];
+    return `<h4>${label}</h4><p class="small muted">${help}</p><div class="seg" data-rsc="${key}">${[['all', 'Everyone they can see'], ['team', 'Only their own team'], ['depts', 'Own team + departments']].map(([k, l]) => `<button type="button" class="${sc === k ? 'on' : ''}" data-rsv="${k}">${l}</button>`).join('')}</div>
+      <div class="row" data-rsd="${key}" style="flex-wrap:wrap;gap:6px 14px;justify-content:flex-start;margin-top:8px" ${sc === 'depts' ? '' : 'hidden'}>${(C().depts || []).map(d => `<label class="chk"><input type="checkbox" value="${esc(d)}" ${v.includes(d) ? 'checked' : ''}> ${esc(d)}</label>`).join('')}</div>`; };
+  async function roleDlg(id) { await loadCo(); const e = empById(id); if (!e) return; const s = C(), top = meTop(), cos = coNames().filter(n => n !== CO_DEF);
+    dlg(`🔐 ${esc(e.name)} · roles`, `<p class="small muted">${esc(e.code || '')} · ${esc([e.desig, e.dept, e.company || CO_DEF].filter(Boolean).join(' · '))}</p>
+      <h4>Access level</h4><select id="ro_acc" ${top ? '' : 'disabled'}>${['', 'hr', 'md'].map(a => `<option value="${a}" ${(e.access || '') === a ? 'selected' : ''}>${ACC[a]}</option>`).join('')}</select>
+      <p class="small muted">${top ? 'HR sees every staff member\'s attendance, leave, payroll and private details. MD / top management sees all reports.' : 'Only the MD can change access levels.'}</p>
+      <h4>Approvals</h4><label class="chk"><input type="checkbox" id="ro_appr" ${(s.noApprove || []).includes(id) ? '' : 'checked'}> Approves leave, punch corrections and early leave for people who report to them</label>
+      <p class="small muted">Untick and their team's requests go straight to HR.</p>
+      ${scopeField('apprScope', id, 'Whose requests they approve', 'For heads who can see many people but should approve only some.')}
+      ${scopeField('taskScope', id, 'Whose tasks they see', 'For heads who should see only some departments\' tasks.')}
+      <h4>Other roles</h4><label class="chk"><input type="checkbox" id="ro_asset" ${(s.assetAdmins || []).includes(id) ? 'checked' : ''}> Asset admin (adds and collects company items)</label>
+      ${cos.length ? `<div ${top ? '' : 'hidden'}>${cos.map(c => `<label class="chk"><input type="checkbox" data-roco="adm" value="${esc(c)}" ${(S.coAdmRows || []).some(r => r.employee_id === id && r.company === c) ? 'checked' : ''}> ${esc(c)} HR (full HR access for ${esc(c)} only)</label><label class="chk"><input type="checkbox" data-roco="head" value="${esc(c)}" ${(S.coHeadRows || []).some(r => r.employee_id === id && r.company === c) ? 'checked' : ''}> ${esc(c)} head (top of ${esc(c)})</label>`).join('')}</div>` : ''}`,
+      `<button class="btn pri" data-rsave="${id}">Save</button>`); }
+  window.roleDlg = roleDlg;
+  document.addEventListener('change', e => { if (e.target.id !== 'roleAdd' || !e.target.value) return; const id = e.target.value; e.target.value = ''; roleDlg(id); });
+  document.addEventListener('click', async ev => {
+    const r = ev.target.closest('[data-role]'); if (r) return roleDlg(r.dataset.role);
+    const v = ev.target.closest('[data-rsv]'); if (v) { const g = v.parentNode; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === v)); const d = document.querySelector(`[data-rsd="${g.dataset.rsc}"]`); if (d) d.hidden = v.dataset.rsv !== 'depts'; return; }
+    const b = ev.target.closest('[data-rsave]'); if (!b) return; const id = b.dataset.rsave, e = empById(id), s = C();
+    const scope = key => { const k = document.querySelector(`[data-rsc="${key}"] button.on`)?.dataset.rsv || 'all'; const o = { ...(s[key] || {}) }; if (k === 'all') delete o[id]; else o[id] = k === 'team' ? [] : [...document.querySelectorAll(`[data-rsd="${key}"] input:checked`)].map(x => x.value); return o; };
+    const p = { apprScope: scope('apprScope'), taskScope: scope('taskScope'),
+      noApprove: $('#ro_appr').checked ? (s.noApprove || []).filter(x => x !== id) : [...new Set([...(s.noApprove || []), id])],
+      assetAdmins: $('#ro_asset').checked ? [...new Set([...(s.assetAdmins || []), id])] : (s.assetAdmins || []).filter(x => x !== id) };
+    const acc = $('#ro_acc').value;
+    if (meTop() && acc !== (e.access || '') && !confirm(`Change ${e.name} to ${ACC[acc]}?`)) return;
+    b.disabled = true;
+    try { await saveSettings(p);
+      if (meTop() && acc !== (e.access || '')) { await q(sb.from('employees').update({ access: acc || null }).eq('id', id)); e.access = acc || null; }
+      if (meTop()) for (const [kind, tbl] of [['adm', 'co_admins'], ['head', 'co_heads']]) for (const c of coNames().filter(n => n !== CO_DEF)) {
+        const want = !!document.querySelector(`[data-roco="${kind}"][value="${CSS.escape(c)}"]`)?.checked, has = ((kind === 'adm' ? S.coAdmRows : S.coHeadRows) || []).some(r => r.employee_id === id && r.company === c);
+        if (want && !has) await q(sb.from(tbl).insert({ company: c, employee_id: id })); if (!want && has) await q(sb.from(tbl).delete().eq('company', c).eq('employee_id', id)); }
+      closeDlg(); toast('✔ Roles saved'); await loadCo(); render(); }
+    catch (er) { toast(errMsg(er), true); b.disabled = false; } });
+  const _sr = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _sr(...a); if (typeof h !== 'string' || typeof coAdmOnly === 'function' && coAdmOnly() || !isAdmin()) return h; await loadCo(); const k = h.lastIndexOf('</div>'); return k > 0 ? h.slice(0, k) + card() + h.slice(k) : h + card(); };
+  if (window.FRUITS) FRUITS.coconut = ['#f5f5f4', '<svg viewBox="0 0 64 64"><circle cx="32" cy="34" r="22" fill="#78350f"/><path d="M12 30a22 22 0 0 1 40 0c-6-4-13-6-20-6s-14 2-20 6z" fill="#fff7ed"/><g fill="#451a03"><circle cx="26" cy="20" r="2.5"/><circle cx="34" cy="18" r="2.5"/><circle cx="31" cy="25" r="2.5"/></g><path d="M18 40c4 6 10 9 14 9" stroke="#a16207" stroke-width="2" fill="none" opacity=".6"/></svg>'];
+  const _fr = window.FRUIT_FOR; if (_fr) window.FRUIT_FOR = t => /roles/i.test(String(t || '')) ? 'coconut' : _fr(t);
 }
 </script></body></html>
