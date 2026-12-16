@@ -1142,7 +1142,7 @@ return new Promise(r => setTimeout(() => { el.classList.add('out'); setTimeout((
 function onMobile() { const ua = navigator.userAgent || ''; return /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820); }
 const PF = () => C().punchFrom || 'computer';
 const phonePunch = () => PF() !== 'computer' && onMobile();
-function noDevMsg() { return onMobile() ? '📱 Check in and check out work on office computers, not on phones.' : isAdmin() ? 'This computer isn\'t registered for punching. Register it in Computers & settings.' : 'This computer isn\'t registered for punching. Ask HR to register it, or use your own office computer.'; }
+function noDevMsg() { return onMobile() ? '📱 Check in and check out work on office computers, not on phones.' : isAdmin() ? 'This computer isn\'t registered for punching. Register it in ORBIS Settings.' : 'This computer isn\'t registered for punching. Ask HR to register it, or use your own office computer.'; }
 async function boot() {
 const { data } = await sb.auth.getSession(); S.session = data.session;
 sb.auth.onAuthStateChange((_e, s) => { S.session = s; });
@@ -1292,7 +1292,7 @@ function navList() {
 const n = [['punch', 'Punch', '⏱️'], ['news', 'News', '📢'], ['my', 'My attendance', '🗓️'], ['leave', 'Leave', '🏖️'], ['plan', 'Work plan', '📝'], ['tasks', 'Tasks', '✅'], ['policies', 'HR policies', '📘'], ['board', 'Leaderboard', '🏆'], ['people', 'Directory', '📇'], ['docs', isAdmin() ? 'Documents' : 'My documents', '📂'], ['pay', 'My payslips', '💰']];
 if (!isAdmin() && C().staffDocs !== 'on') { const i = n.findIndex(x => x[0] === 'docs'); if (i >= 0) n.splice(i, 1); }
 if (S.team.length || isAdmin()) n.push(['team', isAdmin() ? 'Team desk' : 'My team', '👥']);
-if (isAdmin()) n.push(['register', 'Attendance register', '🗂️'], ['payroll', 'Payroll', '🧾'], ['employees', 'Manage staff', '🧑‍💼'], ['assets', 'Assets', '💻'], ['exits', 'Exits', '🚪'], ['pulse', 'Team pulse', '💗'], ['log', 'Activity log', '🕵️'], ['setup', 'Computers & settings', '⚙️']);
+if (isAdmin()) n.push(['register', 'Attendance register', '🗂️'], ['payroll', 'Payroll', '🧾'], ['employees', 'Manage staff', '🧑‍💼'], ['assets', 'Assets', '💻'], ['exits', 'Exits', '🚪'], ['pulse', 'Team pulse', '💗'], ['log', 'Activity log', '🕵️'], ['setup', 'ORBIS Settings', '⚙️']);
 return n;
 }
 function route() { const h = location.hash.slice(1) || 'punch'; const ok = navList().map(x => x[0]); S.view = ok.includes(h) ? h : 'punch'; render(); }
@@ -1777,7 +1777,7 @@ const [devs, ip, dreq] = await Promise.all([q(sb.from('devices').select('*').ord
 const DQ = Object.fromEntries((dreq || []).map(x => [x.device_id, x]));
 const dInfo = d => { const x = DQ[d.id]; if (!x) return ''; const u = x.ua || '', o = /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Linux/.test(u) ? 'Linux' : '', b = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : ''; return `${o || b ? ' · ' + [o, b].filter(Boolean).join(' ') : ''}${x.claimed_at ? '' : ' <span class="chip warn">Never connected</span>'}`; };
 const ips = C().officeIps || []; const here = S.device;
-return `<div class="stack narrow"><div><span class="eyebrow">HR setup</span><h2>Computers & settings</h2></div>
+return `<div class="stack narrow"><div><span class="eyebrow">HR setup</span><h2>ORBIS Settings</h2></div>
 <div class="card"><h3>This computer</h3>${here ? `<p><span class="chip good">✓ Registered</span> ${esc(here.name)} · ${esc(here.office)} · ${here.kind === 'kiosk' ? 'Common PC (shared)' : 'Own computer'}</p><button class="btn sm" id="devForget">Remove from this computer</button>`
 : `${onMobile() ? '<div class="msg">📱 You are on a phone. Open ORBIS on each office computer to register that computer. Register a phone or tablet here only if it will be used as a shared punching device.</div>' : ''}<p class="small muted">Register each office laptop/desktop once. Only registered computers can punch.</p><div class="grid3"><label>Computer name<input id="d_name" placeholder="e.g. Accounts PC 1"></label><label>Office<select id="d_office">${(C().offices || []).map(o => `<option>${esc(o)}</option>`).join('')}</select></label><label>Type<select id="d_kind"><option value="own">Own computer (one person)</option><option value="kiosk">Common PC (shared)</option></select></label></div><button class="btn pri" id="devReg">Register this computer</button>`}</div>
 <div class="card"><h3>Registered computers (${devs.filter(d => d.active).length} on${devs.some(d => !d.active) ? ` · ${devs.filter(d => !d.active).length} disabled` : ''})</h3>${[...devs].sort((a, b) => (b.active === true) - (a.active === true)).map(d => `<div class="li"><div><b>${esc(d.name)}</b><small>${esc(d.office)} · ${d.kind === 'kiosk' ? 'Common PC' : 'Own computer'}${dInfo(d)} · added ${fmtD(ymd(d.created_at))}${d.active ? '' : ' <span class="chip">Disabled</span>'}</small></div>${d.kind === 'own' ? `<select data-devown="${d.id}" style="width:auto" title="Who may punch on this computer"><option value="">Anyone can punch</option>${S.emps.filter(e => e.active).map(e => `<option value="${e.id}" ${e.id === d.owner ? 'selected' : ''}>🔒 Only ${esc(e.name)}</option>`).join('')}</select>` : ''}<button class="btn sm" data-devoff="${d.id}" data-on="${d.active ? 0 : 1}">${d.active ? 'Disable' : 'Enable'}</button></div>`).join('') || '<p class="muted small">None yet</p>'}</div>
@@ -4430,7 +4430,7 @@ VIEWS.holidays = async () => { await loadHolidays(); const y = Number(S.holYear 
 const next = L.find(h => h.day >= t), months = [...Array(12)].map((_, i) => [i + 1, L.filter(h => Number(h.day.slice(5, 7)) === i + 1)]).filter(m => m[1].length);
 return `<div class="stack narrow"><div class="row"><div><span class="eyebrow">Calendar</span><h2>Holidays ${y}</h2></div><div class="hstack"><button class="btn sm" data-fast data-hy="-1">‹</button><button class="btn sm" data-fast data-hy="1">›</button></div></div>
 ${next ? `<div class="card holnext"><small>NEXT HOLIDAY</small><b>${esc(next.name)}</b><div>${DOWN[dowOf(next.day)]}, ${fmtD(next.day)} · ${(() => { const n = Math.round((new Date(next.day) - new Date(t)) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`; })()}</div></div>` : ''}
-${months.length ? months.map(([m, hs]) => `<div class="card"><h3>${new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long' })}</h3>${hs.map(h => `<div class="li hol ${h.day < t ? 'past' : ''}"><div class="hd"><b>${Number(h.day.slice(8))}</b><small>${DOW3[dowOf(h.day)]}</small></div><div class="grow"><b>${esc(h.name)}</b>${h.office ? `<small>${esc(h.office)} only</small>` : ''}</div>${isWeekOff(h.day) ? '<span class="chip">Weekly off</span>' : ''}</div>`).join('')}</div>`).join('') : `<div class="card muted">No holidays added for ${y} yet.${isAdmin() ? ' Add them in Computers & settings → Holidays.' : ''}</div>`}
+${months.length ? months.map(([m, hs]) => `<div class="card"><h3>${new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long' })}</h3>${hs.map(h => `<div class="li hol ${h.day < t ? 'past' : ''}"><div class="hd"><b>${Number(h.day.slice(8))}</b><small>${DOW3[dowOf(h.day)]}</small></div><div class="grow"><b>${esc(h.name)}</b>${h.office ? `<small>${esc(h.office)} only</small>` : ''}</div>${isWeekOff(h.day) ? '<span class="chip">Weekly off</span>' : ''}</div>`).join('')}</div>`).join('') : `<div class="card muted">No holidays added for ${y} yet.${isAdmin() ? ' Add them in ORBIS Settings → Holidays.' : ''}</div>`}
 <p class="small muted">${L.length} holiday${L.length !== 1 ? 's' : ''} in ${y}.</p></div>`; };
 document.addEventListener('click', e => { const b = e.target.closest('[data-hy]'); if (!b) return; S.holYear = Number(S.holYear || todayStr().slice(0, 4)) + Number(b.dataset.hy); render(); });
 const teamIds = () => isAdmin() ? S.emps.filter(e => e.active && e.id !== S.me.id).map(e => e.id) : (S.team || []);
@@ -8026,7 +8026,7 @@ function place() { const sp = document.querySelector('.authbox.splash'), c = XC(
   if (!seen) setTimeout(() => { if (document.querySelector('.authbox.splash')) openCard(c); }, 2600);
 }
 new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { place(); } catch { } }); }).observe(document.body, { childList: true, subtree: true });
-/* HR / MD editor on the Computers & settings page */
+/* HR / MD editor on the ORBIS Settings page */
 const ed = () => { const c = XC() || {}; const y = new Date().getFullYear();
   return `<div class="card xc-ed" id="xcEd"><h3>💌 Christmas card to everyone</h3><p class="small muted">Write one message. Every staff member sees it as a Christmas card on their welcome screen ("Dear [their name], …") between the dates below. It opens by itself the first time, and they can open it again from the button.</p>
   <label>Heading<input id="xc_t" value="${esc(c.title || 'Merry Christmas')}" maxlength="40"></label>
@@ -8219,7 +8219,7 @@ function coDecor() { try { if (!S.me) return; const adm = typeof isAdmin === 'fu
   if (adm && coMulti()) document.querySelectorAll('[data-emp], [data-edit-emp], .emprow').forEach(r => { if (r.querySelector('.cotag')) return; const id = r.dataset.emp || r.dataset.editEmp; const e = id && (S.empsAll || []).find(x => x.id === id); if (e && coOf(e) !== CO_DEF) { const b = r.querySelector('b'); if (b) b.insertAdjacentHTML('afterend', `<span class="cotag">${esc(coOf(e))}</span>`); } });
 } catch { } }
 new MutationObserver(() => { if (coPend) return; coPend = requestAnimationFrame(() => { coPend = 0; coDecor(); }); }).observe(document.body, { childList: true, subtree: true });
-/* company details editor (HR/MD) on Computers & settings */
+/* company details editor (HR/MD) on ORBIS Settings */
 { const _vs2 = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _vs2(...a); if (!(typeof isAdmin === 'function' && isAdmin())) return h; const L = coNames().filter(n => n !== CO_DEF);
   const box = `<div class="card" id="coEd"><h3>🏢 Other companies</h3><p class="small muted">Staff of these companies use ORBIS the same way. Their payslips and ID cards show their own company name and address. Choose a person's company in <b>Manage staff → Company</b>.</p>${L.map((n, i) => { const c = coInfo(n); return `<div class="grid2" data-coi="${esc(n)}"><label>Short name<input value="${esc(n)}" disabled></label><label>Registered name (payslips, ID cards)<input class="co_legal" value="${esc(c.legal || '')}" placeholder="e.g. ${esc(n)} Pvt Ltd"></label><label>Address<input class="co_addr" value="${esc(c.address || '')}"></label><label>Phone<input class="co_ph" value="${esc(c.phone || '')}"></label><label>Website<input class="co_web" value="${esc(c.website || '')}"></label></div>`; }).join('<hr>')}<div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn pri" id="coSave">Save company details</button></div></div>`;
   const k = h.lastIndexOf('</div>'); return k > 0 ? h.slice(0, k) + box + h.slice(k) : h + box; }; }
@@ -8254,7 +8254,7 @@ function coRows(d) { d = coHrRows(d); if (!Array.isArray(d) || !coRowsOn()) retu
 function coHrRows(d) { try { if (!Array.isArray(d) || !S.me || !(S.coHR || []).length || ['hr', 'md', 'dev'].includes(S.me.access) || (S.coAdm || []).length) return d;
   return d.filter(r => { if (!r || typeof r !== 'object' || !r.employee_id || r.employee_id === S.me.id) return true; const req = 'minutes_req' in r || 'leave_at' in r || ('kind' in r && 'in_time' in r && 'reason' in r); if (!req) return true; const e = empById(r.employee_id); return !(e && S.coHR.includes(coOf(e))); }); } catch { return d; } }
 
-/* COMPANY HR / HEAD on Computers & settings: only the computers part (the rest are settings shared by both companies) */
+/* COMPANY HR / HEAD on ORBIS Settings: only the computers part (the rest are settings shared by both companies) */
 { const _vsC = VIEWS.setup; VIEWS.setup = async function () { const h = await _vsC.apply(this, arguments); if (typeof h !== 'string' || !coAdmOnly()) return h;
   try { const box = document.createElement('div'); box.innerHTML = h; box.querySelectorAll('.card').forEach(c => { const t = (c.querySelector('h3')?.textContent || ''); if (!/computer/i.test(t) || /backup/i.test(t)) c.remove(); }); return box.innerHTML; } catch { return h; } }; }
 
@@ -8730,7 +8730,7 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
   const _st = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _st(...a); if (typeof h !== 'string') return h; const i = h.indexOf('<div class="card'); return i > 0 ? h.slice(0, i) + rulesCard() + h.slice(i) : h + rulesCard(); };
 }
 
-/* SETUP-HUB: Computers & settings as boxes — pick one, see only that section */
+/* SETUP-HUB: ORBIS Settings as boxes — pick one, see only that section */
 { document.head.insertAdjacentHTML('beforeend', `<style id="hubcss">.hubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .hubt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:18px 18px 16px;border-radius:18px;background:var(--card,#fff);border:1px solid var(--line,rgba(0,0,0,.08));box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .15s,box-shadow .15s,border-color .15s;min-height:104px}
 .hubt:hover,.hubt:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(29,43,83,.35);border-color:var(--pink,#e01664)}
