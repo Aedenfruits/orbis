@@ -2554,7 +2554,7 @@ const annAudience0 = a => a.team_of ? S.emps.filter(e => e.active && e.auth_uid 
 const annCanManage = a => isAdmin() || (a.team_of && a.team_of === S.me.id && a.created_by === S.me.id);
 const isMgr = () => !isAdmin() && (S.team || []).length > 0;
 VIEWS.news = async () => {
-await loadNews(); const star = await starOfMonth(); const cel = celebrations(); const today = cel.filter(c => c.i === 0), soon = cel.filter(c => c.i > 0);
+await loadNews(); const star = await starOfMonth(); const cel = celebrations(); const today = [], soon = cel.filter(c => c.i > 0); /* today's are shown as approved posters */
 const list = [...S.ann].sort((a, b) => (b.pinned - a.pinned) || b.created_at.localeCompare(a.created_at));
 const audience = annAudience;
 return `<div class="stack narrow"><div><span class="eyebrow">Aeden today</span><h2>📢 News</h2></div>
@@ -3954,7 +3954,7 @@ const _astChipsIns = astChips; astChips = function () { const c = _astChipsIns()
 /* VCHK: every open ORBIS window checks for a newer version (every 3 min, and whenever it is opened again) and refreshes itself quietly at a safe moment */
 (() => { const cur = +(document.querySelector('meta[name="orbis-build"]')?.content || 0); if (!cur || location.pathname.startsWith('/test')) return; let busy = false, last = 0;
 const chk = async force => { if (busy || document.hidden || !navigator.onLine) return; if (!force && Date.now() - last < 150000) return; busy = true; last = Date.now();
-try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="(\d+)"/) || [])[1]) || 0;
+try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="1797435837(\d+)"/) || [])[1]) || 0;
 if (nb > cur) { try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch { } try { sessionStorage.removeItem('orbis.updAt'); } catch { } S.autoUpd = false; updBar(); } } catch { } finally { busy = false; } };
 setInterval(() => chk(), 180000); let act = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, () => { act = Date.now(); }, { capture: true, passive: true }));
 setInterval(() => { if (!S.autoUpd || document.hidden || Date.now() - act < 60000) return; if (document.querySelector('dialog[open]') || document.activeElement?.matches?.('input,textarea,select') || S.busy || document.body.className === 'auth' || S.inWelcome) return; try { sessionStorage.setItem('orbis.updAt', Date.now()); } catch { } hardRefresh(); }, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(true); }); addEventListener('focus', () => chk()); setTimeout(() => chk(true), 20000); })();
@@ -4268,7 +4268,7 @@ return `<div class="stack"><div class="row"><div><span class="eyebrow">Who's who
 document.addEventListener('change', e => { if (e.target.id === 'orgDep') { S.orgDep = e.target.value; render(); } });
 const _newsCel = VIEWS.news;
 VIEWS.news = async () => {
-let h = await _newsCel(); const t = todayStr(), cel = celebrations(0).filter(c => c.i === 0); let W = [];
+let h = await _newsCel(); const t = todayStr(), cel = []; let W = [];
 try { W = await q(sb.from('wishes').select('*').eq('day', t)); } catch { }
 S.wishes = W;
 if (cel.length) { const box = `<div class="wishbar">${cel.map(c => { const w = W.filter(x => x.to_emp === c.e.id && x.kind === c.k), me = c.e.id === S.me.id, did = w.some(x => x.from_emp === S.me.id);
@@ -8907,6 +8907,9 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   document.head.insertAdjacentHTML('beforeend', `<style id="cpcss">.cpost{padding:0;overflow:hidden}.cpost .cphd{padding:14px 18px;display:flex;align-items:center;gap:10px}.cpost .cphd b{font-size:16px}.cpost .cpimg{display:block;width:100%;max-width:560px;margin:0 auto;aspect-ratio:4/5;background:#eef2ff;cursor:zoom-in}.cpost .cpbody{padding:14px 18px 18px}.cpw{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#eee)}.cpw .ava{flex:none}.cpw small{color:var(--muted,#6b7280)}.cpin{display:flex;gap:8px;margin-top:10px}.cpin input{flex:1;margin:0}.cpchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cpchips button{all:unset;cursor:pointer;font-size:12.5px;padding:5px 10px;border-radius:99px;background:#ffe4ec;color:#9d174d}.cpq{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.cpq img{width:100%;aspect-ratio:4/5;border-radius:12px;background:#eef2ff}</style>`);
   async function loadPosts() { try { S.celeb = await q(sb.from('celeb_posts').select('*').gte('day', addDays(todayStr(), -1)).lte('day', addDays(todayStr(), 4))); } catch { S.celeb = S.celeb || []; } return S.celeb; }
   window.celebLoad = loadPosts;
+  /* today's birthday / anniversary shows anywhere only after HR approves its poster */
+  { const _c = celebrations; celebrations = (n) => _c(n).filter(c => c.i > 0 || (S.celeb || []).some(p => p.status === 'approved' && p.employee_id === c.e.id && p.kind === c.k && p.day === c.d)); }
+  setTimeout(function w() { if (S.me && window.sb) loadPosts().then(() => { if (['punch', 'home', 'news'].includes(S.view)) render(); }); else setTimeout(w, 1500); }, 1500);
   const QUICK = { ann: ['Happy work anniversary dear! 🎉', 'Congratulations on the milestone!', 'Thank you for everything you do 🙌'], bday: ['Happy birthday dear! 🎂', 'Have a wonderful year ahead 🎉', 'Many happy returns of the day!'] };
   function postCard(p, W) { const e = empById(p.employee_id); if (!e) return ''; const me = e.id === S.me.id, ws = W.filter(w => w.to_emp === e.id && w.kind === p.kind), did = ws.some(w => w.from_emp === S.me.id), f = esc(e.name.split(' ')[0]);
     return `<div class="card cpost" id="cp-${p.id}"><div class="cphd">${avatarHTML(e, 'sm')}<div class="grow"><b>${p.kind === 'ann' ? `🎉 Happy ${p.years}-year work anniversary, ${esc(e.name)}!` : `🎂 Happy birthday, ${esc(e.name)}!`}</b><div class="small muted">From Aeden & ORBIS · ${esc([e.desig, e.dept].filter(Boolean).join(' · '))}</div></div></div>
@@ -8915,7 +8918,7 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
       ${ws.map(w => { const fe = empById(w.from_emp); return `<div class="cpw">${avatarHTML(fe, 'sm')}<div><b>${esc(fe?.name || '')}</b> <small>${esc(fmtT ? fmtT(w.created_at) : '')}</small><div>${esc(w.msg || (p.kind === 'ann' ? 'Happy work anniversary! 🎉' : 'Happy birthday! 🎂'))}</div></div></div>`; }).join('')}
       ${me ? '' : did ? `<p class="small muted" style="margin-top:8px">✓ You wished ${f}</p>` : `<div class="cpin"><input data-cpmsg="${p.id}" maxlength="140" placeholder="Write a wish for ${f}…"><button class="btn pri sm" data-cpsend="${p.id}">Send</button></div><div class="cpchips">${QUICK[p.kind].map(t => `<button type="button" data-cpq="${p.id}">${esc(t)}</button>`).join('')}</div>`}</div></div>`; }
   const fmtT = iso => { try { return hm12(new Date(iso)); } catch { return ''; } };
-  const _nw = VIEWS.news; VIEWS.news = async (...a) => { let h = await _nw(...a); if (typeof h !== 'string') return h; const t = todayStr();
+  const _nw = VIEWS.news; VIEWS.news = async (...a) => { await loadPosts(); let h = await _nw(...a); if (typeof h !== 'string') return h; const t = todayStr();
     const P = (await loadPosts()).filter(p => p.status === 'approved' && p.day === t && empById(p.employee_id) && coVisId(p.employee_id));
     if (!P.length) return h; let W = S.wishes || []; try { W = await q(sb.from('wishes').select('*').eq('day', t).order('created_at')); S.wishes = W; } catch { }
     const cards = P.map(p => postCard(p, W)).join(''); setTimeout(fill, 0);
