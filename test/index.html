@@ -1717,10 +1717,10 @@ const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); 
 });
 VIEWS.employees = async () => {
 const heads = await q(sb.from('dept_heads').select('*')); S.heads = heads;
-const list = S.emps.filter(e => S.showLeft || e.active);
+const list = S.emps.filter(e => S.showLeft || e.active || (S.empF && S.empF.st === 'left'));
 return `<div class="stack"><div class="row"><div><span class="eyebrow">Employee records</span><h2>Manage staff <span class="pink">${S.emps.filter(e => e.active).length}</span></h2></div><div class="row" style="gap:8px"><button class="btn" data-empx="1">⬇ Excel</button><button class="btn" data-idc="1">🪪 ID cards</button><button class="btn" data-imp="open">⬆ Import from Excel / Google Sheet</button><button class="btn pri" data-emp="new">+ Add employee</button></div></div>
-<div class="card flush scroll"><table><thead><tr><th>Code</th><th>Name</th><th>Department</th><th>Office</th><th>Reports to</th><th>Access</th><th>Login</th><th></th></tr></thead><tbody>
-${list.map(e => `<tr class="${e.active ? '' : 'muted'}"><td>${esc(e.code)}</td><td><div class="row" style="gap:10px;justify-content:flex-start">${avatarHTML(e, 'sm')}<div><b>${esc(e.name)}</b><div class="small muted">${esc(e.desig)}</div></div></div></td><td>${esc(e.dept)}${heads.find(h => h.employee_id === e.id && h.dept === e.dept) ? ' <span class="chip">Head</span>' : ''}</td><td>${esc(e.office)}</td><td>${esc(empById(e.reports_to)?.name || '—')}</td><td>${e.access ? `<span class="chip good">${e.access.toUpperCase()}</span>` : 'Employee'}</td><td>${e.auth_uid ? '✓' : '<span class="chip warn">none</span>'}</td><td><button class="btn sm" data-emp="edit" data-id="${e.id}">Edit</button><button class="btn sm" data-photo="${e.id}" title="Photo">📷</button><button class="btn sm" data-priv="${e.id}" title="Private details (encrypted)">🔒</button></td></tr>`).join('')}</tbody></table></div>
+${window.empFilterBar ? empFilterBar() : ''}<div class="card flush scroll"><table><thead><tr><th>Code</th><th>Name</th><th>Department</th><th>Office</th><th>Reports to</th><th>Access</th><th>Login</th><th></th></tr></thead><tbody>
+${list.map(e => `<tr data-eid="${e.id}" class="${e.active ? '' : 'muted'}"><td>${esc(e.code)}</td><td><div class="row" style="gap:10px;justify-content:flex-start">${avatarHTML(e, 'sm')}<div><b>${esc(e.name)}</b><div class="small muted">${esc(e.desig)}</div></div></div></td><td>${esc(e.dept)}${heads.find(h => h.employee_id === e.id && h.dept === e.dept) ? ' <span class="chip">Head</span>' : ''}</td><td>${esc(e.office)}</td><td>${esc(empById(e.reports_to)?.name || '—')}</td><td>${e.access ? `<span class="chip good">${e.access.toUpperCase()}</span>` : 'Employee'}</td><td>${e.auth_uid ? '✓' : '<span class="chip warn">none</span>'}</td><td><button class="btn sm" data-emp="edit" data-id="${e.id}">Edit</button><button class="btn sm" data-photo="${e.id}" title="Photo">📷</button><button class="btn sm" data-priv="${e.id}" title="Private details (encrypted)">🔒</button></td></tr>`).join('')}</tbody></table></div>
 <label class="chk"><input type="checkbox" id="showLeft" ${S.showLeft ? 'checked' : ''}> Show staff who left</label>
 <div class="card"><h3>Department heads</h3><p class="small muted">Department heads see their department's attendance, leave and work plans. HR does not see work plans.</p><div class="grid2">${(C().depts || []).map(d => `<label>${esc(d)}<select data-dh="${esc(d)}"><option value="">— none —</option>${S.emps.filter(e => e.active).map(e => `<option value="${e.id}" ${heads.find(h => h.dept === d)?.employee_id === e.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>`).join('')}</div></div></div>`;
 };
@@ -8521,7 +8521,7 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
 { const dmyX = d => d ? String(d).slice(0, 10).split('-').reverse().join('-') : '';
   const accL = a => a === 'hr' ? 'HR' : a === 'md' ? 'MD' : 'Employee';
   async function staffExport(withPriv) {
-    const X = await loadXLSX(); const L = (S.emps || []).filter(x => x.access !== 'dev' && coVisId(x.id)).sort((a, b) => String(a.code || '').localeCompare(String(b.code || '')));
+    const X = await loadXLSX(); const L = (S.emps || []).filter(x => x.access !== 'dev' && coVisId(x.id) && (!window.empMatch || empMatch(x))).sort((a, b) => String(a.code || '').localeCompare(String(b.code || '')));
     const rows = []; let n = 0;
     for (const x of L) { let p = {}; if (withPriv) { try { p = await privGet(x.id); } catch { } if (++n % 10 === 0) toast(`Reading private details ${n}/${L.length}…`); }
       const m = empById(x.reports_to);
@@ -8642,5 +8642,38 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
     if (p.status === 'confirmed') return `<div class="card"><h3>✅ Confirmed</h3><p class="small muted">You completed your probation. Confirmed on ${esc(fmtD(p.confirmed_on))}.</p><button class="btn" data-prl="confirm" data-id="${S.me.id}">📄 Confirmation letter</button></div>`;
     const pct = Math.max(0, Math.min(100, Math.round((new Date(today()) - new Date(p.start_date)) / (new Date(p.end_date) - new Date(p.start_date) + 864e5) * 100)));
     return `<div class="card" data-prob="${S.me.id}" style="cursor:pointer"><h3>📋 Probation</h3><p class="small muted">You are on probation until <b>${esc(fmtD(p.end_date))}</b> (${p.months} months, ${leftTxt(p)}). Your manager and HR will review it before then. Notice period during probation: ${Number(C().probNotice ?? 15)} days.</p><div class="bar"><i style="width:${pct}%"></i></div></div>`; });
+}
+
+/* EMP-FILTER: Manage staff filter bar */
+{ S.empF = S.empF || { q: '', dept: '', office: '', mgr: '', access: '', st: '' };
+  window.empMatch = e => { const F = S.empF || {}, t = (F.q || '').trim().toLowerCase(), p = (S.probMap || {})[e.id];
+    if (t && !`${e.name} ${e.code} ${e.desig || ''} ${e.dept || ''}`.toLowerCase().includes(t)) return false;
+    if (F.dept && (e.dept || '') !== F.dept) return false; if (F.office && (e.office || '') !== F.office) return false;
+    if (F.mgr && (F.mgr === '-' ? !!e.reports_to : e.reports_to !== F.mgr)) return false;
+    if (F.access && (F.access === 'emp' ? !!e.access : e.access !== F.access)) return false;
+    if (F.st === 'prob' && !(p && ['on', 'review'].includes(p.status))) return false;
+    if (F.st === 'nologin' && e.auth_uid) return false;
+    if (F.st === 'left' && e.active) return false;
+    return true; };
+  const active = () => Object.values(S.empF).some(Boolean);
+  window.empFilterApply = () => { const rows = document.querySelectorAll('#main tr[data-eid]'); let n = 0;
+    rows.forEach(r => { const e = empById(r.dataset.eid); const ok = e && empMatch(e) && (S.showLeft || S.empF.st === 'left' || e.active); r.hidden = !ok; if (ok) n++; });
+    const c = $('#efCount'); if (c) c.innerHTML = active() ? `Showing <b>${n}</b> of ${rows.length} · <a href="#" data-efclear="1">Clear filters</a>` : `${n} staff`; };
+  const sel = (k, label, opts) => `<select data-ef="${k}" title="${label}" style="width:auto;flex:0 1 auto;min-width:140px;max-width:240px;margin:0"><option value="">${label}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${S.empF[k] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  window.empFilterBar = () => { const E = S.emps.filter(e => e.access !== 'dev'), uniq = a => [...new Set(a.filter(Boolean))].sort();
+    const mgrs = uniq(E.map(e => e.reports_to)).map(id => empById(id)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+    return `<div class="card" style="padding:12px 14px"><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start;align-items:center">
+      <input data-ef="q" placeholder="🔍 Search name, code, designation…" value="${esc(S.empF.q)}" style="flex:1 1 220px;min-width:180px;width:auto;margin:0">
+      ${sel('dept', 'All departments', uniq(E.map(e => e.dept)).map(d => [d, d]))}
+      ${sel('office', 'All offices', uniq(E.map(e => e.office)).map(d => [d, d]))}
+      ${sel('mgr', 'Any reporting officer', [['-', '— No reporting officer —'], ...mgrs.map(m => [m.id, `${m.name}${m.code ? ' · ' + m.code : ''}`])])}
+      ${sel('access', 'Any access', [['emp', 'Employee'], ['hr', 'HR'], ['md', 'MD']])}
+      ${sel('st', 'Any status', [['prob', 'On probation'], ['nologin', 'No login yet'], ['left', 'Left']])}
+      <span class="small muted" id="efCount"></span></div></div>`; };
+  document.addEventListener('input', e => { const f = e.target.closest('[data-ef]'); if (!f) return; S.empF[f.dataset.ef] = f.value; empFilterApply(); });
+  document.addEventListener('change', e => { const f = e.target.closest('select[data-ef]'); if (!f) return; const was = S.empF.st; S.empF[f.dataset.ef] = f.value; if (f.dataset.ef === 'st' && (was === 'left' || f.value === 'left')) return render(); empFilterApply(); });
+  document.addEventListener('click', e => { if (!e.target.closest('[data-efclear]')) return; e.preventDefault(); S.empF = { q: '', dept: '', office: '', mgr: '', access: '', st: '' }; document.querySelectorAll('[data-ef]').forEach(x => x.value = ''); empFilterApply(); });
+  const _ev = VIEWS.employees; VIEWS.employees = async (...a) => { const h = await _ev(...a); setTimeout(() => window.empFilterApply && empFilterApply(), 0); return h; };
+  new MutationObserver(() => { if (S.view === 'employees' && document.querySelector('#efCount') && !document.querySelector('#efCount').textContent) empFilterApply(); }).observe(document.body, { childList: true, subtree: true });
 }
 </script></body></html>
