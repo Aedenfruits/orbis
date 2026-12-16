@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1797407109"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1797407693"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -8528,5 +8528,33 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
     if ($('#hr_pf').value) p.payFrom = $('#hr_pf').value;
     b.disabled = true; try { await saveSettings(p); toast('✔ HR rules saved'); } catch (er) { toast(errMsg(er), true); } b.disabled = false; });
   const _st = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _st(...a); if (typeof h !== 'string') return h; const i = h.indexOf('<div class="card'); return i > 0 ? h.slice(0, i) + rulesCard() + h.slice(i) : h + rulesCard(); };
+}
+
+/* SETUP-HUB: Computers & settings as boxes — pick one, see only that section */
+{ document.head.insertAdjacentHTML('beforeend', `<style id="hubcss">.hubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.hubt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:18px 18px 16px;border-radius:18px;background:var(--card,#fff);border:1px solid var(--line,rgba(0,0,0,.08));box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .15s,box-shadow .15s,border-color .15s;min-height:104px}
+.hubt:hover,.hubt:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(29,43,83,.35);border-color:var(--pink,#e01664)}
+.hubt b{font-size:16px;line-height:1.25}.hubt small{color:var(--muted,#6b7280);font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hubt .hubn{margin-top:auto;font-size:12px;font-weight:700;color:var(--pink,#e01664)}
+.hubbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hubbar b{font-size:18px}
+.hubq{max-width:360px}.hubwrap[hidden],.hubbar[hidden],.hubt[hidden],#main .stack>.card[hidden]{display:none!important}@media (max-width:600px){.hubgrid{grid-template-columns:1fr 1fr;gap:10px}.hubt{padding:14px;min-height:92px}.hubt b{font-size:14.5px}.hubt small{font-size:11.5px}}</style>`);
+  const title = c => (c.querySelector('h3')?.textContent || '').replace(/[^\p{L}\p{N}()·&,\- ]/gu, '').replace(/\s+/g, ' ').trim();
+  const desc = c => (c.querySelector('p.small, p.muted, .small.muted')?.textContent || '').replace(/\s+/g, ' ').trim();
+  function show(st) { const cards = [...st.querySelectorAll(':scope > .card')], sel = S.hubT && cards.find(c => title(c) === S.hubT);
+    const grid = st.querySelector(':scope > .hubwrap'), bar = st.querySelector(':scope > .hubbar');
+    cards.forEach(c => c.hidden = !sel || c !== sel); grid.hidden = !!sel; bar.hidden = !sel; if (sel) { bar.querySelector('b').textContent = title(sel); } }
+  function hub() { if (S.view !== 'setup') return; const st = document.querySelector('#main .stack'); if (!st || st.dataset.hub) return;
+    const cards = [...st.querySelectorAll(':scope > .card')]; if (cards.length < 3) return; st.dataset.hub = '1';
+    const tiles = cards.map(c => { const t = title(c) || 'Settings', d = desc(c), m = t.match(/\(([^)]*)\)\s*$/);
+      return `<button type="button" class="hubt" data-hubt="${esc(t)}"><b>${esc(t.replace(/\s*\([^)]*\)\s*$/, ''))}</b>${d ? `<small>${esc(d)}</small>` : ''}${m ? `<span class="hubn">${esc(m[1])}</span>` : ''}</button>`; }).join('');
+    cards[0].insertAdjacentHTML('beforebegin', `<div class="hubwrap stack"><input class="hubq" type="search" placeholder="🔍 Find a setting…" data-hubq="1"><div class="hubgrid">${tiles}</div></div><div class="hubbar" hidden><button type="button" class="btn sm" data-hubt="">‹ All settings</button><b></b></div>`);
+    if (S.hubT && !cards.some(c => title(c) === S.hubT)) S.hubT = '';
+    show(st); }
+  window.setupHub = hub;
+  document.addEventListener('click', e => { const t = e.target.closest('[data-hubt]'); if (!t) return; S.hubT = t.dataset.hubt; const st = t.closest('.stack.narrow') || document.querySelector('#main .stack'); if (st) show(st.dataset.hub ? st : document.querySelector('#main .stack')); window.scrollTo({ top: 0 }); document.querySelector('#main')?.scrollTo?.({ top: 0 }); });
+  document.addEventListener('input', e => { const q = e.target.closest('[data-hubq]'); if (!q) return; const v = q.value.trim().toLowerCase();
+    const st = document.querySelector('#main .stack'); const cards = [...st.querySelectorAll(':scope > .card')];
+    st.querySelectorAll('.hubt').forEach(b => { const c = cards.find(x => title(x) === b.dataset.hubt); b.hidden = !!v && !((b.textContent + ' ' + (c?.textContent || '')).toLowerCase().includes(v)); }); });
+  new MutationObserver(() => { if (S.view === 'setup') hub(); }).observe(document.body, { childList: true, subtree: true });
 }
 </script></body></html>
