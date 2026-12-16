@@ -2506,15 +2506,15 @@ function salSplit(m) { const P = payCfg(), b = Math.round(m * P.basicPct / 100),
 function payCalc(ctc, row, ex = {}) {
 const P = payCfg(), cal = row['Calendar days'] || 30, payable = row['Payable days'] || 0, n = v => Math.round(Number(v) || 0);
 const lop = Math.max(0, Math.round((cal - payable) * 10) / 10), full = Math.round(ctc), parts = salSplit(full), basic = parts[0][1];
-const lopAmt = Math.min(full, Math.round(full / 30 * lop)), netSal = full - lopAmt;
+const lopAmt = lop >= cal ? full : Math.min(full, Math.round(full / 30 * lop)), netSal = full - lopAmt;
 const bonus = n(ex.bonus), adv = n(ex.adv), tds = n(ex.tds), other = n(ex.other), pt = payable > 0 ? n(ex.pt ?? P.pt) : 0, klwf = payable > 0 ? n(ex.klwf ?? P.klwf) : 0;
-const pfOn = P.pf && ex.pf !== false, pfLop = Math.round(basic / 30 * lop), pfBase = Math.max(0, Math.min(basic - pfLop, P.pfCap)), pf = pfOn ? Math.round(pfBase * 0.12) : 0;
-const esi = P.esi && full <= P.esiLimit ? Math.round((netSal + bonus) * 0.0075) : 0;
+const pfOn = P.pf && ex.pf !== false, pfLop = lop >= cal ? basic : Math.round(basic / 30 * lop), pfBase = Math.max(0, Math.min(basic - pfLop, P.pfCap)), pf = pfOn ? Math.round(pfBase * 0.12) : 0;
+const esiOn = P.esi && full <= P.esiLimit && ex.esi !== false, esi = esiOn ? Math.ceil((netSal + bonus) * 0.0075 - 1e-9) : 0; /* ESIC: round up to the next rupee */
 const earn = parts.filter(z => z[1] > 0); if (bonus) earn.push(['Bonus / incentive', bonus]);
 const stat = []; if (pf) stat.push(['Provident fund (12%)', pf]); if (esi) stat.push(['ESI (0.75%)', esi]); if (adv) stat.push(['Advance / loan', adv]); if (tds) stat.push(['Income tax (TDS)', tds]); if (pt) stat.push(['Professional tax', pt]); if (other) stat.push(['Other deductions', other]); if (klwf) stat.push(['KLWF', klwf]);
 const ded = (lopAmt ? [[`Loss of pay (${lop} day${lop === 1 ? '' : 's'})`, lopAmt]] : []).concat(stat);
 const statDed = stat.reduce((s, x) => s + x[1], 0), payableAmt = netSal + bonus - statDed;
-return { ctc: full, gross: full + bonus, fullGross: full, lopDays: lop, lopAmt, netSal, earn, ded, statDed, totalDed: lopAmt + statDed, net: payableAmt, bonus, adv, tds, pt, other, klwf, pf, esi, pfOn, pfGross: basic, pfLop, pfBase, parts };
+return { ctc: full, gross: full + bonus, fullGross: full, lopDays: lop, lopAmt, netSal, earn, ded, statDed, totalDed: lopAmt + statDed, net: payableAmt, bonus, adv, tds, pt, other, klwf, pf, esi, pfOn, esiOn, pfGross: basic, pfLop, pfBase, parts };
 }
 async function payPrepare(ym) {
 const { sum, emps } = await salaryRows(ym); const old = await q(sb.from('payslips').select('*').eq('month', ym));
@@ -2524,7 +2524,7 @@ for (let i = 0; i < emps.length; i++) {
 const e = emps[i], r = sum[i]; let p = {}; try { p = await privGet(e.id); } catch { }
 const ctc = Number(String(p.ctc || '').replace(/[^\d.]/g, '')) || 0; const o = old.find(x => x.employee_id === e.id);
 const prev = S.payPrev?.[e.id], P0 = payCfg();
-out.push({ e, r, p, ctc, ex: { bonus: o?.data?.bonus || 0, adv: o?.data?.adv || 0, tds: o?.data?.tds || 0, other: o?.data?.other || 0, pt: o?.data?.pt ?? prev?.pt ?? P0.pt, klwf: o?.data?.klwf ?? prev?.klwf ?? P0.klwf, pf: o?.data?.pfOn ?? prev?.pfOn ?? !!String(p.uan || '').trim() }, published: !!o?.published });
+out.push({ e, r, p, ctc, ex: { bonus: o?.data?.bonus || 0, adv: o?.data?.adv || 0, tds: o?.data?.tds || 0, other: o?.data?.other || 0, pt: o?.data?.pt ?? prev?.pt ?? P0.pt, klwf: o?.data?.klwf ?? prev?.klwf ?? P0.klwf, pf: o?.data?.pfOn ?? prev?.pfOn ?? !!String(p.uan || '').trim(), esi: o?.data?.esiOn ?? prev?.esiOn ?? !(prev && Number(prev.fullGross) <= P0.esiLimit && Number(prev.netSal) > 0 && !Number(prev.esi)) }, published: !!o?.published });
 }
 S.payDraft = { ym, rows: out }; return out;
 }
@@ -2561,7 +2561,7 @@ S.paySlips = slips; const P = payCfg(); const dr = S.payDraft && S.payDraft.ym =
 const tot = k => slips.reduce((s, x) => s + (Number(x.data?.[k]) || 0), 0);
 const draftTbl = dr ? `<div class="card flush"><div class="row" style="padding:12px 14px"><h3>Prepare ${esc(monthName(ym))}</h3><span class="small muted">Same columns as your salary sheet. LOP = gross ÷ 30 × LOP days. Edit the white boxes — each row updates live.</span></div><div class="scrollx"><table class="paytbl"><thead><tr><th>Employee</th><th>Gross</th><th>LOP days</th><th>LOP amount</th><th>Net salary</th><th>PF?</th><th>PF</th><th>ESI</th><th>Bonus</th><th>Advance / loan</th><th>TDS</th><th>PT</th><th>Other ded.</th><th>KLWF</th><th>Total deduction</th><th>Salary payable</th></tr></thead><tbody>
 ${dr.map((x, i) => { const c = payCalc(x.ctc, x.r, x.ex), dis = x.ctc ? '' : 'disabled'; return `<tr class="${x.ctc ? '' : 'dim'}"><td><b>${esc(x.e.name)}</b><small class="muted"> ${esc(x.e.code)}</small><div class="small muted">${esc(x.e.dept || '')}</div></td><td>${x.ctc ? inr(c.fullGross) : '<span class="chip warn">No salary</span>'}</td><td>${c.lopDays || '0'}</td><td id="pl${i}">${c.lopAmt ? inr(c.lopAmt) : '—'}</td><td id="ps${i}">${inr(c.netSal)}</td>
-<td><input type="checkbox" data-pxpf="${i}" ${x.ex.pf !== false ? 'checked' : ''} ${dis} title="PF applies to this person"></td><td id="ppf${i}">${c.pf ? inr(c.pf) : '—'}</td><td id="pes${i}">${c.esi ? inr(c.esi) : '—'}</td>
+<td><input type="checkbox" data-pxpf="${i}" ${x.ex.pf !== false ? 'checked' : ''} ${dis} title="PF applies to this person"></td><td id="ppf${i}">${c.pf ? inr(c.pf) : '—'}</td><td>${c.fullGross <= payCfg().esiLimit && payCfg().esi ? `<label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-pxesi="${i}" ${x.ex.esi !== false ? 'checked' : ''} ${dis} title="ESI applies to this person"><span id="pes${i}">${c.esi ? inr(c.esi) : '—'}</span></label>` : `<span id="pes${i}">—</span>`}</td>
 ${['bonus', 'adv', 'tds', 'pt', 'other', 'klwf'].map(k => `<td><input class="numin" type="number" min="0" data-px="${i}" data-k="${k}" value="${x.ex[k] || ''}" ${dis}></td>`).join('')}<td id="pd${i}">${inr(c.statDed)}</td><td><b id="pn${i}">${inr(c.net)}</b></td></tr>`; }).join('')}
 ${(() => { const T = dr.filter(x => x.ctc).map(x => payCalc(x.ctc, x.r, x.ex)), s = k => T.reduce((a, c) => a + (c[k] || 0), 0); return `<tr class="ptot"><td><b>Total</b></td><td>${inr(s('fullGross'))}</td><td></td><td>${inr(s('lopAmt'))}</td><td>${inr(s('netSal'))}</td><td></td><td>${inr(s('pf'))}</td><td>${inr(s('esi'))}</td><td>${inr(s('bonus'))}</td><td>${inr(s('adv'))}</td><td>${inr(s('tds'))}</td><td>${inr(s('pt'))}</td><td>${inr(s('other'))}</td><td>${inr(s('klwf'))}</td><td>${inr(s('statDed'))}</td><td><b>${inr(s('net'))}</b></td></tr>`; })()}</tbody></table></div>
 <div class="row" style="padding:12px 14px"><span class="small muted">Rows without a monthly salary are skipped. Add salary in Employees → 🔒 details.</span><div class="hstack"><button class="btn" data-pay="save">Save as draft</button><button class="btn pri" data-pay="pub">✓ Save & publish to staff</button></div></div></div>` : '';
@@ -2579,7 +2579,7 @@ ${draftTbl}
 };
 document.addEventListener('input', e => { const i = e.target.closest('[data-px]'); if (!i || !S.payDraft) return; const x = S.payDraft.rows[i.dataset.px]; x.ex[i.dataset.k] = Number(i.value) || 0; payRowUpd(i.dataset.px); });
 function payRowUpd(k) { const x = S.payDraft.rows[k], c = payCalc(x.ctc, x.r, x.ex); $('#pd' + k).textContent = inr(c.statDed); $('#pn' + k).textContent = inr(c.net); $('#ppf' + k).textContent = c.pf ? inr(c.pf) : '—'; $('#pes' + k).textContent = c.esi ? inr(c.esi) : '—'; }
-document.addEventListener('change', e => { const i = e.target.closest('[data-pxpf]'); if (!i || !S.payDraft) return; S.payDraft.rows[i.dataset.pxpf].ex.pf = i.checked; payRowUpd(i.dataset.pxpf); });
+document.addEventListener('change', e => { const i = e.target.closest('[data-pxpf]'); if (!i || !S.payDraft) return; S.payDraft.rows[i.dataset.pxpf].ex.pf = i.checked; payRowUpd(i.dataset.pxpf); }); document.addEventListener('change', e => { const i = e.target.closest('[data-pxesi]'); if (!i || !S.payDraft) return; S.payDraft.rows[i.dataset.pxesi].ex.esi = i.checked; payRowUpd(i.dataset.pxesi); });
 document.addEventListener('click', async e => {
 const b = e.target.closest('[data-pay],[data-pm],[data-slip],[data-myslip]'); if (!b) return;
 if (b.dataset.pm) { S.payMonth = shiftMonth(S.payMonth || shiftMonth(todayStr().slice(0, 7), -1), Number(b.dataset.pm)); S.payDraft = null; return render(); }
