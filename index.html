@@ -2505,7 +2505,7 @@ const payCfg = () => { const P = { basicPct: 50, hraG: 25, convPct: 15, pf: true
 function salSplit(m) { const P = payCfg(), b = Math.round(m * P.basicPct / 100), h = Math.round(m * P.hraG / 100), c = Math.round(m * P.convPct / 100); return [['Basic', b], ['House rent allowance', h], ['Conveyance allowance', c], ['Special allowance', m - b - h - c]]; }
 function payCalc(ctc, row, ex = {}) {
 const P = payCfg(), cal = row['Calendar days'] || 30, payable = row['Payable days'] || 0, n = v => Math.round(Number(v) || 0);
-const lop = Math.max(0, Math.round((cal - payable) * 10) / 10), full = Math.round(ctc), parts = salSplit(full), basic = parts[0][1];
+const lop = Math.max(0, Math.round((cal - payable) * 10) / 10), full = Math.round(ctc), parts = salSplit(full, ex.st), basic = parts[0][1];
 const lopAmt = lop >= cal ? full : Math.min(full, Math.round(full / 30 * lop)), netSal = full - lopAmt;
 const bonus = n(ex.bonus), ot = n(ex.ot), reimb = n(ex.reimb), adv = n(ex.adv), tds = n(ex.tds), other = n(ex.other), pt = payable > 0 ? n(ex.pt ?? P.pt) : 0, klwf = payable > 0 ? n(ex.klwf ?? P.klwf) : 0;
 const pfOn = P.pf && ex.pf !== false, pfLop = lop >= cal ? basic : Math.round(basic / 30 * lop), pfBase = Math.max(0, Math.min(basic - pfLop, P.pfCap)), pf = pfOn ? Math.round(pfBase * 0.12) : 0;
@@ -2524,7 +2524,7 @@ for (let i = 0; i < emps.length; i++) {
 const e = emps[i], r = sum[i]; let p = {}; try { p = await privGet(e.id); } catch { }
 const ctc = Number(String(p.ctc || '').replace(/[^\d.]/g, '')) || 0; const o = old.find(x => x.employee_id === e.id);
 const prev = S.payPrev?.[e.id], P0 = payCfg();
-out.push({ e, r, p, ctc, ex: { bonus: o?.data?.bonus || 0, adv: o?.data?.adv || 0, tds: o?.data?.tds || 0, other: o?.data?.other || 0, pt: o?.data?.pt ?? prev?.pt ?? P0.pt, klwf: o?.data?.klwf ?? prev?.klwf ?? P0.klwf, ot: o?.data?.ot, reimb: o?.data?.reimb, pf: o?.data?.pfOn ?? prev?.pfOn ?? !!String(p.uan || '').trim(), esi: o?.data?.esiOn ?? prev?.esiOn ?? !(prev && Number(prev.fullGross) <= P0.esiLimit && Number(prev.netSal) > 0 && !Number(prev.esi)) }, published: !!o?.published });
+out.push({ e, r, p, ctc, ex: { bonus: o?.data?.bonus || 0, adv: o?.data?.adv || 0, tds: o?.data?.tds || 0, other: o?.data?.other || 0, pt: o?.data?.pt ?? prev?.pt ?? P0.pt, klwf: o?.data?.klwf ?? prev?.klwf ?? P0.klwf, st: window.stOf ? stOf(e.id) : 'std', ot: o?.data?.ot, reimb: o?.data?.reimb, pf: o?.data?.pfOn ?? prev?.pfOn ?? !!String(p.uan || '').trim(), esi: o?.data?.esiOn ?? prev?.esiOn ?? !(prev && Number(prev.fullGross) <= P0.esiLimit && Number(prev.netSal) > 0 && !Number(prev.esi)) }, published: !!o?.published });
 }
 S.payDraft = { ym, rows: out }; return out;
 }
@@ -2828,7 +2828,7 @@ const ctc = Number(String(p.ctc || '').replace(/[^\d.]/g, '')) || 0; const ym = 
 const from = e.join_date && e.join_date > ym + '-01' ? Number(e.join_date.slice(8)) : 1; const days = Math.max(0, Number(x.last_day.slice(8)) - from + 1);
 let el = 0; try { const r = (await carryCalc(Number(x.last_day.slice(0, 4)))).find(z => z.e.id === x.employee_id); el = r?.t?.EL?.left || 0; } catch { }
 const served = Math.round((new Date(x.last_day) - new Date(x.resign_date)) / 864e5) + 1, short = Math.max(0, noticeDays(x.employee_id) - served);
-const yrs = e.join_date ? (new Date(x.last_day) - new Date(e.join_date)) / (365.25 * 864e5) : 0; const basic = ctc * payCfg().basicPct / 100;
+const yrs = e.join_date ? (new Date(x.last_day) - new Date(e.join_date)) / (365.25 * 864e5) : 0; const basic = ctc * (window.stBasicPct ? stBasicPct(x.employee_id, ctc) : payCfg().basicPct) / 100;
 return { ctc, cal, days, lop: 0, el, short, yrs: Math.round(yrs * 10) / 10, grat: yrs >= 4.75 ? Math.round(15 / 26 * basic * Math.round(yrs)) : 0, bonus: 0, adv: 0, other: 0 };
 }
 function ffTotals(f) { const sal = Math.round(f.ctc * Math.max(0, f.days - f.lop) / f.cal), enc = Math.round(f.ctc / 30 * f.el), np = Math.round(f.ctc / 30 * f.short);
@@ -3291,7 +3291,7 @@ const P = payCfg(), saved = new Set((await q(sb.from('payslips').select('employe
 for (const x of rows) {
 if (!x.ctc) continue; const mine = past.filter(s => s.employee_id === x.e.id), cur = payCalc(x.ctc, x.r, { ...x.ex, tds: 0 });
 const proj = mine.reduce((s, z) => s + ((z.data?.gross || 0) - (z.data?.lopAmt || 0)), 0) + (cur.gross - cur.lopAmt) + x.ctc * Math.max(0, 11 - mine.length), done = mine.reduce((s, z) => s + (z.data?.tds || 0), 0);
-const dc = decl.find(z => z.employee_id === x.e.id), basicYr = proj * P.basicPct / 100, hraYr = basicYr * P.hraPct / 100;
+const dc = decl.find(z => z.employee_id === x.e.id), basicYr = proj * (window.stBasicPct ? stBasicPct(x.e.id, x.ctc) : P.basicPct) / 100, hraYr = basicYr * (window.stHraPct ? stHraPct(x.e.id, x.ctc) : P.hraPct) / 100;
 const t = taxCalc(proj, dc?.regime || 'new', dc?.data || {}, hraYr, basicYr); x.tdsSug = Math.max(0, Math.round((t.total - done) / remaining)); x.taxInfo = { proj, ...t, done, regime: dc?.regime || 'new' };
 if (!saved.has(x.e.id)) x.ex.tds = x.tdsSug;
 }
@@ -4254,7 +4254,7 @@ const to = r.addressed_to ? `<p>To,<br><b>${esc(r.addressed_to)}</b></p>` : '<p>
 const who = `<b>${esc(e.name)}</b> (Employee code ${esc(e.code)})`, role = `<b>${esc(e.desig || 'Staff')}</b>${e.dept ? ` in our ${esc(e.dept)} department` : ''}`;
 const KC = { salary: 'SC', employment: 'EC', address: 'AP', noc: 'NOC', experience: 'EXP' }, ref = `AFI/HR/${KC[r.kind] || 'L'}/${todayStr().slice(0, 4)}/${esc(e.code || '')}-${String(r.id || '').slice(0, 4).toUpperCase()}`;
 const kv = `<table class="kv"><tbody>${[[['Name', esc(e.name)], ['Employee code', esc(e.code)]], [['Designation', esc(e.desig || 'Staff')], ['Department', esc(e.dept || '—')]], [['Work location', esc(e.office || '—')], ['Date of joining', since]], [['Employment type', 'Permanent, full-time'], ['', '']]].map(r => `<tr>${r.map(([a, b]) => `<td>${a}</td><td>${b}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-const sp = salSplit(sal).filter(z => z[1] > 0);
+const sp = salSplit(sal, window.stOf ? stOf(e.id) : 'std').filter(z => z[1] > 0);
 const T = { salary: ['Salary certificate', `<p class="sub">Sub: <b>Salary certificate — ${esc(e.name)}</b></p><p>This is to certify that ${who} is a permanent employee of ${esc(co.company)} and has been working with us since ${since}. ${she ? 'Her' : 'His'} employment details are as follows:</p>${kv}<p>${she ? 'Her' : 'His'} present salary is as under:</p><table><thead><tr><th>Component</th><th class="n">Per month</th><th class="n">Per year</th></tr></thead><tbody>${sp.map(([l, v]) => `<tr><td>${l}</td><td class="n">${inr(v)}</td><td class="n">${inr(v * 12)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Gross salary</td><td class="n">${inr(sal)}</td><td class="n">${inr(sal * 12)}</td></tr></tfoot></table><p class="w">Gross monthly salary: Rupees ${esc(inWords(sal))} only.</p>`],
 employment: ['Employment certificate', `<p class="sub">Sub: <b>Employment certificate — ${esc(e.name)}</b></p><p>This is to certify that ${who} is a permanent employee of ${esc(co.company)} and has been working with us since ${since}. ${she ? 'Her' : 'His'} details as per our records are:</p>${kv}`],
 address: ['Address proof', `<p>This is to certify that ${who} is working with ${esc(co.company)} as ${role} since ${since}, and that ${his} residential address as per our records is:</p><p style="margin-left:20px"><b>[address]</b></p>`],
@@ -8967,5 +8967,62 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   const _sp = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _sp(...a); if (typeof h !== 'string' || typeof coAdmOnly === 'function' && coAdmOnly() || !isAdmin()) return h; const k = h.lastIndexOf('</div>'); return k > 0 ? h.slice(0, k) + card() + h.slice(k) : h + card(); };
   if (window.FRUITS) FRUITS.plum = FRUITS.plum || ['#f3e8ff', '<svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="19" fill="#7e22ce"/><path d="M32 18c0 8 0 18 0 36" stroke="#6b21a8" stroke-width="2" opacity=".5"/><ellipse cx="24" cy="30" rx="3" ry="6" fill="#fff" opacity=".3"/><path d="M32 18c2-6 7-8 12-7-3 5-8 7-12 7z" fill="#16a34a"/></svg>'];
   const _fr4 = window.FRUIT_FOR; if (_fr4) window.FRUIT_FOR = t => /expense/i.test(String(t || '')) ? 'plum' : _fr4(t);
+}
+
+/* SALARY-STRUCTURES: HR defines how monthly salary is split (Basic, HRA, allowances…) once, and picks who follows which */
+{ const stdSt = () => { const P = payCfg(); return { k: 'std', name: 'Standard', parts: [{ n: 'Basic', t: 'pct', v: P.basicPct, basic: true }, { n: 'House rent allowance', t: 'pct', v: P.hraG }, { n: 'Conveyance allowance', t: 'pct', v: P.convPct }, { n: 'Special allowance', t: 'rest' }] }; };
+  const sts = () => [stdSt(), ...((C().payStructs || []).filter(s => s && s.k && s.k !== 'std'))];
+  const stOf = id => { const k = (C().payStructOf || {})[id]; return sts().find(s => s.k === k) ? k : 'std'; };
+  function stSplit(m, key) { const st = sts().find(s => s.k === key) || stdSt(), P = [...st.parts].sort((a, b) => (b.basic ? 1 : 0) - (a.basic ? 1 : 0)); let left = Math.round(m); const out = [];
+    for (const p of P) { if (p.t === 'rest') { out.push([p.n, null]); continue; } const v = p.t === 'pct' ? Math.round(m * Number(p.v || 0) / 100) : Math.min(Math.max(0, left), Math.round(Number(p.v || 0))); out.push([p.n, v]); left -= v; }
+    const ri = out.findIndex(z => z[1] === null); if (ri >= 0) out[ri][1] = Math.max(0, left); else if (left > 0) out.push(['Special allowance', left]); else if (left < 0) { out[out.length - 1][1] += left; }
+    return out; }
+  window.stOf = stOf; window.stSplit = stSplit;
+  { const _s = salSplit; salSplit = (m, key) => key && key !== 'std' && sts().some(s => s.k === key) ? stSplit(m, key) : _s(m); }
+  window.stBasicPct = (id, m) => { if (stOf(id) === 'std') return payCfg().basicPct; const s = stSplit(m || 100000, stOf(id)); return (s[0][1] / (m || 100000)) * 100; };
+  window.stHraPct = (id, m) => { if (stOf(id) === 'std') return payCfg().hraPct; const s = stSplit(m || 100000, stOf(id)), h = s.find(z => /house rent|hra/i.test(z[0])); return s[0][1] ? ((h?.[1] || 0) / s[0][1]) * 100 : 0; };
+  const used = k => S.emps.filter(e => e.active && e.access !== 'dev' && coVisId(e.id) && stOf(e.id) === k);
+  const partTxt = p => p.t === 'pct' ? `${Number(p.v)}%` : p.t === 'fixed' ? inr(Number(p.v)) : 'the rest';
+  function card() { const L = sts();
+    return `<div class="card" id="stCard"><h3>🧩 Salary structures (${L.length})</h3><p class="small muted">How each monthly salary is split into Basic, HRA and allowances on payslips, letters and PF. Set it once; everyone not given another structure follows Standard. PF is worked out on Basic.</p>
+      <div class="list">${L.map(s => `<div class="li" data-ste="${s.k}" style="cursor:pointer;align-items:flex-start"><div class="grow"><b>${esc(s.name)}</b> <span class="small muted">${s.k === 'std' ? 'everyone else' : `${used(s.k).length} staff`}</span><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${s.parts.map(p => `<span class="chip ${p.basic ? 'good' : ''}">${esc(p.n)} · ${partTxt(p)}</span>`).join('')}</div></div><span class="small muted">Edit ›</span></div>`).join('')}</div>
+      <button class="btn" data-ste="+" style="margin-top:10px">+ New structure</button></div>`; }
+  function dlgFor(k) { const isNew = k === '+', st = isNew ? { k: '', name: '', parts: [{ n: 'Basic', t: 'pct', v: 50, basic: true }, { n: 'House rent allowance', t: 'pct', v: 20 }, { n: 'Special allowance', t: 'rest' }] } : sts().find(s => s.k === k), std = st.k === 'std';
+    S.stEdit = JSON.parse(JSON.stringify(st.parts)); S.stKey = isNew ? '+' : st.k;
+    const emps = S.emps.filter(e => e.active && e.access !== 'dev' && coVisId(e.id)).sort((a, b) => a.name.localeCompare(b.name));
+    dlg(isNew ? '🧩 New salary structure' : `🧩 ${esc(st.name)}`, `<label>Name<input id="st_n" value="${esc(st.name)}" ${std ? 'disabled' : ''} placeholder="e.g. Field sales"></label>
+      <h4>Components</h4><div id="stRows"></div>${std ? '<p class="small muted">Standard keeps Basic, HRA and Conveyance as % of the monthly salary and the rest as Special allowance. Make a new structure for a different set of components.</p>' : '<button class="btn sm" id="stAdd" type="button">+ Add component</button>'}
+      <div class="hstack" style="gap:8px;margin-top:12px;align-items:center"><span class="small muted">Example for</span><input type="number" id="st_ex" value="25000" style="width:120px;margin:0"><span class="small muted">a month:</span></div><div id="stPrev" class="small" style="margin-top:6px"></div>
+      ${std ? '' : `<h4>Who follows it</h4><input id="st_q" placeholder="Search staff…" style="margin-bottom:6px"><div id="stWho" style="max-height:220px;overflow:auto;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:6px 10px">${emps.map(e => `<label class="chk" data-stw="${esc((e.name + ' ' + (e.code || '')).toLowerCase())}"><input type="checkbox" value="${e.id}" ${stOf(e.id) === st.k && !isNew ? 'checked' : ''}> ${esc(e.name)} <span class="small muted">${esc(e.code || '')}${stOf(e.id) !== 'std' && stOf(e.id) !== st.k ? ' · now ' + esc(sts().find(s => s.k === stOf(e.id))?.name || '') : ''}</span></label>`).join('')}</div>`}`,
+      `${isNew || std ? '' : `<button class="btn" data-stdel="${st.k}">Delete</button>`}<button class="btn pri" id="stSave">Save</button>`);
+    drawRows(); }
+  function drawRows() { const std = S.stKey === 'std', box = $('#stRows'); if (!box) return;
+    box.innerHTML = S.stEdit.map((p, i) => `<div class="hstack" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><input data-stp="${i}" data-f="n" value="${esc(p.n)}" ${std ? 'disabled' : ''} style="flex:2 1 160px;margin:0"><select data-stp="${i}" data-f="t" ${std ? 'disabled' : ''} style="flex:1 1 120px;margin:0"><option value="pct" ${p.t === 'pct' ? 'selected' : ''}>% of salary</option><option value="fixed" ${p.t === 'fixed' ? 'selected' : ''}>Fixed ₹</option><option value="rest" ${p.t === 'rest' ? 'selected' : ''}>The rest</option></select>${p.t === 'rest' ? '<span style="flex:1 1 90px"></span>' : `<input type="number" min="0" step="0.5" data-stp="${i}" data-f="v" value="${Number(p.v) || 0}" style="flex:1 1 90px;margin:0">`}<label class="chk" style="margin:0" title="PF is worked out on Basic"><input type="radio" name="stb" data-stp="${i}" data-f="basic" ${p.basic ? 'checked' : ''} ${std ? 'disabled' : ''}> Basic</label>${std ? '' : `<button class="btn sm" type="button" data-stx="${i}">✕</button>`}</div>`).join('');
+    prev(); }
+  function prev() { const m = Number($('#st_ex')?.value) || 0, el = $('#stPrev'); if (!el) return; const key = '__tmp'; const keep = C().payStructs; C().payStructs = [...(keep || []), { k: key, name: 'x', parts: S.stEdit }];
+    try { const sp = stSplit(m, key), sum = sp.reduce((a, z) => a + z[1], 0), pct = S.stEdit.filter(p => p.t === 'pct').reduce((a, p) => a + Number(p.v || 0), 0);
+      el.innerHTML = sp.map(z => `${esc(z[0])} <b>${inr(z[1])}</b>`).join(' · ') + (pct > 100 ? ' <span class="chip crit">% parts add up to more than 100%</span>' : '') + (sum !== m ? ' <span class="chip warn">does not add up</span>' : ''); } finally { C().payStructs = keep; } }
+  document.addEventListener('input', e => { const i = e.target.closest('[data-stp]'); if (i && S.stEdit) { const p = S.stEdit[i.dataset.stp], f = i.dataset.f; if (f === 'basic') { S.stEdit.forEach(x => x.basic = false); p.basic = true; } else p[f] = f === 'v' ? Number(i.value) || 0 : i.value; if (f === 't') drawRows(); else prev(); return; }
+    if (e.target.id === 'st_ex') prev(); if (e.target.id === 'st_q') { const v = e.target.value.trim().toLowerCase(); document.querySelectorAll('[data-stw]').forEach(l => l.hidden = v && !l.dataset.stw.includes(v)); } });
+  document.addEventListener('change', e => { const i = e.target.closest('[data-stp]'); if (i && (i.dataset.f === 't' || i.dataset.f === 'basic')) { const p = S.stEdit[i.dataset.stp]; if (i.dataset.f === 'basic') { S.stEdit.forEach(x => x.basic = false); p.basic = true; } else p.t = i.value; drawRows(); } });
+  document.addEventListener('click', async ev => {
+    const ed = ev.target.closest('[data-ste]'); if (ed) return dlgFor(ed.dataset.ste);
+    if (ev.target.closest('#stAdd')) { S.stEdit.splice(Math.max(0, S.stEdit.findIndex(p => p.t === 'rest')), 0, { n: 'New allowance', t: 'pct', v: 0 }); if (!S.stEdit.some(p => p.t === 'rest')) S.stEdit.push({ n: 'Special allowance', t: 'rest' }); return drawRows(); }
+    const x = ev.target.closest('[data-stx]'); if (x) { S.stEdit.splice(Number(x.dataset.stx), 1); if (!S.stEdit.some(p => p.basic) && S.stEdit[0]) S.stEdit[0].basic = true; return drawRows(); }
+    const dl = ev.target.closest('[data-stdel]'); if (dl) { const k = dl.dataset.stdel, n = used(k).length; if (!confirm(n ? `${n} staff follow this structure — they will go back to Standard. Delete?` : 'Delete this structure?')) return;
+      const of = { ...(C().payStructOf || {}) }; Object.keys(of).forEach(id => { if (of[id] === k) delete of[id]; }); try { await saveSettings({ payStructs: (C().payStructs || []).filter(s => s.k !== k), payStructOf: of }); closeDlg(); toast('Structure deleted'); render(); } catch (er) { toast(errMsg(er), true); } return; }
+    const sv = ev.target.closest('#stSave'); if (!sv) return; const P = S.stEdit, k0 = S.stKey;
+    if (!P.length || !P.some(p => p.basic)) return toast('Mark one component as Basic', true); if (P.filter(p => p.t === 'rest').length > 1) return toast('Only one component can be "the rest"', true);
+    if (P.filter(p => p.t === 'pct').reduce((a, p) => a + Number(p.v || 0), 0) > 100) return toast('The % components add up to more than 100%', true); if (P.some(p => !String(p.n || '').trim())) return toast('Give every component a name', true);
+    sv.disabled = true;
+    try { if (k0 === 'std') { const g = n => Number(P.find(p => p.n === n)?.v) || 0; await saveSettings({ pay: { ...(C().pay || {}), basicPct: g('Basic'), hraG: g('House rent allowance'), convPct: g('Conveyance allowance') } }); }
+      else { const name = $('#st_n').value.trim(); if (!name) { sv.disabled = false; return toast('Give the structure a name', true); } const k = k0 === '+' ? 's' + Date.now().toString(36) : k0;
+        const list = (C().payStructs || []).filter(s => s.k !== k).concat([{ k, name, parts: P.map(p => ({ n: String(p.n).trim(), t: p.t, ...(p.t === 'rest' ? {} : { v: Number(p.v) || 0 }), ...(p.basic ? { basic: true } : {}) })) }]);
+        const of = { ...(C().payStructOf || {}) }; document.querySelectorAll('#stWho input[type=checkbox]').forEach(c => { if (c.checked) of[c.value] = k; else if (of[c.value] === k) delete of[c.value]; });
+        await saveSettings({ payStructs: list, payStructOf: of }); }
+      closeDlg(); toast('🧩 Salary structure saved — used from the next payroll you prepare'); render(); } catch (er) { toast(errMsg(er), true); sv.disabled = false; } });
+  const _sp = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _sp(...a); if (typeof h !== 'string' || typeof coAdmOnly === 'function' && coAdmOnly() || !isAdmin()) return h; const k = h.lastIndexOf('</div>'); return k > 0 ? h.slice(0, k) + card() + h.slice(k) : h + card(); };
+  if (window.FRUITS) FRUITS.fig = FRUITS.fig || ['#fae8ff', '<svg viewBox="0 0 64 64"><path d="M32 14c10 8 18 16 18 26a18 18 0 0 1-36 0c0-10 8-18 18-26z" fill="#86198f"/><path d="M32 14c-1-4 1-7 4-8" stroke="#166534" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="25" cy="36" rx="3" ry="6" fill="#fff" opacity=".3"/></svg>'];
+  const _fr5 = window.FRUIT_FOR; if (_fr5) window.FRUIT_FOR = t => /salary structure/i.test(String(t || '')) ? 'fig' : _fr5(t);
 }
 </script></body></html>
