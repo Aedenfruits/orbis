@@ -7258,6 +7258,7 @@ new MutationObserver(() => { document.querySelectorAll('.tkdu:not([data-sb])').f
 function nfDeep(n) { const tag = String(n?.tag || ''), ti = String(n?.title || '').replace(/[\p{Extended_Pictographic}️]/gu, '').trim(), bo = String(n?.body || ''); let m;
 S.ibMatch = null; S.tkGo = '';
 if ((m = tag.match(/^prob:(.+)$/))) { S.probGo = m[1]; return; }
+if ((m = tag.match(/^celeb:(.+)$/))) { S.celebGo = m[1]; return; }
 if ((m = tag.match(/^newj(.+)$/))) { S.dirQ = m[1]; S.dirOff = ''; return; }
 if (tag === 'sum' || /^(brkm|brt|nout)/.test(tag)) { S.tmTab = 'today'; return; }
 if ((m = tag.match(/^(?:tkoc|tkd|tdn|tcm|tko|tkt|tkh|tkw|tk)([0-9a-f-]{36})$/))) { S.tkGo = m[1]; return; }
@@ -8844,7 +8845,7 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   const _fr = window.FRUIT_FOR; if (_fr) window.FRUIT_FOR = t => /roles/i.test(String(t || '')) ? 'coconut' : _fr(t);
 }
 
-/* ANNIV-POSTER: work-anniversary poster (design E) in News from 9:00 AM, with download & share */
+/* CELEB-POSTERS: anniversary + birthday posters → HR approves → News notice with wishes underneath */
 { const istMin = () => { const d = new Date(Date.now() + 19800000); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dmyL = d => { const [y, m, dd] = String(d).split('-').map(Number); return `${dd} ${MON[m - 1]} ${y}`; };
@@ -8853,53 +8854,75 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   const fitFont = (ctx, txt, weight, size, maxW, fam) => { let s = size; do { ctx.font = `${weight} ${s}px ${fam}`; if (ctx.measureText(txt).width <= maxW) break; s -= 2; } while (s > 20); return s; };
   const spaced = (ctx, txt, x, y, sp) => { for (const ch of txt) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; } };
   const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
-  async function annivPoster(e, day) { const key = e.id + '@' + day + '@' + (e.photo_at || ''); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
-    const yrs = Number(day.slice(0, 4)) - Number(String(e.join_date).slice(0, 4));
+  const K = { ann: 'Work anniversary', bday: 'Birthday' };
+  async function poster(e, kind, day) { const key = [e.id, kind, day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
+    const ann = kind === 'ann', yrs = ann ? Number(day.slice(0, 4)) - Number(String(e.join_date).slice(0, 4)) : 0;
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); try { await document.fonts?.ready; } catch { }
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#141b3d'; x.fillRect(0, 0, 360, H);
-    // big years number
-    x.fillStyle = '#ff3d7f'; x.textBaseline = 'top'; const ys = String(yrs); fitFont(x, ys, 900, 700, 620, fam); x.fillText(ys, 30, 120);
-    // photo
+    x.fillStyle = '#ff3d7f'; x.textBaseline = 'top';
+    if (ann) { const ys = String(yrs); fitFont(x, ys, 900, 700, 620, fam); x.fillText(ys, 30, 120); }
+    else { const dd = String(Number(day.slice(8, 10))); fitFont(x, dd, 900, 560, 600, fam); x.fillText(dd, 30, 130); x.fillStyle = '#ffb3cc'; x.font = `900 120px ${fam}`; x.fillText(MON[Number(day.slice(5, 7)) - 1].toUpperCase(), 44, 560); }
     const px = 300, py = 160, pw = 640, ph = 760; x.save(); x.shadowColor = 'rgba(20,27,61,.45)'; x.shadowBlur = 60; x.shadowOffsetY = 30; rr(x, px, py, pw, ph, 40); x.fillStyle = '#e2e8f0'; x.fill(); x.restore();
     x.save(); rr(x, px, py, pw, ph, 40); x.clip();
     const img = await urlImg(await photoUrl(e));
     if (img) { const s = Math.max(pw / img.width, ph / img.height), iw = img.width * s, ih = img.height * s; x.drawImage(img, px + (pw - iw) / 2, py + (ph - ih) / 2.6, iw, ih); }
     else { const g = x.createLinearGradient(px, py, px + pw, py + ph); g.addColorStop(0, '#c7d2fe'); g.addColorStop(1, '#fbcfe8'); x.fillStyle = g; x.fillRect(px, py, pw, ph); x.fillStyle = '#141b3d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 240px ${fam}`; x.fillText(initials(e.name), px + pw / 2, py + ph / 2); x.textAlign = 'left'; x.textBaseline = 'top'; }
     x.restore();
-    // logo
     x.font = `800 40px ${fam}`; x.fillStyle = '#fff'; x.fillText('aeden', 60, 60); const lw = x.measureText('aeden').width; x.fillStyle = '#ff3d7f'; x.fillText('.', 60 + lw, 60);
-    // fruit
-    const fr = window.FRUITS && FRUITS.pineapple && await svgImg(FRUITS.pineapple[1]); if (fr) { x.save(); x.translate(980, 170); x.rotate(0.21); x.drawImage(fr, -60, -60, 120, 120); x.restore(); }
-    // texts
-    x.fillStyle = '#ff3d7f'; x.font = `800 26px ${fam}`; spaced(x, 'YEARS · WORK ANNIVERSARY', 400, 962, 6);
+    const fr = window.FRUITS && await svgImg(FRUITS[ann ? 'pineapple' : 'strawberry'][1]); if (fr) { x.save(); x.translate(980, 170); x.rotate(0.21); x.drawImage(fr, -60, -60, 120, 120); x.restore(); }
+    x.fillStyle = '#ff3d7f'; x.font = `800 26px ${fam}`; spaced(x, ann ? `${yrs === 1 ? 'YEAR' : 'YEARS'} · HAPPY WORK ANNIVERSARY` : 'HAPPY BIRTHDAY', 400, 962, 6);
     x.fillStyle = '#141b3d'; fitFont(x, e.name, 900, 86, W - 440, fam); x.fillText(e.name, 400, 1000);
     x.fillStyle = '#475569'; const role = [e.desig, e.dept].filter(Boolean).join(' · '); fitFont(x, role, 500, 30, W - 440, fam); x.fillText(role, 400, 1110);
-    const pill = `With Aeden since ${dmyL(e.join_date)}`; x.font = `700 26px ${fam}`; const pwid = x.measureText(pill).width + 40; rr(x, 400, 1166, pwid, 50, 25); x.fillStyle = '#ffe4ec'; x.fill(); x.fillStyle = '#141b3d'; x.fillText(pill, 420, 1178);
-    x.save(); x.translate(176, 1290); x.rotate(-Math.PI / 2); x.fillStyle = '#c7d2fe'; x.font = `700 22px ${fam}`; spaced(x, `CELEBRATING ${yrs} YEAR${yrs > 1 ? 'S' : ''} TOGETHER`, 0, 0, 8); x.restore();
-    x.fillStyle = '#94a3b8'; x.font = `600 20px ${fam}`; x.fillText((e.company || 'Aeden Fruits').toUpperCase() + ' · ORBIS', 400, 1290);
+    const pill = ann ? `With Aeden since ${dmyL(e.join_date)}` : 'Wishing you a wonderful year ahead'; x.font = `700 26px ${fam}`; const pwid = x.measureText(pill).width + 40; rr(x, 400, 1166, pwid, 50, 25); x.fillStyle = '#ffe4ec'; x.fill(); x.fillStyle = '#141b3d'; x.fillText(pill, 420, 1178);
+    x.save(); x.translate(176, 1290); x.rotate(-Math.PI / 2); x.fillStyle = '#c7d2fe'; x.font = `700 22px ${fam}`; spaced(x, ann ? `CELEBRATING ${yrs} YEAR${yrs > 1 ? 'S' : ''} TOGETHER` : 'MANY HAPPY RETURNS OF THE DAY', 0, 0, 8); x.restore();
+    x.fillStyle = '#94a3b8'; x.font = `600 20px ${fam}`; x.fillText(`WITH LOVE FROM ${(e.company || 'Aeden Fruits').toUpperCase()} & ORBIS`, 400, 1290);
     const url = c.toDataURL('image/jpeg', 0.92); S.posterC[key] = url; return url; }
-  window.annivPoster = annivPoster;
-  async function posterBlob(e, day) { const u = await annivPoster(e, day); return await (await fetch(u)).blob(); }
-  async function fill() { for (const im of document.querySelectorAll('img[data-poster]:not([data-done])')) { im.dataset.done = '1'; const e = empById(im.dataset.poster); if (!e) continue; try { im.src = await annivPoster(e, im.dataset.day); im.closest('.apost')?.classList.add('ready'); } catch { } } }
-  document.head.insertAdjacentHTML('beforeend', `<style id="apcss">.apost{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:18px;align-items:center}.apost img{width:100%;aspect-ratio:4/5;border-radius:16px;background:#eef2ff;cursor:zoom-in;box-shadow:0 18px 40px -22px rgba(20,27,61,.5)}.apost .hstack{flex-wrap:wrap;gap:8px}@media (max-width:640px){.apost{grid-template-columns:1fr}}</style>`);
-  const _nw = VIEWS.news; VIEWS.news = async (...a) => { let h = await _nw(...a); if (typeof h !== 'string') return h; const t = todayStr();
-    const cel = celebrations(0).filter(c => c.i === 0 && c.k === 'ann' && (istMin() >= 540 || c.e.id === S.me.id));
-    if (!cel.length) return h;
-    const cards = cel.map(c => { const e = c.e, y = Number(t.slice(0, 4)) - Number(e.join_date.slice(0, 4)), me = e.id === S.me.id, did = (S.wishes || []).some(w => w.to_emp === e.id && w.kind === 'ann' && w.from_emp === S.me.id);
-      return `<div class="card apost"><img data-poster="${e.id}" data-day="${t}" alt="Work anniversary poster" data-pview="${e.id}"><div><span class="eyebrow">Work anniversary</span><h3 style="margin:4px 0">${me ? `Happy ${y}-year work anniversary, ${esc(e.name.split(' ')[0])}! 🎉` : `${esc(e.name)} completes ${y} year${y > 1 ? 's' : ''} at Aeden today`}</h3><p class="small muted">${esc([e.desig, e.dept].filter(Boolean).join(' · '))} · with us since ${esc(dmyL(e.join_date))}</p>
-        <div class="hstack" style="margin-top:12px">${me ? '' : `<button class="btn sm ${did ? '' : 'pri'}" data-wish="${e.id}" data-k="ann" ${did ? 'disabled' : ''}>${did ? '✓ Congratulated' : '🎉 Congratulate'}</button>`}<button class="btn sm" data-pdl="${e.id}">⬇ Download</button><button class="btn sm" data-psh="${e.id}">↗ Share</button></div></div></div>`; }).join('');
-    setTimeout(fill, 0);
-    const i = h.indexOf('<div class="wishbar">'); return i >= 0 ? h.slice(0, i) + cards + h.slice(i) : (() => { const k = h.indexOf('<div class="card'); return k >= 0 ? h.slice(0, k) + cards + h.slice(k) : cards + h; })(); };
+  window.celebPoster = poster;
+  async function fill() { for (const im of document.querySelectorAll('img[data-poster]:not([data-done])')) { im.dataset.done = '1'; const e = empById(im.dataset.poster); if (!e) continue; try { im.src = await poster(e, im.dataset.kind, im.dataset.day); } catch { } } }
   new MutationObserver(() => { if (document.querySelector('img[data-poster]:not([data-done])')) fill(); }).observe(document.body, { childList: true, subtree: true });
+  document.head.insertAdjacentHTML('beforeend', `<style id="cpcss">.cpost{padding:0;overflow:hidden}.cpost .cphd{padding:14px 18px;display:flex;align-items:center;gap:10px}.cpost .cphd b{font-size:16px}.cpost .cpimg{display:block;width:100%;max-width:560px;margin:0 auto;aspect-ratio:4/5;background:#eef2ff;cursor:zoom-in}.cpost .cpbody{padding:14px 18px 18px}.cpw{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#eee)}.cpw .ava{flex:none}.cpw small{color:var(--muted,#6b7280)}.cpin{display:flex;gap:8px;margin-top:10px}.cpin input{flex:1;margin:0}.cpchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cpchips button{all:unset;cursor:pointer;font-size:12.5px;padding:5px 10px;border-radius:99px;background:#ffe4ec;color:#9d174d}.cpq{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.cpq img{width:100%;aspect-ratio:4/5;border-radius:12px;background:#eef2ff}</style>`);
+  async function loadPosts() { try { S.celeb = await q(sb.from('celeb_posts').select('*').gte('day', addDays(todayStr(), -1)).lte('day', addDays(todayStr(), 4))); } catch { S.celeb = S.celeb || []; } return S.celeb; }
+  window.celebLoad = loadPosts;
+  const QUICK = { ann: ['Happy work anniversary dear! 🎉', 'Congratulations on the milestone!', 'Thank you for everything you do 🙌'], bday: ['Happy birthday dear! 🎂', 'Have a wonderful year ahead 🎉', 'Many happy returns of the day!'] };
+  function postCard(p, W) { const e = empById(p.employee_id); if (!e) return ''; const me = e.id === S.me.id, ws = W.filter(w => w.to_emp === e.id && w.kind === p.kind), did = ws.some(w => w.from_emp === S.me.id), f = esc(e.name.split(' ')[0]);
+    return `<div class="card cpost" id="cp-${p.id}"><div class="cphd">${avatarHTML(e, 'sm')}<div class="grow"><b>${p.kind === 'ann' ? `🎉 Happy ${p.years}-year work anniversary, ${esc(e.name)}!` : `🎂 Happy birthday, ${esc(e.name)}!`}</b><div class="small muted">From Aeden & ORBIS · ${esc([e.desig, e.dept].filter(Boolean).join(' · '))}</div></div></div>
+      <img class="cpimg" data-poster="${e.id}" data-kind="${p.kind}" data-day="${p.day}" data-pview="${p.id}" alt="${K[p.kind]} poster">
+      <div class="cpbody"><div class="hstack" style="gap:8px;flex-wrap:wrap"><span class="small muted">${ws.length ? `💬 ${ws.length} wish${ws.length > 1 ? 'es' : ''}` : 'Be the first to wish!'}</span><span class="grow"></span><button class="btn sm" data-pdl="${p.id}">⬇ Download</button><button class="btn sm" data-psh="${p.id}">↗ Share</button></div>
+      ${ws.map(w => { const fe = empById(w.from_emp); return `<div class="cpw">${avatarHTML(fe, 'sm')}<div><b>${esc(fe?.name || '')}</b> <small>${esc(fmtT ? fmtT(w.created_at) : '')}</small><div>${esc(w.msg || (p.kind === 'ann' ? 'Happy work anniversary! 🎉' : 'Happy birthday! 🎂'))}</div></div></div>`; }).join('')}
+      ${me ? '' : did ? `<p class="small muted" style="margin-top:8px">✓ You wished ${f}</p>` : `<div class="cpin"><input data-cpmsg="${p.id}" maxlength="140" placeholder="Write a wish for ${f}…"><button class="btn pri sm" data-cpsend="${p.id}">Send</button></div><div class="cpchips">${QUICK[p.kind].map(t => `<button type="button" data-cpq="${p.id}">${esc(t)}</button>`).join('')}</div>`}</div></div>`; }
+  const fmtT = iso => { try { return hm12(new Date(iso)); } catch { return ''; } };
+  const _nw = VIEWS.news; VIEWS.news = async (...a) => { let h = await _nw(...a); if (typeof h !== 'string') return h; const t = todayStr();
+    const P = (await loadPosts()).filter(p => p.status === 'approved' && p.day === t && (istMin() >= 540 || p.employee_id === S.me.id) && empById(p.employee_id) && coVisId(p.employee_id));
+    if (!P.length) return h; let W = S.wishes || []; try { W = await q(sb.from('wishes').select('*').eq('day', t).order('created_at')); S.wishes = W; } catch { }
+    const cards = P.map(p => postCard(p, W)).join(''); setTimeout(fill, 0);
+    const k = h.indexOf('<div class="card'); return k >= 0 ? h.slice(0, k) + cards + h.slice(k) : cards + h; };
+  /* HR approval in Team desk */
+  const hrOK = id => isAdmin() || (S.coAdm || []).includes(empById(id)?.company || 'Aeden Fruits');
+  function approveDlg(p) { const e = empById(p.employee_id); if (!e) return;
+    dlg(`🖼️ ${K[p.kind]} poster · ${esc(e.name)}`, `<p class="small muted">Goes up in News on <b>${esc(fmtD(p.day))}</b> from 9:00 AM for ${esc(e.company || 'Aeden Fruits')} staff, with wishes underneath. ${p.status === 'approved' ? '<span class="chip good">Approved</span>' : p.status === 'skipped' ? '<span class="chip">Skipped</span>' : '<span class="chip warn">Waiting for approval</span>'}</p><img data-poster="${e.id}" data-kind="${p.kind}" data-day="${p.day}" style="width:100%;max-width:420px;display:block;margin:0 auto;aspect-ratio:4/5;border-radius:14px;background:#eef2ff"><p class="small muted" style="margin-top:8px">Wrong photo or designation? Fix it in Manage staff, then open this again.</p>`,
+      p.status === 'pending' ? `<button class="btn" data-cpok="0" data-id="${p.id}">Skip</button><button class="btn pri" data-cpok="1" data-id="${p.id}">✓ Approve</button>` : p.status === 'approved' && p.day >= todayStr() ? `<button class="btn" data-cpok="0" data-id="${p.id}">Take down</button>` : `<button class="btn pri" data-cpok="1" data-id="${p.id}">✓ Approve</button>`); }
+  window.celebOpen = async id => { await loadPosts(); const p = (S.celeb || []).find(x => x.id === id); if (p) approveDlg(p); };
+  const _tm = VIEWS.team; VIEWS.team = async (...a) => { const h = await _tm(...a); if (typeof h !== 'string') return h; await loadPosts();
+    const P = (S.celeb || []).filter(p => p.day >= todayStr() && hrOK(p.employee_id) && coVisId(p.employee_id) && empById(p.employee_id)).sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || a.day.localeCompare(b.day));
+    if (S.celebGo) { const id = S.celebGo; S.celebGo = null; setTimeout(() => celebOpen(id), 400); }
+    if (!P.length) return h; setTimeout(fill, 0);
+    const card = `<div class="card"><h3>🖼️ Celebration posters (${P.filter(p => p.status === 'pending').length} to approve)</h3><p class="small muted">Birthdays and work anniversaries in the next 3 days. Approved posters go up in News at 9:00 AM on the day.</p><div class="cpq">${P.map(p => { const e = empById(p.employee_id); return `<div data-cpopen="${p.id}" style="cursor:pointer"><img data-poster="${e.id}" data-kind="${p.kind}" data-day="${p.day}"><div class="small" style="margin-top:6px"><b>${esc(e.name)}</b><br>${K[p.kind]} · ${esc(fmtD(p.day))}<br>${p.status === 'approved' ? '<span class="chip good">Approved</span>' : p.status === 'skipped' ? '<span class="chip">Skipped</span>' : '<span class="chip warn">Approve</span>'}</div></div>`; }).join('')}</div></div>`;
+    return h.replace(/<\/div>\s*$/, card + '</div>'); };
   document.addEventListener('click', async ev => {
-    const v = ev.target.closest('[data-pview]'); if (v && v.src) return dlg('🎉 Work anniversary', `<img src="${v.src}" style="width:100%;border-radius:14px">`, `<button class="btn" data-pdl="${v.dataset.pview}">⬇ Download</button><button class="btn pri" data-psh="${v.dataset.pview}">↗ Share</button>`);
-    const d = ev.target.closest('[data-pdl]'), s = ev.target.closest('[data-psh]'); if (!d && !s) return; const e = empById((d || s).dataset.pdl || (d || s).dataset.psh); if (!e) return; const day = todayStr();
-    const name = `Aeden work anniversary - ${e.name}.jpg`;
-    try { const blob = await posterBlob(e, day), file = new File([blob], name, { type: 'image/jpeg' });
-      if (s && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: `Happy work anniversary, ${e.name}! 🎉` }); } catch { } return; }
+    const o = ev.target.closest('[data-cpopen]'); if (o) return celebOpen(o.dataset.cpopen);
+    const ok = ev.target.closest('[data-cpok]'); if (ok) { ok.disabled = true; try { await rpc('celeb_decide', { p_id: ok.dataset.id, p_ok: ok.dataset.cpok === '1', p_note: null }); closeDlg(); toast(ok.dataset.cpok === '1' ? '✓ Approved — it goes up in News on the day at 9:00 AM' : 'Poster skipped'); await loadPosts(); render(); } catch (er) { toast(errMsg(er), true); ok.disabled = false; } return; }
+    const qk = ev.target.closest('[data-cpq]'); if (qk) { const i = document.querySelector(`[data-cpmsg="${qk.dataset.cpq}"]`); if (i) { i.value = qk.textContent; i.focus(); } return; }
+    const sd = ev.target.closest('[data-cpsend]'); if (sd) { const p = (S.celeb || []).find(x => x.id === sd.dataset.cpsend); if (!p) return; const msg = (document.querySelector(`[data-cpmsg="${p.id}"]`)?.value || '').trim() || QUICK[p.kind][0];
+      sd.disabled = true; try { await q(sb.from('wishes').insert({ to_emp: p.employee_id, from_emp: S.me.id, kind: p.kind, msg })); toast('🎉 Wish sent'); render(); } catch (er) { toast(errMsg(er), true); sd.disabled = false; } return; }
+    const v = ev.target.closest('[data-pview]'); if (v && v.src) return dlg('🎉 ' + (v.alt || 'Poster'), `<img src="${v.src}" style="width:100%;border-radius:14px">`, `<button class="btn" data-pdl="${v.dataset.pview}">⬇ Download</button><button class="btn pri" data-psh="${v.dataset.pview}">↗ Share</button>`);
+    const d = ev.target.closest('[data-pdl]'), s = ev.target.closest('[data-psh]'); if (!d && !s) return; const p = (S.celeb || []).find(x => x.id === (d || s).dataset.pdl || x.id === (d || s).dataset.psh); const e = p && empById(p.employee_id); if (!e) return;
+    const name = `Aeden ${K[p.kind].toLowerCase()} - ${e.name}.jpg`, text = p.kind === 'ann' ? `Happy work anniversary, ${e.name}! 🎉` : `Happy birthday, ${e.name}! 🎂`;
+    try { const blob = await (await fetch(await poster(e, p.kind, p.day))).blob(), file = new File([blob], name, { type: 'image/jpeg' });
+      if (s && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); } catch { } return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      if (s) { toast('Poster saved — attach it in WhatsApp'); window.open('https://wa.me/?text=' + encodeURIComponent(`Happy work anniversary, ${e.name}! 🎉`), '_blank'); } else toast('⬇ Poster downloaded'); }
+      if (s) { toast('Poster saved — attach it in WhatsApp'); window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } else toast('⬇ Poster downloaded'); }
     catch (er) { toast(errMsg(er), true); } });
 }
+
 </script></body></html>
