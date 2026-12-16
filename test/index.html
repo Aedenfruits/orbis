@@ -8855,7 +8855,30 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   const spaced = (ctx, txt, x, y, sp) => { for (const ch of txt) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; } };
   const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const K = { ann: 'Work anniversary', bday: 'Birthday' };
-  async function poster(e, kind, day) { const key = [e.id, kind, day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
+  async function poster(e, kind, day) { if (kind === 'bday') return bdayPoster(e, day); return annPoster(e, kind, day); }
+  async function bdayPoster(e, day) { const key = [e.id, 'bday2', day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'), serif = 'Georgia, "Noto Serif", "Times New Roman", serif'; try { await document.fonts?.ready; } catch { }
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.textBaseline = 'top';
+    const img = await urlImg(await photoUrl(e)), pw = 560; x.save(); x.beginPath(); x.rect(0, 0, pw, H); x.clip();
+    if (img) { const s = Math.max(pw / img.width, H / img.height), iw = img.width * s, ih = img.height * s; x.drawImage(img, (pw - iw) / 2, (H - ih) / 3, iw, ih); }
+    else { const g = x.createLinearGradient(0, 0, pw, H); g.addColorStop(0, '#c7d2fe'); g.addColorStop(1, '#fbcfe8'); x.fillStyle = g; x.fillRect(0, 0, pw, H); x.fillStyle = '#141b3d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 220px ${fam}`; x.fillText(initials(e.name), pw / 2, H / 2); x.textAlign = 'left'; x.textBaseline = 'top'; }
+    x.restore(); const fg = x.createLinearGradient(pw * .7, 0, pw, 0); fg.addColorStop(0, 'rgba(255,255,255,0)'); fg.addColorStop(1, 'rgba(255,255,255,.9)'); x.fillStyle = fg; x.fillRect(pw * .7, 0, pw * .3, H);
+    x.fillStyle = '#ff3d7f'; x.fillRect(pw, 0, 14, H);
+    x.font = `800 40px ${fam}`; const lw = x.measureText('aeden.').width; x.fillStyle = '#141b3d'; x.fillText('aeden', W - 70 - lw, 70); x.fillStyle = '#ff3d7f'; x.fillText('.', W - 70 - lw + x.measureText('aeden').width, 70);
+    const L = 640, MW = W - L - 60;
+    x.fillStyle = '#ff3d7f'; x.font = `800 24px ${fam}`; spaced(x, 'CELEBRATING YOU', L, 330, 8);
+    x.fillStyle = '#141b3d'; x.font = `600 98px ${serif}`; x.fillText('Happy', L - 10, 380); x.fillText('Birthday', L - 10, 480);
+    const wrap = (txt, font, maxW, maxL) => { x.font = font; const w = String(txt).split(' '), out = []; let cur = ''; for (const t of w) { const n = cur ? cur + ' ' + t : t; if (x.measureText(n).width > maxW && cur) { out.push(cur); cur = t; } else cur = n; } out.push(cur); return out.slice(0, maxL); };
+    let y = 680; let nf = 54, nl; do { nl = wrap(e.name, `900 ${nf}px ${fam}`, MW, 2); nf -= 2; } while (nl.some(l => x.measureText(l).width > MW) && nf > 30);
+    x.fillStyle = '#141b3d'; nl.forEach(l => { x.fillText(l, L, y); y += nf + 10; });
+    y += 22; x.fillStyle = '#64748b'; const role = [e.desig, e.dept].filter(Boolean).join(' · '); wrap(role, `500 26px ${fam}`, MW, 2).forEach(l => { x.fillText(l, L, y); y += 34; });
+    y += 40; const msg = wrap('Wishing you a wonderful year ahead, filled with happiness and success.', `400 28px ${fam}`, MW - 24, 4); x.fillStyle = '#ffe4ec'; x.fillRect(L, y, 4, msg.length * 42); x.fillStyle = '#334155'; msg.forEach((l, i) => x.fillText(l, L + 24, y + i * 42 + 4));
+    const dd = String(Number(day.slice(8, 10))), mm = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'][Number(day.slice(5, 7)) - 1];
+    x.font = `800 26px ${fam}`; const w1 = x.measureText(dd + ' ').width, w2 = x.measureText(mm).width; rr(x, L, 1100, w1 + w2 + 48, 62, 14); x.fillStyle = '#141b3d'; x.fill(); x.fillStyle = '#fff'; x.fillText(dd + ' ', L + 24, 1117); x.fillStyle = '#ff8fb3'; x.fillText(mm, L + 24 + w1, 1117);
+    x.fillStyle = '#94a3b8'; x.font = `700 18px ${fam}`; spaced(x, `${(e.company || 'Aeden Fruits').toUpperCase()} · ORBIS`, L, 1270, 4);
+    const url = c.toDataURL('image/jpeg', 0.92); S.posterC[key] = url; return url; }
+  async function annPoster(e, kind, day) { const key = [e.id, kind, day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
     const ann = kind === 'ann', yrs = ann ? Number(day.slice(0, 4)) - Number(String(e.join_date).slice(0, 4)) : 0;
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); try { await document.fonts?.ready; } catch { }
