@@ -8664,7 +8664,7 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
     if (F.access && (F.access === 'emp' ? !!e.access : e.access !== F.access)) return false;
     if (F.st === 'prob' && !(p && ['on', 'review'].includes(p.status))) return false;
     if (F.st === 'nologin' && e.auth_uid) return false;
-    if (F.st === 'intern' && e.emp_type !== 'intern') return false;
+    if (F.st === 'intern' && e.emp_type !== 'intern') return false; if (F.st === 'nopush' && !(S.noPush && S.noPush.has(e.id))) return false;
     if (F.st === 'left' && e.active) return false;
     return true; };
   const active = () => Object.values(S.empF).some(Boolean);
@@ -8680,7 +8680,7 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
       ${sel('office', 'All offices', uniq(E.map(e => e.office)).map(d => [d, d]))}
       ${sel('mgr', 'Any reporting officer', [['-', '— No reporting officer —'], ...mgrs.map(m => [m.id, `${m.name}${m.code ? ' · ' + m.code : ''}`])])}
       ${sel('access', 'Any access', [['emp', 'Employee'], ['hr', 'HR'], ['md', 'MD']])}
-      ${sel('st', 'Any status', [['prob', 'On probation'], ['intern', 'Interns'], ['nologin', 'No login yet'], ['left', 'Left']])}
+      ${sel('st', 'Any status', [['prob', 'On probation'], ['intern', 'Interns'], ['nologin', 'No login yet'], ['nopush', `No phone notifications${S.noPush ? ' (' + S.emps.filter(e => e.active && S.noPush.has(e.id)).length + ')' : ''}`], ['left', 'Left']])}
       <span class="small muted" id="efCount"></span></div></div>`; };
   document.addEventListener('input', e => { const f = e.target.closest('[data-ef]'); if (!f) return; S.empF[f.dataset.ef] = f.value; empFilterApply(); });
   document.addEventListener('change', e => { const f = e.target.closest('select[data-ef]'); if (!f) return; const was = S.empF.st; S.empF[f.dataset.ef] = f.value; if (f.dataset.ef === 'st' && (was === 'left' || f.value === 'left')) return render(); empFilterApply(); });
@@ -9646,4 +9646,22 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
 }
 /* LEAVE-MID: HR picks how the joining month counts */
 document.addEventListener('change', async e => { if (e.target.id !== 'lpMid') return; try { await saveSettings({ lpMid: e.target.value }); toast('✓ Saved — leave balances follow straight away'); } catch (er) { toast(errMsg(er), true); } });
+/* WISH-ASK: on a celebration day, everyone else sees the poster once when they open ORBIS, with one-tap wishes (works even without phone notifications) */
+{ const Q = { ann: ['Happy work anniversary dear! 🎉', 'Congratulations on the milestone!', 'Thank you for everything you do 🙌'], bday: ['Happy birthday dear! 🎂', 'Have a wonderful year ahead 🎉', 'Many happy returns of the day!'] };
+  async function ask() { if (!S.me || C().wishAsk === 'off' || (typeof KMODE === 'function' && KMODE())) return; const t = todayStr(); try { if (!(S.celeb || []).length && window.celebLoad) await celebLoad(); } catch { }
+    const W = S.celebFeed?.wishes || [], cE = id => empById(id) || (S.celebEmp || {})[id];
+    const P = (S.celeb || []).filter(p => p.status === 'approved' && p.day === t && p.employee_id !== S.me.id && cE(p.employee_id) && !W.some(w => w.to_emp === p.employee_id && w.kind === p.kind && w.from_emp === S.me.id));
+    const p = P.find(x => { try { return !localStorage.getItem('orbis-cpask:' + x.id); } catch { return !S['cpask' + x.id]; } }); if (!p || document.querySelector('dialog[open]')) return;
+    try { localStorage.setItem('orbis-cpask:' + p.id, '1'); } catch { S['cpask' + p.id] = 1; }
+    const e = cE(p.employee_id), f = esc(e.name.split(' ')[0]);
+    dlg(p.kind === 'ann' ? `🎉 ${f} completes ${p.years} year${p.years > 1 ? 's' : ''} at Aeden today` : `🎂 It's ${f}'s birthday today`, `<div class="cpwel"><img data-poster="${e.id}" data-kind="${p.kind}" data-day="${p.day}" alt="Poster" style="max-height:46vh;object-fit:contain"><p class="small muted" style="margin:8px 0 6px">Tap a wish to send it to ${f}:</p><div class="stack" style="gap:6px">${Q[p.kind].map(m => `<button class="btn wide" data-wq="${p.id}">${esc(m)}</button>`).join('')}</div></div>`, `<button class="btn" data-cpgo="${p.id}">Write my own</button>`); }
+  setTimeout(function w() { if (S.me && window.sb && S.celeb) ask(); else if (!S.__wqT || Date.now() - S.__wqT < 120000) { S.__wqT = S.__wqT || Date.now(); setTimeout(w, 2500); } }, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ask, 1500); });
+  document.addEventListener('click', async ev => { const b = ev.target.closest('[data-wq]'); if (!b) return; b.disabled = true;
+    try { await rpc('celeb_wish', { p_post: b.dataset.wq, p_msg: b.textContent.trim() }); closeDlg(); toast('🎉 Wish sent'); try { await celebLoad(); } catch { } if (S.view === 'news') render(); setTimeout(ask, 800); } catch (er) { toast(errMsg(er), true); b.disabled = false; } });
+}
+/* PUSH-MISSING: HR sees who does not get phone notifications (Manage staff → Any status → No phone notifications) */
+{ window.pushMissing = async () => { try { S.noPush = new Set(await rpc('push_missing') || []); } catch { S.noPush = S.noPush || new Set(); } return S.noPush; };
+  const _ev = VIEWS.employees; VIEWS.employees = async (...a) => { if (isAdmin() || (S.coAdm || []).length) await pushMissing(); return _ev(...a); };
+}
 </script></body></html>
