@@ -8779,9 +8779,9 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   const onProb = e => { const p = (S.probMap || {})[e?.id]; return !!p && ['on', 'review'].includes(p.status); };
   /* days a person gets for a leave type in a year (before carry-forward) */
   function lpQuota(t0, e, yr, opt = {}) { const t = lpT(t0), Y = Number(yr), now = todayStr(), cy = Number(now.slice(0, 4)), days = Number(t.days) || 0;
-    let a = 1, b = 12; const j = String(e?.join_date || ''); if (t.prorata && j.slice(0, 4) === String(Y)) a = Number(j.slice(5, 7)) + (Number(j.slice(8, 10)) > 15 ? 1 : 0); if (t.prorata && j && Number(j.slice(0, 4)) > Y) return 0;
+    let a = 1, b = 12; const j = String(e?.join_date || ''); let part = 0; if (t.prorata && j.slice(0, 4) === String(Y)) { const jm = Number(j.slice(5, 7)), jd = Number(j.slice(8, 10)), md = C().lpMid || 'd15'; a = md === 'full' ? jm : md === 'none' ? jm + (jd > 1 ? 1 : 0) : md === 'half' ? jm + (jd > 1 ? 1 : 0) : jm + (jd > 15 ? 1 : 0); if (md === 'half' && jd > 1) part = 0.5; } if (t.prorata && j && Number(j.slice(0, 4)) > Y) return 0;
     if (t.credit === 'month' && !opt.fullYear) { if (Y > cy) return 0; if (Y === cy) b = Number(now.slice(5, 7)); }
-    return r05(days * Math.max(0, b - a + 1) / 12); }
+    return r05(days * (Math.max(0, b - a + 1) + (part && a - 1 <= b ? part : 0)) / 12); }
   window.lpQuota = lpQuota; window.lpT = lpT;
   /* why a request can't be sent ('' = fine) */
   window.lpCheck = (k, f, to, days, half, left) => { const t0 = ltypes().find(x => x.k === k); if (!t0) return ''; const t = lpT(t0);
@@ -8789,15 +8789,16 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     if (half && !t.half) return `Half-day ${t.name.toLowerCase()} is not allowed — choose a full day`;
     if (!t.probOK && onProb(S.me)) return `${t.name} can be used only after your probation is confirmed`;
     if (Number(t.maxAt) > 0 && days > Number(t.maxAt)) return `${t.name} can be taken for at most ${t.maxAt} day${t.maxAt > 1 ? 's' : ''} at a time`;
+    if (t.when === 'sameday' && f > todayStr()) return `${t.name} is for the day itself — apply on the day (or after), not in advance`;
     if (Number(t.notice) > 0 && f < addDays(todayStr(), Number(t.notice))) return `${t.name} must be applied at least ${t.notice} day${t.notice > 1 ? 's' : ''} before — earliest ${fmtD(addDays(todayStr(), Number(t.notice)))}`;
     if (t.over === 'block' && left < 0) return `Not enough ${t.name.toLowerCase()} left — this needs ${days}, you have ${r05(left + days)}`;
     return ''; };
   window.lpHint = k => { const t0 = ltypes().find(x => x.k === k); if (!t0) return ''; const t = lpT(t0), o = [];
     if (t.credit === 'month') o.push(`given ${r05(Number(t.days) / 12)} a month`); if (!t.probOK) o.push('after probation'); if (!t.half) o.push('full days only');
-    if (Number(t.maxAt) > 0) o.push(`max ${t.maxAt} at a time`); if (Number(t.notice) > 0) o.push(`apply ${t.notice} day${t.notice > 1 ? 's' : ''} before`); if (t.over === 'block') o.push('cannot go over balance');
+    if (Number(t.maxAt) > 0) o.push(`max ${t.maxAt} at a time`); if (Number(t.notice) > 0) o.push(`apply ${t.notice} day${t.notice > 1 ? 's' : ''} before`); if (t.when === 'sameday') o.push('apply on the day, not in advance'); if (t.over === 'block') o.push('cannot go over balance');
     return o.length ? `<div class="small muted" style="margin-top:4px">📋 ${esc(t.name)}: ${o.join(' · ')}</div>` : ''; };
   const chips = t0 => { const t = lpT(t0), cap = Number((C().leaveCarry || { EL: 30 })[t.k]) || 0, o = [];
-    if (t.off) o.push('<span class="chip">Turned off</span>');
+    if (t.off) o.push('<span class="chip">Turned off</span>'); if (t.when === 'sameday') o.push('<span class="chip">On the day only</span>');
     o.push(`<span class="chip good">${Number(t.days) || 0} days a year</span>`);
     o.push(`<span class="chip">${t.credit === 'month' ? `${r05(Number(t.days) / 12)} given each month` : 'All given on 1 Jan'}</span>`);
     if (t.prorata) o.push('<span class="chip">Less for mid-year joiners</span>'); if (!t.probOK) o.push('<span class="chip warn">After probation</span>');
@@ -8809,6 +8810,7 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     return `<div class="card" id="lpCard"><h3>🌴 Leave policy (${T.filter(t => !lpT(t).off).length} leave types)</h3><p class="small muted">Leave types, days a year, when they are given, new joiners, probation, half days, notice, carry forward and pay-out at exit. Tap a leave type to change it — staff balances follow straight away.</p>
       <div class="list">${T.map(t => `<div class="li" data-lpe="${esc(t.k)}" style="cursor:pointer;align-items:flex-start"><div class="grow"><b>${esc(t.name)}</b> <span class="small muted">${esc(t.k)}</span><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${chips(t)}</div></div><span class="small muted">Edit ›</span></div>`).join('')}</div>
       <div class="hstack wrap" style="gap:8px;margin-top:10px"><button class="btn" data-lpe="+">+ Add leave type</button><span class="grow"></span></div>
+      <h4>Joining in the middle of a month</h4><p class="small muted">For leave types given pro-rata — how much of the joining month counts.</p><select id="lpMid">${[['d15', 'Full month if they join by the 15th, else from next month'], ['full', 'Always the full joining month'], ['half', 'Half a month for the joining month (after the 1st)'], ['none', 'Only from the next month (unless they join on the 1st)']].map(([k, l]) => `<option value="${k}" ${(c.lpMid || 'd15') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <h4>Check a staff member</h4><p class="small muted">See what one person gets in ${y} under these rules.</p><select id="lpWho"><option value="">Choose a staff member…</option>${S.emps.filter(e => e.active && e.access !== 'dev' && coVisId(e.id)).sort((a, b) => a.name.localeCompare(b.name)).map(e => `<option value="${e.id}">${esc(e.name)}${e.code ? ' · ' + esc(e.code) : ''}</option>`).join('')}</select><div id="lpOut"></div>
       <p class="small muted" style="margin-top:10px">Also used: <b>${Number(c.leavePerMonth ?? 2)}</b> paid leave days a month in payroll and a doctor's certificate for sick leave above <b>${Number(c.sickCertAfter) || 1}</b> day — change these in HR rules.</p></div>`; }
   function dlgFor(k) { const isNew = k === '+', t = lpT(isNew ? { k: '', name: '', days: 0 } : ltypes().find(x => x.k === k) || {}), cap = Number((C().leaveCarry || { EL: 30 })[t.k]) || 0;
@@ -8816,7 +8818,7 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     dlg(isNew ? '🌴 New leave type' : `🌴 ${esc(t.name)}`, `<div class="grid2"><label>Name<input id="lp_n" value="${esc(t.name)}" placeholder="e.g. Maternity leave"></label><label>Short code<input id="lp_k" value="${esc(t.k)}" maxlength="4" ${isNew ? '' : 'disabled'} placeholder="e.g. ML"></label>
       <label>Days a year<input type="number" id="lp_d" min="0" step="0.5" value="${Number(t.days) || 0}"></label><label>When are they given<select id="lp_c"><option value="year" ${t.credit !== 'month' ? 'selected' : ''}>All on 1 January</option><option value="month" ${t.credit === 'month' ? 'selected' : ''}>A share every month</option></select></label></div>
       <h4>Who can use it</h4>${ck('lp_pr', t.prorata, 'New joiners get less in their first year', 'Counted from the month they join. Joining after the 15th starts from the next month.')}${ck('lp_pb', !t.probOK, 'Only after probation is confirmed')}
-      <h4>How it is taken</h4>${ck('lp_h', t.half, 'Half days allowed')}<div class="grid2"><label>Most days at a time (0 = no limit)<input type="number" id="lp_m" min="0" value="${Number(t.maxAt) || 0}"></label><label>Apply at least … days before (0 = any time)<input type="number" id="lp_no" min="0" value="${Number(t.notice) || 0}"></label></div>
+      <h4>How it is taken</h4>${ck('lp_h', t.half, 'Half days allowed')}<div class="grid2"><label>Most days at a time (0 = no limit)<input type="number" id="lp_m" min="0" value="${Number(t.maxAt) || 0}"></label><label>Apply at least … days before (0 = any time)<input type="number" id="lp_no" min="0" value="${Number(t.notice) || 0}"></label><label>Can it be applied in advance?<select id="lp_w"><option value="any">Yes — past, today or future dates</option><option value="sameday" ${t.when === 'sameday' ? 'selected' : ''}>No — only on the day or after (e.g. sick leave)</option></select></label></div>
       <label>When someone asks for more than their balance<select id="lp_o"><option value="lop" ${t.over !== 'block' ? 'selected' : ''}>Allow — the extra days are loss of pay</option><option value="block" ${t.over === 'block' ? 'selected' : ''}>Don't allow the request</option></select></label>
       <h4>Year-end and exit</h4><div class="grid2"><label>Carry to next year, up to (0 = lapses)<input type="number" id="lp_cf" min="0" value="${cap}"></label></div>${ck('lp_en', t.encash, 'Pay out unused days in the final settlement')}
       ${isNew ? '' : ck('lp_off', t.off, 'Turn off', 'Staff can no longer apply for it. Past leave stays in reports.')}`,
@@ -8832,7 +8834,7 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     const sv = ev.target.closest('[data-lpsave]'); if (!sv) return; const isNew = sv.dataset.lpsave === '+', name = $('#lp_n').value.trim(), k = (isNew ? $('#lp_k').value : sv.dataset.lpsave).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!name) return toast('Enter the leave name', true); if (!k) return toast('Enter a short code, e.g. ML', true); if (isNew && ltypes().some(t => t.k === k)) return toast(`The code ${k} is already used`, true);
     const num = id => Math.max(0, Number($('#' + id).value) || 0);
-    const t = { ...(ltypes().find(x => x.k === k) || {}), k, name, days: r05(num('lp_d')), credit: $('#lp_c').value, prorata: $('#lp_pr').checked, probOK: !$('#lp_pb').checked, half: $('#lp_h').checked, maxAt: num('lp_m'), notice: Math.round(num('lp_no')), over: $('#lp_o').value, encash: $('#lp_en').checked, off: $('#lp_off')?.checked || false };
+    const t = { ...(ltypes().find(x => x.k === k) || {}), k, name, days: r05(num('lp_d')), credit: $('#lp_c').value, prorata: $('#lp_pr').checked, probOK: !$('#lp_pb').checked, half: $('#lp_h').checked, maxAt: num('lp_m'), notice: Math.round(num('lp_no')), when: $('#lp_w')?.value || 'any', over: $('#lp_o').value, encash: $('#lp_en').checked, off: $('#lp_off')?.checked || false };
     const T = isNew ? [...ltypes(), t] : ltypes().map(x => x.k === k ? t : x);
     sv.disabled = true; try { await saveSettings({ leaveTypes: T, leaveCarry: { EL: 30, ...(C().leaveCarry || {}), [k]: num('lp_cf') } }); closeDlg(); toast('🌴 Leave policy saved'); render(); } catch (er) { toast(errMsg(er), true); sv.disabled = false; } });
   const _sp = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _sp(...a); if (typeof h !== 'string' || typeof coAdmOnly === 'function' && coAdmOnly() || !isAdmin()) return h; if (!S.probMap && window.probLoad) await probLoad(); const k = h.lastIndexOf('</div>'); return k > 0 ? h.slice(0, k) + card() + h.slice(k) : h + card(); };
@@ -9442,4 +9444,6 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
       return Math.min(days, Math.max(a, x)); } catch { return 0; } };
   const _cl = chainLine; chainLine = function (r) { const h = _cl.apply(this, arguments); return r && Number(r.unpaid) > 0 && r.from_date ? `<span class="chip crit" title="Over the leave balance or the paid-leave limit for the month">💸 ${r.unpaid} day${Number(r.unpaid) === 1 ? '' : 's'} unpaid</span> ` + h : h; };
 }
+/* LEAVE-MID: HR picks how the joining month counts */
+document.addEventListener('change', async e => { if (e.target.id !== 'lpMid') return; try { await saveSettings({ lpMid: e.target.value }); toast('✓ Saved — leave balances follow straight away'); } catch (er) { toast(errMsg(er), true); } });
 </script></body></html>
