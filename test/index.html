@@ -9415,4 +9415,8 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   /* Profile: interns see their internship dates */
   const _pf = VIEWS.profile; VIEWS.profile = async (...a) => { const h = await _pf(...a); if (typeof h !== 'string' || !isInt(S.me)) return h; let r = null; try { r = (await q(sb.from('internships').select('*').eq('employee_id', S.me.id)))[0]; } catch { } if (!r) return h; const c = `<div class="card"><h3>🎓 Internship</h3><p>${r.start_date ? fmtD(r.start_date) + ' – ' : 'Until '}<b>${fmtD(r.end_date)}</b>${r.college ? ' · ' + esc(r.college) : ''}${r.course ? ' · ' + esc(r.course) : ''}</p><p class="small muted">Your ORBIS login stops after the end date unless HR extends it.</p></div>`; const k = h.indexOf('<div class="card', h.indexOf('pfhead') + 10); return k > 0 ? h.slice(0, k) + c + h.slice(k) : h + c; };
 }
+
+/* COMPANY HR on ORBIS Settings: shared rules (HR rules etc.) can only be changed by the main HR / MD, so company HR sees only the computer boxes */
+{ const _vsK = VIEWS.setup; VIEWS.setup = async function () { const h = await _vsK.apply(this, arguments); if (typeof h !== 'string' || typeof coAdmOnly !== 'function' || !coAdmOnly()) return h;
+  try { const box = document.createElement('div'); box.innerHTML = h; box.querySelectorAll('.card').forEach(c => { const t = (c.querySelector('h3')?.textContent || ''); if (!/computer/i.test(t) || /backup/i.test(t)) c.remove(); }); return box.innerHTML; } catch { return h; } }; }
 </script></body></html>
