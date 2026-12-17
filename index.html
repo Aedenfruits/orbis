@@ -4895,9 +4895,9 @@ function chainCur(r) { const ch = r.chain || [], s = r.step || 0; return s < ch.
 function isDHeadOf(emp) { const d = empById(emp)?.dept; return !!d && emp !== S.me?.id && (S.heads || []).some(h => h.employee_id === S.me?.id && h.dept === d); }
 function chainMine(r) { if (r.status !== 'pending') return false; const ch = r.chain || []; if (!ch.length) return true; const c = chainCur(r); return c === S.me.id || (isAdmin() && (r.step || 0) >= ch.length) || isDHeadOf(r.employee_id); }
 function chainLine(r) {
-const ch = r.chain || []; if (!ch.length) return ''; const dh = (S.heads || []).find(x => x.dept === empById(r.employee_id)?.dept)?.employee_id, s = r.step || 0, hrF = C().hrFinal !== false && (flowFixed(r.employee_id, ch) || !ch.some(id => empById(id)?.access === 'md' || id === dh)), done = r.status !== 'pending', rej = r.status === 'rejected';
-const steps = ch.map((id, i) => ({ n: (empById(id)?.name || '?').split(' ')[0], st: i < s ? 'ok' : (i === s && !done) ? 'now' : (done && !rej) ? 'ok' : 'todo' }));
-if (hrF) steps.push({ n: 'HR', st: done ? (rej ? 'todo' : 'ok') : s >= ch.length ? 'now' : 'todo' });
+const ch = r.chain || []; if (!ch.length) return ''; const dh = (S.heads || []).find(x => x.dept === empById(r.employee_id)?.dept)?.employee_id, s = r.step || 0, hrF = C().hrFinal !== false && (flowFixed(r.employee_id, ch) || !ch.some(id => empById(id)?.access === 'md' || id === dh)), can = r.status === 'cancelled', done = r.status !== 'pending' && !can, rej = r.status === 'rejected'; /* cancelled: only the approvals really given are ticked */
+const steps = ch.map((id, i) => ({ n: (empById(id)?.name || '?').split(' ')[0], st: i < s ? 'ok' : (i === s && !done && !can) ? 'now' : (done && !rej) ? 'ok' : 'todo' }));
+if (hrF) steps.push({ n: 'HR', st: done ? (rej ? 'todo' : 'ok') : can ? 'todo' : s >= ch.length ? 'now' : 'todo' });
 if (rej) { const by = (r.trail || []).slice(-1)[0]?.by; const k = steps.findIndex(x => x.st === 'now' || x.st === 'todo'); if (k >= 0) steps[k] = { n: by ? (empById(by)?.name || 'HR').split(' ')[0] : steps[k].n, st: 'no' }; }
 return `<div class="chainln">${steps.map(x => `<span class="cs ${x.st}">${x.st === 'ok' ? '✓' : x.st === 'now' ? '⏳' : x.st === 'no' ? '✕' : '○'} ${esc(x.n)}</span>`).join('<i>›</i>')}</div>`;
 }
