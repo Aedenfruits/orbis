@@ -1386,9 +1386,9 @@ const left = cfg.filter(b => !taken.includes(b.k));
 if (!S.brPick) return `<div class="card brk">${left.length ? `<button class="btn wide brtake" id="bOpen">☕ Take a break <small>${left.map(b => `${esc(b.name)} ${b.min}m${brWinTxt(b) ? ' (' + brWinTxt(b) + ')' : ''}`).join(' · ')} left today</small></button>` : '<p class="small muted center">All breaks used for today.</p>'}
 ${S.breaks.length ? `<div class="small muted" style="margin-top:8px">${S.breaks.map(b => `${esc((cfg.find(x => x.k === b.kind) || {}).name || b.kind)} ${hm12(b.start_at)}–${hm12(b.end_at)} (${fmtMS(minsX(b.start_at, b.end_at))})`).join(' · ')}</div>` : ''}
 <button class="btn sm" id="xOpen" style="margin-top:10px">⏱ Request extra break</button></div>`;
-const sel = S.brSel || left.find(brOpen)?.k || '';
+const sel = S.brSel || left.find(b => brOpen(b) || (window.lbOk && lbOk(b)))?.k || '';
 return `<div class="card brk"><div class="row"><b>Which break?</b><button class="btn sm" id="bCancel">✕</button></div>
-<div class="brlist">${cfg.map(b => `<button class="btn brbtn ${sel === b.k ? 'sel' : ''}" data-k="${b.k}" ${taken.includes(b.k) || !brOpen(b) ? 'disabled' : ''}><b>${esc(b.name)}</b><small>${taken.includes(b.k) ? 'taken' : b.min + ' min'}${brWinTxt(b) ? ' · ' + brWinTxt(b) : ''}</small></button>`).join('')}</div>
+<div class="brlist">${cfg.map(b => `<button class="btn brbtn ${sel === b.k ? 'sel' : ''}" data-k="${b.k}" ${taken.includes(b.k) || !(brOpen(b) || (window.lbOk && lbOk(b))) ? 'disabled' : ''}><b>${esc(b.name)}</b><small>${taken.includes(b.k) ? 'taken' : b.min + ' min'}${window.lbOk && lbOk(b) && !brOpen(b) ? ' · approved late' : brWinTxt(b) ? ' · ' + brWinTxt(b) : ''}</small></button>`).join('')}</div>${window.lbAsk ? cfg.map(b => lbAsk(b, taken)).join('') : ''}
 ${sel ? `<button class="btn pri wide" id="bStart" data-k="${sel}">▶ Start break</button>` : `<p class="small muted center">No break is open right now. ${left.map(b => `${esc(b.name)}: ${brWinTxt(b)}`).join(' · ')}</p>`}</div>`;
 }
 function startTicker() {
@@ -3954,7 +3954,7 @@ const _astChipsIns = astChips; astChips = function () { const c = _astChipsIns()
 /* VCHK: every open ORBIS window checks for a newer version (every 3 min, and whenever it is opened again) and refreshes itself quietly at a safe moment */
 (() => { const cur = +(document.querySelector('meta[name="orbis-build"]')?.content || 0); if (!cur || location.pathname.startsWith('/test')) return; let busy = false, last = 0;
 const chk = async force => { if (busy || document.hidden || !navigator.onLine) return; if (!force && Date.now() - last < 150000) return; busy = true; last = Date.now();
-try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="1797484964(\d+)"/) || [])[1]) || 0;
+try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="1797495396(\d+)"/) || [])[1]) || 0;
 if (nb > cur) { try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch { } try { sessionStorage.removeItem('orbis.updAt'); } catch { } S.autoUpd = false; updBar(); } } catch { } finally { busy = false; } };
 setInterval(() => chk(), 180000); let act = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, () => { act = Date.now(); }, { capture: true, passive: true }));
 setInterval(() => { if (!S.autoUpd || document.hidden || Date.now() - act < 60000) return; if (document.querySelector('dialog[open]') || document.activeElement?.matches?.('input,textarea,select') || S.busy || document.body.className === 'auth' || S.inWelcome) return; try { sessionStorage.setItem('orbis.updAt', Date.now()); } catch { } hardRefresh(); }, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(true); }); addEventListener('focus', () => chk()); setTimeout(() => chk(true), 20000); })();
@@ -9419,4 +9419,24 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
 /* COMPANY HR on ORBIS Settings: shared rules (HR rules etc.) can only be changed by the main HR / MD, so company HR sees only the computer boxes */
 { const _vsK = VIEWS.setup; VIEWS.setup = async function () { const h = await _vsK.apply(this, arguments); if (typeof h !== 'string' || typeof coAdmOnly !== 'function' || !coAdmOnly()) return h;
   try { const box = document.createElement('div'); box.innerHTML = h; box.querySelectorAll('.card').forEach(c => { const t = (c.querySelector('h3')?.textContent || ''); if (!/computer/i.test(t) || /backup/i.test(t)) c.remove(); }); return box.innerHTML; } catch { return h; } }; }
+
+/* LATE-BREAK: missed the lunch time (e.g. after 2 PM)? ask the manager; once approved the break can start */
+{ const lbOk = b => (S.lbMine || []).some(x => x.kind === b.k && x.status === 'approved');
+  window.lbOk = lbOk;
+  const brPast = b => b.to && hm(new Date()) >= b.to;
+  window.lbAsk = (b, taken) => { if (taken.includes(b.k) || !brPast(b) || lbOk(b)) return ''; const r = (S.lbMine || []).find(x => x.kind === b.k);
+    if (r?.status === 'pending') return `<p class="small center" style="margin:8px 0 0">⏳ Late ${esc(b.name.toLowerCase())} asked — waiting for ${esc(empById(S.me.reports_to)?.name?.split(' ')[0] || 'your manager')}</p>`;
+    return `<button class="btn wide" data-lbask="${b.k}" style="margin-top:8px">🍽 Missed ${esc(b.name.toLowerCase())} time? Ask ${esc(empById(S.me.reports_to)?.name?.split(' ')[0] || 'manager')}${r?.status === 'rejected' ? ' again' : ''}</button>`; };
+  const _pu = VIEWS.punch; VIEWS.punch = async (...a) => { try { S.lbMine = await q(sb.from('late_breaks').select('*').eq('employee_id', S.me.id).eq('day', todayStr())); } catch { S.lbMine = S.lbMine || []; } return _pu(...a); };
+  const _tm = VIEWS.team; VIEWS.team = async (...a) => { const h = await _tm(...a); if (typeof h !== 'string') return h; let P = [];
+    try { P = (await q(sb.from('late_breaks').select('*').eq('status', 'pending').eq('day', todayStr()))).filter(x => x.employee_id !== S.me.id && empById(x.employee_id) && coVisId(x.employee_id)); } catch { }
+    if (!P.length) return h; const cfg = brCfg();
+    const card = `<div class="card" id="lbCard"><h3>🍽 Late break requests (${P.length})</h3><p class="small muted">They missed the break time today. Approve and they can start the break now.</p><div class="list">${P.map(x => { const e = empById(x.employee_id), b = cfg.find(c => c.k === x.kind) || { name: x.kind, min: '' };
+      return `<div class="li" style="flex-wrap:wrap;gap:8px">${avatarHTML(e, 'sm')}<div class="grow" style="min-width:0;flex:1 1 200px"><span style="font-weight:700">${esc(e.name)}</span> <span class="small muted">${esc(e.code || '')}</span><div class="small muted">${esc(b.name)} ${b.min ? b.min + ' min' : ''}${b.to ? ' · time was ' + brWinTxt(b) : ''} · asked ${hm12(x.created_at)}${x.reason ? ' · ' + esc(x.reason) : ''}</div></div><button class="btn sm" data-lbd="0" data-id="${x.id}">Reject</button><button class="btn sm pri" data-lbd="1" data-id="${x.id}">Approve</button></div>`; }).join('')}</div></div>`;
+    const k = h.indexOf('<div class="card'); return k >= 0 ? h.slice(0, k) + card + h.slice(k) : h + card; };
+  document.addEventListener('click', async ev => {
+    const a = ev.target.closest('[data-lbask]'); if (a) { const b = brCfg().find(x => x.k === a.dataset.lbask); dlg(`🍽 Late ${esc(b.name.toLowerCase())} break`, `<p class="small muted">The ${esc(b.name.toLowerCase())} time (${brWinTxt(b)}) is over. Your manager can allow it for today.</p><label>Reason<input id="lbR" maxlength="140" placeholder="e.g. Customer meeting till 2:30"></label>`, `<button class="btn pri" id="lbGo" data-k="${b.k}">Send to manager</button>`); return; }
+    const g = ev.target.closest('#lbGo'); if (g) { g.disabled = true; try { await rpc('late_break_ask', { p_kind: g.dataset.k, p_reason: $('#lbR').value.trim() }); closeDlg(); toast('Asked your manager'); render(); } catch (er) { toast(errMsg(er), true); g.disabled = false; } return; }
+    const d = ev.target.closest('[data-lbd]'); if (d) { d.disabled = true; try { await rpc('late_break_decide', { p_id: d.dataset.id, p_ok: d.dataset.lbd === '1' }); toast(d.dataset.lbd === '1' ? '✓ Approved — they can start the break' : 'Rejected'); render(); } catch (er) { toast(errMsg(er), true); d.disabled = false; } } });
+}
 </script></body></html>
