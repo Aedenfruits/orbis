@@ -3954,7 +3954,7 @@ const _astChipsIns = astChips; astChips = function () { const c = _astChipsIns()
 /* VCHK: every open ORBIS window checks for a newer version (every 3 min, and whenever it is opened again) and refreshes itself quietly at a safe moment */
 (() => { const cur = +(document.querySelector('meta[name="orbis-build"]')?.content || 0); if (!cur || location.pathname.startsWith('/test')) return; let busy = false, last = 0;
 const chk = async force => { if (busy || document.hidden || !navigator.onLine) return; if (!force && Date.now() - last < 150000) return; busy = true; last = Date.now();
-try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="1797495396(\d+)"/) || [])[1]) || 0;
+try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="1797498685(\d+)"/) || [])[1]) || 0;
 if (nb > cur) { try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch { } try { sessionStorage.removeItem('orbis.updAt'); } catch { } S.autoUpd = false; updBar(); } } catch { } finally { busy = false; } };
 setInterval(() => chk(), 180000); let act = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, () => { act = Date.now(); }, { capture: true, passive: true }));
 setInterval(() => { if (!S.autoUpd || document.hidden || Date.now() - act < 60000) return; if (document.querySelector('dialog[open]') || document.activeElement?.matches?.('input,textarea,select') || S.busy || document.body.className === 'auth' || S.inWelcome) return; try { sessionStorage.setItem('orbis.updAt', Date.now()); } catch { } hardRefresh(); }, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(true); }); addEventListener('focus', () => chk()); setTimeout(() => chk(true), 20000); })();
@@ -9348,7 +9348,7 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   const GS = {
   'HR rules': ['Grace minutes, half day, late cut, extra time, leave per month, payroll start month and notice periods.', ['Change a number and press Save.', 'Late half day: choose off, a fixed time, or hours late.'], ['These rules drive attendance and payroll.']],
   'This computer': ['Registers this computer as an office computer.', ['Open on the office computer and register it.'], []],
-  'Registered computers': ['Office computers allowed for punching.', ['Remove one that is no longer used.'], []],
+  'Registered computers': ['Office computers allowed for punching and breaks.', ['Remove one that is no longer used.', 'If a browser clears its saved data, ORBIS registers the person\'s computer again by itself when they sign in on the office internet (switch at the top of this box).'], []],
   'Office location': ['Where each office is on the map, and how close staff must be to punch.', ['Set the pin and the distance.', 'Use the median of real punches if the pin is off.'], []],
   'Office internet': ['Office internet addresses that count as "at office".', ['Add each office address.'], []],
   'Holidays': ['Company holidays for each office.', ['Add the date and name; pick the office.'], ['Holidays are not counted as absent or leave.']],
@@ -9439,5 +9439,26 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     const a = ev.target.closest('[data-lbask]'); if (a) { const b = brCfg().find(x => x.k === a.dataset.lbask); dlg(`🍽 Late ${esc(b.name.toLowerCase())} break`, `<p class="small muted">The ${esc(b.name.toLowerCase())} time (${brWinTxt(b)}) is over. Your manager can allow it for today.</p><label>Reason<input id="lbR" maxlength="140" placeholder="e.g. Customer meeting till 2:30"></label>`, `<button class="btn pri" id="lbGo" data-k="${b.k}">Send to manager</button>`); return; }
     const g = ev.target.closest('#lbGo'); if (g) { g.disabled = true; try { await rpc('late_break_ask', { p_kind: g.dataset.k, p_reason: $('#lbR').value.trim() }); closeDlg(); toast('Asked your manager'); render(); } catch (er) { toast(errMsg(er), true); g.disabled = false; } return; }
     const d = ev.target.closest('[data-lbd]'); if (d) { d.disabled = true; try { await rpc('late_break_decide', { p_id: d.dataset.id, p_ok: d.dataset.lbd === '1' }); toast(d.dataset.lbd === '1' ? '✓ Approved — they can start the break' : 'Rejected'); render(); } catch (er) { toast(errMsg(er), true); d.disabled = false; } } });
+}
+/* DEV-RESTORE: a browser that wipes its saved data (e.g. "clear on close") no longer loses the computer — on the office internet ORBIS gets it back by itself */
+{ let busy = null, said = false;
+  const can = () => S.me && !onMobile() && !(typeof isDev === 'function' && isDev()) && !S.me.no_punch && C().devAuto !== 'off';
+  window.devRestore = async function () { if (!can()) return false; if (busy) return busy;
+    busy = (async () => { try { const d = await rpc('device_restore'); if (!d || !d.token) return false; const { token, restored, ...info } = d;
+      lsSet('device', token); lsSet('devCache', { tok: token, d: info }); lsSet('devKind', info.kind); S.device = { ...info, token };
+      if (!said) { said = true; setTimeout(() => toast(`🖥️ ORBIS recognised this computer again · ${info.name || ''}`), 600); } return true; } catch { return false; } finally { setTimeout(() => { busy = null; }, 0); } })();
+    return busy; };
+  const _lc = loadCore; loadCore = async function (...a) { const r = await _lc.apply(this, a); try { if (can() && !S.device) await devRestore(); } catch { } return r; };
+  const _sa = stationAction; stationAction = async function (kind, arg) {
+    try { if (can() && !(kind === 'punch' && typeof phonePunch === 'function' && phonePunch())) { const d = S.device;
+      if (!d || !lsGet('device', null) || (d.kind === 'own' && d.owner && S.me && d.owner !== S.me.id)) await devRestore(); } } catch { }
+    return _sa.apply(this, arguments); };
+}
+/* DEV-RESTORE switch for HR in Settings → Registered computers */
+{ const _su = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _su(...a); if (typeof h !== 'string' || !isAdmin()) return h;
+    const k = h.indexOf('<h3>Registered computers'); if (k < 0) return h; const e = h.indexOf('</h3>', k) + 5;
+    const sw = `<label class="small" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px"><input type="checkbox" data-devauto ${C().devAuto === 'off' ? '' : 'checked'} style="width:auto;margin-top:2px"><span><b>Recognise computers again automatically</b> — if a browser clears its saved data, the person's computer is registered again by itself when they sign in on the office internet. No need to ask HR.</span></label>`;
+    return h.slice(0, e) + sw + h.slice(e); };
+  document.addEventListener('change', async ev => { const c = ev.target.closest('[data-devauto]'); if (!c) return; try { await saveSettings({ devAuto: c.checked ? 'on' : 'off' }); toast(c.checked ? '✓ Computers are recognised again automatically' : 'Automatic recognition turned off'); } catch (er) { toast(errMsg(er), true); c.checked = !c.checked; } });
 }
 </script></body></html>
