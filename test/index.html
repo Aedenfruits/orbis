@@ -1154,7 +1154,7 @@ try { await Promise.race([loadCore(), new Promise((_, j) => setTimeout(() => j(n
 const authBad = /JWT|No suitable key|wrong key type|invalid.*token|token.*expired|401|not authorized|refresh token/i.test(String(e?.message || e) + ' ' + (e?.code || '') + ' ' + (e?.status || ''));
 if (!authBad) return renderFatal(e);
 try { const { error } = await sb.auth.refreshSession(); if (error) throw error; await loadCore(); }
-catch (e2) { if (!navigator.onLine || /fetch|network|load failed|timed? ?out|abort|5\d\d|retryable/i.test(String(e2?.message || e2) + ' ' + (e2?.status || '') + ' ' + (e2?.name || ''))) return renderFatal(e2); try { await sb.auth.signOut({ scope: 'local' }); } catch { } try { localStorage.removeItem('orbis.auth'); } catch { } S.session = null; await INTRO; return renderLogin(); } }
+catch (e2) { if (!navigator.onLine || /fetch|network|load failed|timed? ?out|abort|5\d\d|retryable/i.test(String(e2?.message || e2) + ' ' + (e2?.status || '') + ' ' + (e2?.name || ''))) return renderFatal(e2); { let ok = false; try { await new Promise(r => setTimeout(r, 2500)); const { error: e3 } = await sb.auth.refreshSession(); if (!e3) { await loadCore(); ok = true; } } catch { } if (ok) return boot(); } try { localStorage.setItem('orbis.lastOut', JSON.stringify({ at: new Date().toISOString(), why: 'login expired: ' + String(e2?.message || e2).slice(0, 160), uid: S.session?.user?.id || '' })); } catch { } try { await sb.auth.signOut({ scope: 'local' }); } catch { } try { localStorage.removeItem('orbis.auth'); } catch { } S.session = null; await INTRO; return renderLogin(); } }
 if (!S.me) {
 let need = false; try { need = await rpc('needs_setup'); } catch { }
 if (need) return renderSetup();
@@ -4713,10 +4713,10 @@ try { await authFresh(); } catch { }
 if (sessOff() || sessBusy || !navigator.onLine) return; sessBusy = true;
 try { const mine = lsGet(sessKey(), ''); const { data: r, error: re } = await sb.from('active_sessions').select('sid,device').eq('employee_id', S.me.id).eq('kind', sessKind()).maybeSingle(); if (re) return;
 if (!r || !mine) { S.freshLogin = true; await sessClaim(); return; }
-if (r.sid !== mine) { const k = sessKind(); lsSet(sessKey(), ''); await signOut(); renderLogin(`You were signed out because your account was opened on another ${k === 'mobile' ? 'phone' : 'computer'}${r.device ? ` (${r.device})` : ''}. Each person can use ORBIS on one phone and one computer.`); }
+if (r.sid !== mine) { const k = sessKind(); lsSet(sessKey(), ''); try { localStorage.setItem('orbis.lastOut', JSON.stringify({ at: new Date().toISOString(), why: 'opened on another ' + (k === 'mobile' ? 'phone' : 'computer') + ': ' + (r.device || ''), uid: S.session?.user?.id || '' })); } catch { } await signOut(); renderLogin(`You were signed out because your account was opened on another ${k === 'mobile' ? 'phone' : 'computer'}${r.device ? ` (${r.device})` : ''}. Each person can use ORBIS on one phone and one computer.`); }
 } catch { } finally { sessBusy = false; }
 }
-const _bootSess = boot; boot = async function () { const r = await _bootSess.apply(this, arguments); sessClaim(); return r; };
+const _bootSess = boot; boot = async function () { const r = await _bootSess.apply(this, arguments); sessClaim(); try { const lo = JSON.parse(localStorage.getItem('orbis.lastOut') || 'null'); if (lo && S.me) { localStorage.removeItem('orbis.lastOut'); logErr('signout', `${lo.at} · ${lo.why} · ${sessDevice()}`); } } catch { } return r; };
 setInterval(() => { if (document.visibilityState === 'visible') sessCheck(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sessCheck(); });
 { const u = new URL(location.href), hs = location.hash;
