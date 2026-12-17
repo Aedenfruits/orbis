@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1797482881"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="en"><head><script>try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1797484964"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -3802,7 +3802,7 @@ const _astChipsIns = astChips; astChips = function () { const c = _astChipsIns()
 /* VCHK: every open ORBIS window checks for a newer version (every 3 min, and whenever it is opened again) and refreshes itself quietly at a safe moment */
 (() => { const cur = +(document.querySelector('meta[name="orbis-build"]')?.content || 0); if (!cur || location.pathname.startsWith('/test')) return; let busy = false, last = 0;
 const chk = async force => { if (busy || document.hidden || !navigator.onLine) return; if (!force && Date.now() - last < 150000) return; busy = true; last = Date.now();
-try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="1797482881(\d+)"/) || [])[1]) || 0;
+try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="1797484964(\d+)"/) || [])[1]) || 0;
 if (nb > cur) { try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch { } try { sessionStorage.removeItem('orbis.updAt'); } catch { } S.autoUpd = false; updBar(); } } catch { } finally { busy = false; } };
 setInterval(() => chk(), 180000); let act = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, () => { act = Date.now(); }, { capture: true, passive: true }));
 setInterval(() => { if (!S.autoUpd || document.hidden || Date.now() - act < 60000) return; if (document.querySelector('dialog[open]') || document.activeElement?.matches?.('input,textarea,select') || S.busy || document.body.className === 'auth' || S.inWelcome) return; try { sessionStorage.setItem('orbis.updAt', Date.now()); } catch { } hardRefresh(); }, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(true); }); addEventListener('focus', () => chk()); setTimeout(() => chk(true), 20000); })();
@@ -8539,17 +8539,18 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
 .hubt .hubn{margin-top:auto;font-size:12px;font-weight:700;color:var(--pink,#e01664)}
 .hubbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hubbar b{font-size:18px}
 .hubq{max-width:360px}.hubwrap[hidden],.hubbar[hidden],.hubt[hidden],#main .stack>.card[hidden]{display:none!important}@media (max-width:600px){.hubgrid{grid-template-columns:1fr 1fr;gap:10px}.hubt{padding:14px;min-height:92px}.hubt b{font-size:14.5px}.hubt small{font-size:11.5px}}</style>`);
-  const title = c => (c.querySelector('h3')?.textContent || '').replace(/[^\p{L}\p{N}()·&,\- ]/gu, '').replace(/\s+/g, ' ').trim();
+  const title = c => { const h = c.querySelector('h3'); let x = ''; if (h) h.childNodes.forEach(n => { if (!(n.classList && n.classList.contains('gdb'))) x += n.textContent; }); return x; }; const title0 = c => (c.querySelector('h3')?.textContent || '').replace(/[^\p{L}\p{N}()·&,\- ]/gu, '').replace(/\s+/g, ' ').trim();
+  const titleC = c => title(c).replace(/[^\p{L}\p{N}()·&,\- ]/gu, '').replace(/\s+/g, ' ').trim();
   const desc = c => (c.querySelector('p.small, p.muted, .small.muted')?.textContent || '').replace(/\s+/g, ' ').trim();
-  function show(st) { const cards = [...st.querySelectorAll(':scope > .card')], sel = S.hubT && cards.find(c => title(c) === S.hubT);
+  function show(st) { const cards = [...st.querySelectorAll(':scope > .card')], sel = S.hubT && cards.find(c => titleC(c) === S.hubT);
     const grid = st.querySelector(':scope > .hubwrap'), bar = st.querySelector(':scope > .hubbar');
-    cards.forEach(c => c.hidden = !sel || c !== sel); grid.hidden = !!sel; bar.hidden = !sel; if (sel) { bar.querySelector('b').textContent = title(sel); } }
+    cards.forEach(c => c.hidden = !sel || c !== sel); grid.hidden = !!sel; bar.hidden = !sel; if (sel) { bar.querySelector('b').textContent = titleC(sel); } }
   function hub() { if (S.view !== 'setup') return; const st = document.querySelector('#main .stack'); if (!st || st.dataset.hub) return;
     const cards = [...st.querySelectorAll(':scope > .card')]; if (cards.length < 3) return; st.dataset.hub = '1';
-    const tiles = cards.map(c => { const t = title(c) || 'Settings', d = desc(c), m = t.match(/\(([^)]*)\)\s*$/);
+    const tiles = cards.map(c => { const t = titleC(c) || 'Settings', d = desc(c), m = t.match(/\(([^)]*)\)\s*$/);
       return `<button type="button" class="hubt" data-hubt="${esc(t)}"><b>${esc(t.replace(/\s*\([^)]*\)\s*$/, ''))}</b>${d ? `<small>${esc(d)}</small>` : ''}${m ? `<span class="hubn">${esc(m[1])}</span>` : ''}</button>`; }).join('');
     cards[0].insertAdjacentHTML('beforebegin', `<div class="hubwrap stack"><input class="hubq" type="search" placeholder="🔍 Find a setting…" data-hubq="1"><div class="hubgrid">${tiles}</div></div><div class="hubbar" hidden><button type="button" class="btn sm" data-hubt="">‹ All settings</button><b></b></div>`);
-    if (S.hubT && !cards.some(c => title(c) === S.hubT)) S.hubT = '';
+    if (S.hubT && !cards.some(c => titleC(c) === S.hubT)) S.hubT = '';
     show(st); }
   window.setupHub = hub;
   document.addEventListener('click', e => { const t = e.target.closest('[data-hubt]'); if (!t) return; S.hubT = t.dataset.hubt; const st = t.closest('.stack.narrow') || document.querySelector('#main .stack'); if (st) show(st.dataset.hub ? st : document.querySelector('#main .stack')); window.scrollTo({ top: 0 }); document.querySelector('#main')?.scrollTo?.({ top: 0 }); });
