@@ -9470,4 +9470,17 @@ document.addEventListener('change', async e => { if (e.target.id !== 'lpMid') re
 }
 /* PB-TILE: long "+5h 16m extra" / "late" notes wrap inside their tile on narrow phones instead of spilling out */
 document.head.insertAdjacentHTML('beforeend', '<style id="pbtilefix">@media (max-width:440px){.pbdf{white-space:normal;line-height:1.2}}</style>');
+/* PHOTO-CACHE: staff photos are kept on the phone/computer, so pages open with faces already showing instead of popping in one by one */
+{ const CN = 'orbis-photos-v1', key = k => location.origin + '/__photo/' + encodeURIComponent(k), ok = () => 'caches' in window;
+  const _pu = photoUrl, inF = {}; photoUrl = function (e) { if (!e || !e.photo_at) return Promise.resolve(null); const k = e.id + '@' + e.photo_at; if (S.photoUrl[k]) return Promise.resolve(S.photoUrl[k]); return inF[k] || (inF[k] = one(e, k).finally(() => { delete inF[k]; })); };
+  async function one(e, k) {
+    if (ok()) { try { const r = await (await caches.open(CN)).match(key(k)); if (r) return (S.photoUrl[k] = URL.createObjectURL(await r.blob())); } catch { } }
+    const u = await _pu(e); if (u && ok()) { try { const b = await (await fetch(u)).blob(); await (await caches.open(CN)).put(key(k), new Response(b, { headers: { 'Content-Type': 'image/jpeg' } })); } catch { } } return u; };
+  window.photoWarm = async () => { if (!ok() || !S.emps) return; try { const c = await caches.open(CN); await Promise.all(S.emps.filter(e => e.photo_at).map(async e => { const k = e.id + '@' + e.photo_at; if (S.photoUrl[k]) return; const r = await c.match(key(k)); if (r) S.photoUrl[k] = URL.createObjectURL(await r.blob()); })); } catch { } };
+  const _lc = loadCore; loadCore = async function (...a) { const r = await _lc.apply(this, a); try { await Promise.race([photoWarm(), new Promise(z => setTimeout(z, 400))]); } catch { } return r; };
+  /* old photos (changed since) are cleared once a day */
+  setTimeout(async () => { if (!ok() || !S.emps) return; try { if (lsGet('phCacheClean', '') === todayStr()) return; lsSet('phCacheClean', todayStr()); const c = await caches.open(CN), live = new Set(S.emps.filter(e => e.photo_at).map(e => key(e.id + '@' + e.photo_at))); for (const r of await c.keys()) if (!live.has(r.url)) await c.delete(r); } catch { } }, 20000);
+}
+/* CALM-LOAD: a page that loads quickly no longer blinks (dimming starts only if loading takes longer than a third of a second, and is softer) */
+document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{animation:pmDim2 .2s ease .35s both!important}@keyframes pmDim2{from{opacity:1}to{opacity:.72}}</style>');
 </script></body></html>
