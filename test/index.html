@@ -5093,10 +5093,11 @@ const puLbl = k => (IMP_COLS.find(c => c[0] === k) || [k, k])[1].replace(/ \((.*
 const puHint = k => (IMP_COLS.find(c => c[0] === k) || [])[4] || '';
 const PU_OPTS = { gender: ['Male', 'Female', 'Other'], marital: ['Single', 'Married', 'Divorced', 'Widowed'], blood: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] };
 function puMissing(p) { return PU_NEED.filter(k => !String(p?.[k] ?? '').trim()); }
+const PU_BANK = ['bank', 'acct', 'ifsc']; /* HR collects bank details directly — staff are not asked */
 function myDetailsCard() {
-const m = S.me.info_missing || [];
+const m = (S.me.info_missing || []).filter(k => !PU_BANK.includes(k));
 return `<div class="card"><div class="row"><h3>My details</h3><button class="btn sm pri" id="puOpen">${ico('edit')} ${m.length ? 'Complete my details' : 'Update my details'}</button></div>
-${m.length ? `<p class="msg" style="margin:8px 0">⚠️ HR needs these from you: ${m.map(k => `<b>${esc(puLbl(k))}</b>`).join(', ')}</p>` : '<p class="small muted">Changed phone, address, bank account or emergency contact? Update it here — HR checks and saves it.</p>'}
+${m.length ? `<p class="msg" style="margin:8px 0">⚠️ HR needs these from you: ${m.map(k => `<b>${esc(puLbl(k))}</b>`).join(', ')}</p>` : '<p class="small muted">Changed phone, address or emergency contact? Update it here — HR checks and saves it. Bank details are collected by HR directly.</p>'}
 <div id="puMine" class="small"></div></div>`;
 }
 async function puMineLoad() { const box = $('#puMine'); if (!box) return; try { const r = await q(sb.from('profile_updates').select('id,fields,status,note,created_at').eq('employee_id', S.me.id).order('created_at', { ascending: false }).limit(5));
@@ -5124,11 +5125,11 @@ const vaultPrivS = b64e(await seal(S.dek, pk)); pk.fill(0); await saveSettings({
 { const _pp = privPut; privPut = async function (empId, obj) { const r = await _pp(empId, obj); try { await q(sb.from('employees').update({ info_missing: puMissing(obj) }).eq('id', empId)); const e = empById(empId); if (e) e.info_missing = puMissing(obj); } catch { } return r; }; }
 function puDlg() {
 if (!C().vaultPub) return dlg('My details', '<p>HR has not switched this on yet. Please ask HR to open ORBIS and unlock the document vault once.</p>', '');
-const m = new Set(S.me.info_missing || []);
+const m = new Set((S.me.info_missing || []).filter(k => !PU_BANK.includes(k)));
 const inp = k => PU_OPTS[k] ? `<select data-pu="${k}"><option value="">—</option>${PU_OPTS[k].map(o => `<option>${o}</option>`).join('')}</select>`
 : `<input data-pu="${k}" ${k === 'dob' ? 'type="date"' : /mobile|ephone/.test(k) ? 'inputmode="tel" maxlength="10"' : k === 'aadhaar' ? 'inputmode="numeric" maxlength="4"' : k === 'acct' ? 'inputmode="numeric"' : k === 'email' ? 'type="email"' : ''} placeholder="${esc(puHint(k))}" autocomplete="off">`;
 dlg('My details', `<p class="small muted">Fill only what is missing or has changed — leave the rest empty. Your details are locked (encrypted) on this phone/computer before sending; only HR can open them.</p>
-${[...(m.size ? [['⚠️ Needed by HR', [...m]]] : []), ...PU_F.map(([g, ks]) => [g, ks.filter(k => !m.has(k))]).filter(x => x[1].length)].map(([g, ks]) => `<h4 style="margin:14px 0 6px">${g}</h4><div class="grid2">${ks.map(k => `<label class="${m.has(k) ? 'pumiss' : ''}">${esc(puLbl(k))}${m.has(k) ? ' <span class="chip crit" style="font-size:10px;padding:1px 6px">needed</span>' : ''}${inp(k)}</label>`).join('')}</div>`).join('')}`,
+${[...(m.size ? [['⚠️ Needed by HR', [...m]]] : []), ...PU_F.map(([g, ks]) => [g, ks.filter(k => !m.has(k) && !PU_BANK.includes(k))]).filter(x => x[1].length)].map(([g, ks]) => `<h4 style="margin:14px 0 6px">${g}</h4><div class="grid2">${ks.map(k => `<label class="${m.has(k) ? 'pumiss' : ''}">${esc(puLbl(k))}${m.has(k) ? ' <span class="chip crit" style="font-size:10px;padding:1px 6px">needed</span>' : ''}${inp(k)}</label>`).join('')}</div>`).join('')}`,
 `<button class="btn pri" id="puSend">Send to HR</button>`);
 $('#puSend').onclick = async () => {
 const v = {}; document.querySelectorAll('[data-pu]').forEach(i => { const x = i.value.trim(); if (x) v[i.dataset.pu] = i.dataset.pu === 'dob' ? x.split('-').reverse().join('-') : x; });
@@ -5164,7 +5165,7 @@ sc.disabled = true; sc.textContent = 'Checking…'; let n = 0;
 for (const emp of S.emps.filter(x => x.active)) { try { const p = await privGet(emp.id), m = puMissing(p); if (JSON.stringify(m) !== JSON.stringify(emp.info_missing || [])) { await q(sb.from('employees').update({ info_missing: m }).eq('id', emp.id)); emp.info_missing = m; } if (m.length) n++; } catch { } }
 toast(`✓ Checked — ${n} staff have missing details`); render(); return; }
 });
-{ const _hv = VIEWS.punch; VIEWS.punch = async () => { const h = await _hv(); const m = S.me.info_missing || []; if (!m.length || !C().vaultPub) return h;
+{ const _hv = VIEWS.punch; VIEWS.punch = async () => { const h = await _hv(); const m = (S.me.info_missing || []).filter(k => !PU_BANK.includes(k)); if (!m.length || !C().vaultPub) return h;
 return h.replace('<div class="home">', `<div class="home"><div class="card phnudge"><span class="ava ib">${ico('idcard')}</span><div class="grow"><b>Complete your details</b><div class="small muted">HR needs: ${m.slice(0, 4).map(puLbl).join(', ')}${m.length > 4 ? ` +${m.length - 4} more` : ''}</div></div><button class="btn sm pri" id="puOpen">Fill now</button></div>`); }; }
 async function loadHeads() { try { S.heads = await q(sb.from('dept_heads').select('*')); } catch { S.heads = S.heads || []; } }
 { const _bH = boot; boot = async function () { const r = await _bH.apply(this, arguments); if (S.me) { await loadHeads(); } return r; }; }
@@ -5267,14 +5268,15 @@ return { blob: new Blob([await unseal(k, await data.arrayBuffer())], { type: m.m
 }
 const dkName = k => (DOC_KINDS.find(x => x[0] === k) || [k, k])[1];
 const dsOn = () => C().staffDocs === 'on';
+const DOC_KINDS_STAFF = DOC_KINDS.filter(([k]) => k !== 'bank'); /* bank proof is collected by HR */
 async function myDocsPage() {
 const [docs, subs] = await Promise.all([q(sb.from('emp_docs').select('id,kind,size,uploaded_at').eq('employee_id', S.me.id)).catch(() => []),
 q(sb.from('doc_submissions').select('*').eq('employee_id', S.me.id).order('created_at', { ascending: false })).catch(() => [])]);
-const onFile = DOC_KINDS.filter(([k]) => docs.some(d => d.kind === k)).length;
+const onFile = DOC_KINDS_STAFF.filter(([k]) => docs.some(d => d.kind === k)).length;
 return `<div class="stack narrow"><div><span class="eyebrow">Your records</span><h2>My documents</h2></div>
 <div class="card">${dsOn() ? '' : '<p class="dsoff">🔒 Document upload is turned off. HR will collect your documents directly.</p>'}<p class="small muted" style="margin-top:0;${dsOn() ? '' : 'display:none'}">📎 Upload your documents here — a clear photo or PDF. They are <b>encrypted on your phone</b> before upload; only HR and the MD can open them. HR checks each one and adds it to your file.</p>
-<div class="docprog"><b>${onFile}</b> of ${DOC_KINDS.length - 1} on file</div>
-<div class="stack" style="gap:8px">${DOC_KINDS.map(([k, n, i, tip]) => { const c = docs.filter(d => d.kind === k).length, ss = subs.filter(s => s.kind === k), pend = ss.filter(s => s.status === 'pending'), rej = ss.find(s => s.status !== 'approved') ; const lastRej = ss[0]?.status === 'rejected' ? ss[0] : null;
+<div class="docprog"><b>${onFile}</b> of ${DOC_KINDS_STAFF.length - 1} on file</div>
+<div class="stack" style="gap:8px">${DOC_KINDS_STAFF.map(([k, n, i, tip]) => { const c = docs.filter(d => d.kind === k).length, ss = subs.filter(s => s.kind === k), pend = ss.filter(s => s.status === 'pending'), rej = ss.find(s => s.status !== 'approved') ; const lastRej = ss[0]?.status === 'rejected' ? ss[0] : null;
 return `<div class="docrow2"><span class="pi">${i}</span><div class="grow"><b>${n}</b>${tip ? `<div class="small muted">${tip}</div>` : ''}
 ${pend.map(s => `<div class="dsl"><span class="chip warn">⏳ With HR</span> <span class="small muted">sent ${fmtD(ymd(s.created_at))}</span> <button class="btn sm" data-dscancel="${s.id}">Cancel</button></div>`).join('')}
 ${lastRej ? `<div class="dsl"><span class="chip crit">✕ Not accepted</span> <span class="small">${esc(lastRej.note || '')}</span> — please upload again</div>` : ''}</div>
