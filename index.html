@@ -8463,6 +8463,7 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
     if (F.access && (F.access === 'emp' ? !!e.access : e.access !== F.access)) return false;
     if (F.st === 'prob' && !(p && ['on', 'review'].includes(p.status))) return false;
     if (F.st === 'nologin' && e.auth_uid) return false;
+    if (F.st === 'intern' && e.emp_type !== 'intern') return false;
     if (F.st === 'left' && e.active) return false;
     return true; };
   const active = () => Object.values(S.empF).some(Boolean);
@@ -8478,7 +8479,7 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
       ${sel('office', 'All offices', uniq(E.map(e => e.office)).map(d => [d, d]))}
       ${sel('mgr', 'Any reporting officer', [['-', '— No reporting officer —'], ...mgrs.map(m => [m.id, `${m.name}${m.code ? ' · ' + m.code : ''}`])])}
       ${sel('access', 'Any access', [['emp', 'Employee'], ['hr', 'HR'], ['md', 'MD']])}
-      ${sel('st', 'Any status', [['prob', 'On probation'], ['nologin', 'No login yet'], ['left', 'Left']])}
+      ${sel('st', 'Any status', [['prob', 'On probation'], ['intern', 'Interns'], ['nologin', 'No login yet'], ['left', 'Left']])}
       <span class="small muted" id="efCount"></span></div></div>`; };
   document.addEventListener('input', e => { const f = e.target.closest('[data-ef]'); if (!f) return; S.empF[f.dataset.ef] = f.value; empFilterApply(); });
   document.addEventListener('change', e => { const f = e.target.closest('select[data-ef]'); if (!f) return; const was = S.empF.st; S.empF[f.dataset.ef] = f.value; if (f.dataset.ef === 'st' && (was === 'left' || f.value === 'left')) return render(); empFilterApply(); });
