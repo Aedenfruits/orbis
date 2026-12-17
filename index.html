@@ -4870,8 +4870,10 @@ ${S.hierPath && empById(S.hierPath) ? `<div class="hpr"><b>Path</b><div class="s
 ${body}
 <p class="small muted">Tip: on a phone, tap ⇄ on a person, then tap their new manager.</p></div>`;
 };
+const hierCan = e => isAdmin() || (S.coAdm || []).includes(e?.company || 'Aeden Fruits');
 async function hierMove(id, mgr) {
 const e = empById(id); if (!e) return; mgr = mgr || null;
+if (!hierCan(e)) return toast(`Only ${esc((S.coAdm || []).join(' / ') || 'your company')} staff can be moved from your login — ask HR for ${esc(e.name.split(' ')[0])}`, true);
 if ((e.reports_to || null) === mgr) return;
 if (mgr && (mgr === id || hierUnder(id, mgr))) return toast(`${e.name.split(' ')[0]} can't report to someone in their own team`, true);
 const prev = e.reports_to || null;
@@ -4921,7 +4923,7 @@ while (cur && n++ < 10) { const m = empById(cur); if (!m) break; if (m.active &&
 return [id, ...(ap.length ? ap : first && empById(first)?.active ? [first] : [])]; }
 document.addEventListener('click', async e => {
 if (S.view !== 'hier') return;
-const ap = e.target.closest('[data-happ]'); if (ap) { e.stopPropagation(); const emp = empById(ap.dataset.happ); try { await q(sb.from('employees').update({ approver: !emp.approver }).eq('id', emp.id)); emp.approver = !emp.approver; toast(emp.approver ? `✔ ${emp.name.split(' ')[0]} now approves requests from everyone under them` : `${emp.name.split(' ')[0]} is no longer an approver`); render(); } catch (er) { toast(errMsg(er), true); } return; }
+const ap = e.target.closest('[data-happ]'); if (ap) { e.stopPropagation(); const emp = empById(ap.dataset.happ); if (!hierCan(emp)) return toast(`Only ${esc((S.coAdm || []).join(' / ') || 'your company')} staff can be changed from your login`, true); try { await q(sb.from('employees').update({ approver: !emp.approver }).eq('id', emp.id)); emp.approver = !emp.approver; toast(emp.approver ? `✔ ${emp.name.split(' ')[0]} now approves requests from everyone under them` : `${emp.name.split(' ')[0]} is no longer an approver`); render(); } catch (er) { toast(errMsg(er), true); } return; }
 const dp = e.target.closest('[data-hdept]'); if (dp) { e.stopPropagation(); const emp = empById(dp.dataset.hdept), L = hierDepts();
 dlg(`Department · ${esc(emp.name)}`, `<label>Department<select id="hd_sel">${L.map(d => `<option ${d === emp.dept ? 'selected' : ''}>${esc(d)}</option>`).join('')}<option value="__new">＋ New department…</option></select></label><label id="hd_newl" hidden>New department name<input id="hd_new" maxlength="40"></label>`, `<button class="btn pri" id="hd_ok">Save</button>`);
 $('#hd_sel').onchange = () => { $('#hd_newl').hidden = $('#hd_sel').value !== '__new'; };
@@ -7557,7 +7559,7 @@ const chipTxt = () => { const n = istNow(); if (n.m === 12 && n.d < 25) { const 
 let snow = null, raf = 0;
 function snowStart() { if (snow || matchMedia('(prefers-reduced-motion: reduce)').matches) return; snow = document.createElement('canvas'); snow.className = 'xm-snow'; snow.style.width = '100vw'; snow.style.height = '100vh'; snow.style.willChange = 'transform'; snow.style.transform = 'translateZ(0)'; snow.style.contain = 'strict'; document.body.appendChild(snow); const c = snow.getContext('2d', { alpha: true }); let W, H, F;
  /* SMOOTH-SNOW v1: drawn at normal resolution (snow does not need retina sharpness), all flakes in 3 batches, 30 frames a second, paused while the page is hidden */
- const fit = () => { W = innerWidth; H = innerHeight; snow.width = W; snow.height = H; }; fit(); addEventListener('resize', fit); const ph = W < 900;
+ const fit = () => { if (!snow) { removeEventListener('resize', fit); return; } W = innerWidth; H = innerHeight; snow.width = W; snow.height = H; }; fit(); addEventListener('resize', fit); const ph = W < 900;
  F = Array.from({ length: Math.round(Math.min(70, W / (ph ? 22 : 16)) * (document.documentElement.classList.contains('lowfx') ? .5 : 1)) }, (_, k) => ({ x: Math.random() * W, y: Math.random() * H, r: ph ? .7 + Math.random() * 1.5 : .8 + Math.random() * 2.2, s: .25 + Math.random() * .7, w: Math.random() * 6.28, g: k % 3 }));
  const AL = ['rgba(255,255,255,.4)', 'rgba(255,255,255,.62)', 'rgba(255,255,255,.85)']; let last = 0;
  const tick = t => { if (!snow) return; raf = requestAnimationFrame(tick); if (document.hidden || t - last < 31) return; const k = last ? Math.min(3, (t - last) / 16.7) : 1; last = t; c.clearRect(0, 0, W, H);
@@ -9466,4 +9468,6 @@ document.addEventListener('change', async e => { if (e.target.id !== 'lpMid') re
 { window.pushMissing = async () => { try { S.noPush = new Set(await rpc('push_missing') || []); } catch { S.noPush = S.noPush || new Set(); } return S.noPush; };
   const _ev = VIEWS.employees; VIEWS.employees = async (...a) => { if (isAdmin() || (S.coAdm || []).length) await pushMissing(); return _ev(...a); };
 }
+/* PB-TILE: long "+5h 16m extra" / "late" notes wrap inside their tile on narrow phones instead of spilling out */
+document.head.insertAdjacentHTML('beforeend', '<style id="pbtilefix">@media (max-width:440px){.pbdf{white-space:normal;line-height:1.2}}</style>');
 </script></body></html>
