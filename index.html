@@ -8664,7 +8664,49 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   const spaced = (ctx, txt, x, y, sp) => { for (const ch of txt) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; } };
   const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const K = { ann: 'Work anniversary', bday: 'Birthday', welcome: 'Welcome on board' };
-  async function poster(e, kind, day) { if (kind === 'bday') return bdayPoster(e, day); if (kind === 'welcome' && (C().welPosterStyle || 'team') === 'team') return welPoster(e, day); return annPoster(e, kind, day); }
+  async function poster(e, kind, day) { if (kind === 'bday') return bdayPoster(e, day); if (kind === 'welcome' && (C().welPosterStyle || 'team') === 'team') return welPoster(e, day); if (kind === 'ann' && (C().annPosterStyle || 'glow') === 'glow') return annGlowPoster(e, day); return annPoster(e, kind, day); }
+  let _pf = null; const posterFont = () => _pf || (_pf = (async () => { try { const L = [['regular', 400], ['medium', 500], ['bold', 700]].map(([n, w]) => new FontFace('OrbisPoppins', `url(/fonts/poppins-${n}.woff)`, { weight: String(w) }));
+      await Promise.all(L.map(f => f.load().then(ff => document.fonts.add(ff)))); return 'OrbisPoppins, sans-serif'; } catch { _pf = null; return null; } })());
+  async function annGlowPoster(e, day) { const key = [e.id, 'ann2', day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
+    const yrs = Math.max(1, Number(day.slice(0, 4)) - Number(String(e.join_date).slice(0, 4))), suf = (yrs % 100 >= 11 && yrs % 100 <= 13) ? 'TH' : ['TH', 'ST', 'ND', 'RD'][yrs % 10] || 'TH';
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); const fam = (await posterFont()) || (getComputedStyle(document.body).fontFamily || 'sans-serif'); try { await document.fonts?.ready; } catch { }
+    const PINK = '#ff3d7f', NAVY = '#1d2b53'; x.textBaseline = 'alphabetic';
+    /* deep navy background with soft light from the top */
+    x.fillStyle = '#121b3a'; x.fillRect(0, 0, W, H);
+    let g = x.createRadialGradient(W / 2, 330, 40, W / 2, 420, 820); g.addColorStop(0, '#34498f'); g.addColorStop(.45, NAVY); g.addColorStop(1, '#0d1430'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 520);
+    /* glowing outline frames */
+    const fx = 240, fy = 470, fw = 600, fh = 740, fr = 64;
+    for (let i = 4; i >= 1; i--) { const o = i * 20; const lg = x.createLinearGradient(0, fy - o, 0, fy + 620); lg.addColorStop(0, i % 2 ? 'rgba(255,61,127,.55)' : 'rgba(150,180,255,.45)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      x.strokeStyle = lg; x.lineWidth = 2; x.globalAlpha = 1 - (i - 1) * .18; rr(x, fx - o, fy - o, fw + o * 2, fh + o * 2, fr + o); x.stroke(); }
+    x.globalAlpha = 1;
+    /* frame fill + photo in colour, fading into the background at the bottom */
+    x.save(); rr(x, fx, fy, fw, H - fy + 200, fr); x.clip();
+    g = x.createLinearGradient(0, fy, 0, fy + fh); g.addColorStop(0, '#4b67b8'); g.addColorStop(1, '#22336a'); x.fillStyle = g; x.fillRect(fx, fy, fw, H - fy);
+    const img = await urlImg(await photoUrl(e));
+    if (img) { const ph = H - fy, s = Math.max(fw / img.width, ph / img.height), iw = img.width * s, ih = img.height * s; x.drawImage(img, fx + (fw - iw) / 2, fy + (ph - ih) / 3.2, iw, ih); }
+    else { x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'center'; x.font = `700 220px ${fam}`; x.fillText(initials(e.name), W / 2, fy + 360); x.textAlign = 'left'; }
+    x.restore();
+    g = x.createLinearGradient(0, 860, 0, H); g.addColorStop(0, 'rgba(13,20,48,0)'); g.addColorStop(.45, 'rgba(13,20,48,.82)'); g.addColorStop(1, 'rgba(13,20,48,.98)'); x.fillStyle = g; x.fillRect(0, 860, W, H - 860);
+    /* top bar: logo + website */
+    const lgi = await svgImg(LOGO.replace('fill="currentColor"', 'fill="#fff"').replace(/class="pk pk(\d)"/g, 'class="pk pk$1" fill="#ff3d7f"'));
+    if (lgi) x.drawImage(lgi, 80, 58, 46 * 724 / 216, 46); else { x.fillStyle = '#fff'; x.font = `700 40px ${fam}`; x.fillText('aeden', 80, 98); }
+    x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `500 24px ${fam}`; x.textAlign = 'right'; x.fillText('www.aedenfruits.com', W - 80, 92); x.textAlign = 'left';
+    /* 1ST WORK / ANNIVERSARY */
+    x.font = `500 66px ${fam}`; const nS = String(yrs), wN = x.measureText(nS).width; x.font = `500 30px ${fam}`; const wS = x.measureText(suf).width; x.font = `500 66px ${fam}`; const wW = x.measureText(' WORK').width, tot = wN + wS + 4 + wW, sx = (W - tot) / 2;
+    x.fillStyle = PINK; x.fillText(nS, sx, 230); x.font = `500 30px ${fam}`; x.fillText(suf, sx + wN + 2, 198); x.fillStyle = '#fff'; x.font = `500 66px ${fam}`; x.fillText(' WORK', sx + wN + wS + 4, 230);
+    x.textAlign = 'center'; const as = fitFont(x, 'ANNIVERSARY', 700, 118, 900, fam); x.font = `700 ${as}px ${fam}`; x.fillText('ANNIVERSARY', W / 2, 340);
+    /* congratulations, name, role */
+    x.font = `400 72px ${fam}`; x.fillStyle = '#fff'; x.fillText('Congratulations', W / 2, 1075);
+    x.fillStyle = PINK; x.fillRect(W / 2 - 40, 1098, 80, 4);
+    x.fillStyle = '#fff'; const nm = String(e.name || '').toUpperCase(), nsz = fitFont(x, nm, 700, 46, 860, fam); x.font = `700 ${nsz}px ${fam}`; x.fillText(nm, W / 2, 1168);
+    x.fillStyle = 'rgba(255,255,255,.82)'; const role = [e.desig, e.dept].filter(Boolean).join(' · '), rs = fitFont(x, role, 400, 30, 860, fam); x.font = `400 ${rs}px ${fam}`; x.fillText(role, W / 2, 1214);
+    /* bottom line */
+    x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(80, 1268); x.lineTo(W - 80, 1268); x.stroke();
+    x.font = `500 22px ${fam}`; x.textAlign = 'left'; x.fillStyle = PINK; x.fillText(`WITH ${(e.company || 'Aeden Fruits').toUpperCase()} SINCE ${dmyL(e.join_date).toUpperCase()}`, 80, 1306);
+    x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText((e.office || '').toUpperCase(), W - 80, 1306); x.textAlign = 'left';
+    const url = c.toDataURL('image/jpeg', 0.92); S.posterC[key] = url; return url; }
+
   async function welPoster(e, day) { const key = [e.id, 'wel2', day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); try { await document.fonts?.ready; } catch { }
     const PINK = (C().welPosterColor || '#1d2b53'), NAVY = '#1d2b53', Y0 = 880, R = 150; x.textBaseline = 'top';
