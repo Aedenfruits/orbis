@@ -8867,7 +8867,7 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   async function poster(e, kind, day) { if (kind === 'bday') return bdayPoster(e, day); if (kind === 'welcome' && (C().welPosterStyle || 'team') === 'team') return welPoster(e, day); return annPoster(e, kind, day); }
   async function welPoster(e, day) { const key = [e.id, 'wel2', day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); try { await document.fonts?.ready; } catch { }
-    const PINK = (C().welPosterColor || '#ff3d7f'), NAVY = '#141b3d', Y0 = 880, R = 150; x.textBaseline = 'top';
+    const PINK = (C().welPosterColor || '#141b3d'), NAVY = '#141b3d', Y0 = 880, R = 150; x.textBaseline = 'top';
     x.fillStyle = PINK; x.fillRect(0, 0, W, H);
     x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 2; for (let i = 0; i <= W; i += 135) { x.beginPath(); x.moveTo(i + .5, 0); x.lineTo(i + .5, Y0); x.stroke(); } for (let j = 0; j <= Y0; j += 135) { x.beginPath(); x.moveTo(0, j + .5); x.lineTo(W, j + .5); x.stroke(); }
     /* photo, black & white, standing on the white panel */
