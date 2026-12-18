@@ -7753,7 +7753,7 @@ const MSGS = ['🎄 Merry Christmas! Have a wonderful day.', '⭐ You make Aeden
 const istNow = () => { const d = new Date(Date.now() + 19800000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
 const chipTxt = () => { const n = istNow(); if (n.m === 12 && n.d < 25) { const left = 25 - n.d; return `🎄 ${left} day${left > 1 ? 's' : ''} to Christmas`; } if (n.m === 12 && n.d === 25) return '🎄 Merry Christmas!'; if (n.m === 12) return `✨ ${32 - n.d} day${32 - n.d > 1 ? 's' : ''} to New Year`; if (n.m === 1 && n.d <= 7) return `🎆 Happy New Year ${n.y}!`; return '🎄 Season\'s greetings'; };
 let snow = null, raf = 0;
-function snowStart() { if (snow || matchMedia('(prefers-reduced-motion: reduce)').matches) return; snow = document.createElement('canvas'); snow.className = 'xm-snow'; snow.style.width = '100vw'; snow.style.height = '100vh'; snow.style.willChange = 'transform'; snow.style.transform = 'translateZ(0)'; snow.style.contain = 'strict'; document.body.appendChild(snow); const c = snow.getContext('2d', { alpha: true }); let W, H, F;
+function snowStart() { if (snow || document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches) return; snow = document.createElement('canvas'); snow.className = 'xm-snow'; snow.style.width = '100vw'; snow.style.height = '100vh'; snow.style.willChange = 'transform'; snow.style.transform = 'translateZ(0)'; snow.style.contain = 'strict'; document.body.appendChild(snow); const c = snow.getContext('2d', { alpha: true }); let W, H, F;
  /* SMOOTH-SNOW v1: drawn at normal resolution (snow does not need retina sharpness), all flakes in 3 batches, 30 frames a second, paused while the page is hidden */
  const fit = () => { if (!snow) { removeEventListener('resize', fit); return; } W = innerWidth; H = innerHeight; snow.width = W; snow.height = H; }; fit(); addEventListener('resize', fit); const ph = W < 900;
  F = Array.from({ length: Math.round(Math.min(70, W / (ph ? 22 : 16)) * (document.documentElement.classList.contains('lowfx') ? .5 : 1)) }, (_, k) => ({ x: Math.random() * W, y: Math.random() * H, r: ph ? .7 + Math.random() * 1.5 : .8 + Math.random() * 2.2, s: .25 + Math.random() * .7, w: Math.random() * 6.28, g: k % 3 }));
@@ -10001,5 +10001,34 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
     const card = `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">🕕 Daily shift choice</h3><button class="btn sm" id="dsSetup">⚙️ Set staff & shifts</button></div>
       ${rows.length ? `<div class="list" style="margin-top:8px">${rows.map(e => { const k = pickOf(e.id, t), s = k && shiftsCfg().find(x => x.k === k); return `<div class="li" style="gap:10px">${avatarHTML(e, 'sm')}<div class="grow"><b>${esc(e.name)}</b><div class="small muted">${esc(e.dept || '')}</div></div>${s ? `<span class="chip">${icon(s)} ${esc(s.name)} · ${t12(s.start)}–${t12(s.end)}</span>` : '<span class="chip warn">Not chosen yet today</span>'}</div>`; }).join('')}</div>` : '<p class="small muted">Nobody yet. Tap ⚙️ to choose who picks their shift every day.</p>'}</div>`;
     const k = h.indexOf('<div class="card'); return k >= 0 ? h.slice(0, k) + card + h.slice(k) : card + h; };
+}
+/* SMOOTH v2: faster pages and smoother animation on every device
+   1. the same data asked twice at once (or within a second) is fetched once
+   2. saving the offline copy of data happens in quiet moments, not while the page is drawing
+   3. if this device can't keep animations smooth, ORBIS switches to calm mode by itself (snow and looping decorations stop, glass blur off); staff can choose in My profile */
+{ QC.inf = new Map();
+  const _q = q; q = function (p, onFresh) { const isGet = p && p.method === 'GET' && p.url && S.me; if (!isGet) return _q.apply(this, arguments);
+    const key = qcKey(String(p.url)), m = QC.mem.get(key);
+    if (m && Date.now() - m.t < 900 && m.t > QC.lastWrite) return Promise.resolve(m.d);
+    if (QC.inf.has(key)) return QC.inf.get(key);
+    const pr = _q.apply(this, arguments).finally(() => setTimeout(() => QC.inf.delete(key), 0)); QC.inf.set(key, pr); return pr; };
+  const pend = new Map(); let idleT = 0; const ric = window.requestIdleCallback || (f => setTimeout(f, 300));
+  const _set = qcSet; qcSet = function (k, d) { const v = { k, d, t: Date.now() }; QC.mem.set(k, v); pend.set(k, d); if (!idleT) idleT = ric(() => { idleT = 0; const L = [...pend]; pend.clear(); for (const [k2, d2] of L) { const was = QC.mem.get(k2); try { _set(k2, d2); } catch { } if (was) QC.mem.set(k2, was); } }, { timeout: 4000 }); };
+  /* calm mode */
+  const H = document.documentElement, pref = () => { try { return localStorage.getItem('orbis.fx') || 'auto'; } catch { return 'auto'; } };
+  const st = document.createElement('style'); st.textContent = 'html.calm .xm-snow{display:none!important}html.calm *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.calm [class*="xm-"],html.calm [class*="xm-"] *,html.calm .alg,html.calm .alg *{animation-iteration-count:1!important}'; document.head.appendChild(st);
+  const apply = on => { H.classList.toggle('calm', !!on); if (on) { H.classList.add('lowfx'); try { snowStop(); } catch { } } };
+  if (pref() === 'calm') apply(true);
+  /* measure real smoothness for a few seconds after opening and after each page change */
+  let measuring = false; const measure = () => { if (measuring || pref() !== 'auto' || H.classList.contains('calm') || document.hidden) return; measuring = true; const T = []; let last = 0, n = 0;
+    const f = t => { if (last) T.push(t - last); last = t; if (++n < 150 && !document.hidden) requestAnimationFrame(f); else { measuring = false; if (T.length < 60) return; const s = T.slice().sort((a, b) => a - b), med = s[s.length >> 1], slow = T.filter(x => x > 50).length / T.length;
+      if (med > 24 || slow > .12) { apply(true); try { logErr('slow', `calm mode on: frame ${Math.round(med)} ms, ${Math.round(slow * 100)}% slow frames`); } catch { } } } };
+    requestAnimationFrame(f); };
+  setTimeout(measure, 2500); const _r = render; render = async function () { const r = await _r.apply(this, arguments); if (!H.classList.contains('calm')) setTimeout(measure, 800); return r; };
+  /* My profile: choose */
+  const _pf = VIEWS.profile; VIEWS.profile = async () => { const h = await _pf(); const p = pref();
+    const card = `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div><h3 style="margin:0">✨ Animations</h3><p class="small muted" style="margin:2px 0 0">Calm mode stops snow and moving decorations so ORBIS feels faster on this device.</p></div><div class="seg">${[['auto', 'Automatic'], ['full', 'Full'], ['calm', 'Calm']].map(([k, l]) => `<button class="${p === k ? 'on' : ''}" data-fx="${k}">${l}</button>`).join('')}</div></div></div>`;
+    return typeof h === 'string' ? h.replace(/(<\/div>\s*)$/, card + '$1') : h; };
+  document.addEventListener('click', ev => { const b = ev.target.closest('[data-fx]'); if (!b) return; try { localStorage.setItem('orbis.fx', b.dataset.fx); } catch { } if (b.dataset.fx === 'calm') apply(true); else { H.classList.remove('calm'); if (b.dataset.fx === 'full') H.classList.remove('lowfx'); } toast(b.dataset.fx === 'calm' ? '✓ Calm mode on' : b.dataset.fx === 'full' ? '✓ Full animations on — reopen ORBIS to restart the snow' : '✓ ORBIS will decide for this device'); render(); });
 }
 </script></body></html>
