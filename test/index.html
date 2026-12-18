@@ -8864,7 +8864,44 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   const spaced = (ctx, txt, x, y, sp) => { for (const ch of txt) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; } };
   const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const K = { ann: 'Work anniversary', bday: 'Birthday', welcome: 'Welcome on board' };
-  async function poster(e, kind, day) { if (kind === 'bday') return bdayPoster(e, day); return annPoster(e, kind, day); }
+  async function poster(e, kind, day) { if (kind === 'bday') return bdayPoster(e, day); if (kind === 'welcome' && (C().welPosterStyle || 'team') === 'team') return welPoster(e, day); return annPoster(e, kind, day); }
+  async function welPoster(e, day) { const key = [e.id, 'wel2', day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); try { await document.fonts?.ready; } catch { }
+    const PINK = (C().welPosterColor || '#ff3d7f'), NAVY = '#141b3d', Y0 = 880, R = 150; x.textBaseline = 'top';
+    x.fillStyle = PINK; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 2; for (let i = 0; i <= W; i += 135) { x.beginPath(); x.moveTo(i + .5, 0); x.lineTo(i + .5, Y0); x.stroke(); } for (let j = 0; j <= Y0; j += 135) { x.beginPath(); x.moveTo(0, j + .5); x.lineTo(W, j + .5); x.stroke(); }
+    /* photo, black & white, standing on the white panel */
+    const px = 505, py = 250, pw = 440, ph = Y0 - py + 2, img = await urlImg(await photoUrl(e));
+    x.save(); x.beginPath(); x.rect(px, py, pw, ph); x.clip();
+    if (img) { x.filter = 'grayscale(1) contrast(1.06) brightness(1.03)'; const s = Math.max(pw / img.width, ph / img.height), iw = img.width * s, ih = img.height * s; x.drawImage(img, px + (pw - iw) / 2, py + (ph - ih) / 3, iw, ih); x.filter = 'none'; }
+    else { const g = x.createLinearGradient(px, py, px, py + ph); g.addColorStop(0, '#e5e7eb'); g.addColorStop(1, '#9ca3af'); x.fillStyle = g; x.fillRect(px, py, pw, ph); x.fillStyle = '#374151'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 200px ${fam}`; x.fillText(initials(e.name), px + pw / 2, py + ph / 2); x.textAlign = 'left'; x.textBaseline = 'top'; }
+    x.restore();
+    /* logo */
+    x.font = `800 64px ${fam}`; x.fillStyle = '#fff'; x.fillText('aeden', 70, 62); const lw = x.measureText('aeden').width; x.fillStyle = PINK.toLowerCase() === NAVY ? '#ff3d7f' : NAVY; x.fillText('.', 70 + lw, 62);
+    x.fillStyle = '#fff'; x.font = `700 22px ${fam}`; const co = (e.company || 'Aeden Fruits') === 'Aeden Fresh' ? ['Aeden', 'Fresh'] : ['Fruits', 'International']; x.fillText(co[0], 86 + lw + 34, 70); x.fillText(co[1], 86 + lw + 34, 96);
+    /* headline */
+    x.fillStyle = '#fff'; const hs = Math.min(fitFont(x, 'WELCOME', 900, 118, 405, fam), 118); x.font = `900 ${hs}px ${fam}`; ['WELCOME', 'TO THE', 'TEAM'].forEach((t, i) => x.fillText(t, 66, 370 + i * (hs * 1.02)));
+    /* double chevrons */
+    x.fillStyle = '#fff'; const chev = (cx, cy) => { x.beginPath(); x.moveTo(cx, cy - 26); x.lineTo(cx + 26, cy); x.lineTo(cx, cy + 26); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx + 22, cy - 26); x.lineTo(cx + 48, cy); x.lineTo(cx + 22, cy + 26); x.closePath(); x.fill(); };
+    chev(972, 430); chev(972, 500);
+    /* white panel with the curved corner */
+    x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, Y0 + R); x.quadraticCurveTo(0, Y0, R, Y0); x.lineTo(W, Y0); x.lineTo(W, H); x.closePath(); x.fill();
+    x.fillStyle = PINK; x.fillRect(80, 968, 170, 4);
+    /* name */
+    const nw = String(e.name || '').trim().toUpperCase().split(/\s+/), NW = 620; let ns = 124, nl = [];
+    for (; ns >= 56; ns -= 4) { x.font = `900 ${ns}px ${fam}`; nl = []; let cur = ''; for (const w of nw) { const n = cur ? cur + ' ' + w : w; if (x.measureText(n).width > NW && cur) { nl.push(cur); cur = w; } else cur = n; } nl.push(cur);
+      if (nl.every(l => x.measureText(l).width <= NW) && (nl.length <= 2 || (ns <= 88 && nl.length <= 3))) break; }
+    if (nl.length === 1 && nw.length > 1) { nl = [nw[0], nw.slice(1).join(' ')]; }
+    x.font = `900 ${ns}px ${fam}`; x.fillStyle = PINK; nl.forEach((l, i) => x.fillText(l, 72, 1000 + i * ns * 1.02));
+    const endX = 72 + x.measureText(nl[nl.length - 1]).width, ly = 1000 + (nl.length - 1) * ns * 1.02 + ns * .78; if (endX + 60 < 700) x.fillRect(endX + 28, ly, Math.min(170, 700 - endX - 28), 4);
+    /* role with arrow */
+    x.strokeStyle = PINK; x.lineWidth = 9; x.lineCap = 'square'; x.beginPath(); x.moveTo(918, 1040); x.lineTo(966, 1088); x.moveTo(966, 1046); x.lineTo(966, 1088); x.lineTo(924, 1088); x.stroke();
+    const role = String(e.desig || e.dept || 'Team member').toUpperCase(); x.font = `800 30px ${fam}`; const rw = 270, words = role.split(' '), lines = []; let cur = '';
+    for (const w of words) { const n = cur ? cur + ' ' + w : w; if (x.measureText(n).width > rw && cur) { lines.push(cur); cur = w; } else cur = n; } lines.push(cur);
+    x.fillStyle = NAVY; x.textAlign = 'right'; lines.slice(0, 3).forEach((t, i) => { const s = fitFont(x, t, 800, 30, rw, fam); x.font = `800 ${s}px ${fam}`; x.fillText(t, 990, 1118 + i * 36); });
+    x.font = `600 20px ${fam}`; x.fillStyle = '#94a3b8'; x.fillText(`JOINED ${dmyL(e.join_date || day).toUpperCase()}${e.office ? ' · ' + e.office.toUpperCase() : ''}`, 990, 1286); x.textAlign = 'left';
+    const url = c.toDataURL('image/jpeg', 0.92); S.posterC[key] = url; return url; }
+
   async function bdayPoster(e, day) { const key = [e.id, 'bday2', day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'), serif = 'Georgia, "Noto Serif", "Times New Roman", serif'; try { await document.fonts?.ready; } catch { }
