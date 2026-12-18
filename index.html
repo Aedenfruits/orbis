@@ -9734,4 +9734,15 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
       try { await q(sb.from('bug_signals').update({ status: st, fixed_in: st === 'fixed' ? fixed_in : r.fixed_in, fixed_at: st === 'fixed' ? new Date().toISOString() : r.fixed_at, note: st === 'open' ? null : r.note }).eq('sig', r.sig)); closeDlg(); toast('✓ Saved'); render(); } catch (er) { toast(errMsg(er), true); } return; }
     if (ev.target.closest('[data-bugcopy]') && S.bugCur) { const r = S.bugCur; try { await navigator.clipboard.writeText(`ORBIS bug (${r.place}) ×${r.hits}, ${(r.people || []).length} staff, last ${when(r.last_at)}:\n${r.msg}`); toast('✓ Copied'); } catch { toast('Could not copy', true); } } });
 }
+/* BUG-WATCH-LIVE: while staff use ORBIS, report broken images, server failures and very slow pages to the Bug bot (once per thing per session, never while offline) */
+{ const once = new Set(), rep = (place, m) => { if (!navigator.onLine || once.has(place + m)) return; once.add(place + m); logErr(place, m); };
+  document.addEventListener('error', ev => { const t = ev.target; if (!t || t.tagName !== 'IMG') return; const src = String(t.currentSrc || t.src || ''); if (!src || /^(blob|data):/.test(src)) return;
+    let p = src; try { const u = new URL(src); p = (u.host === location.host ? '' : u.host) + u.pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, '#'); } catch { }
+    rep('img', `image did not load: ${p.slice(0, 120)} on ${S.view || '-'}`); }, true);
+  const _f = window.fetch; window.fetch = async function (u, o) { const url = String(u?.url || u || ''); const watch = /supabase\.co\/(rest|functions|storage)\//.test(url) && !/client_errors/.test(url);
+    try { const r = await _f.apply(this, arguments); if (watch && r.status >= 500) rep('net', `server error ${r.status} on ${url.split('?')[0].replace(/^https?:\/\/[^/]+/, '').slice(0, 80)} (${S.view || '-'})`); return r; }
+    catch (er) { if (watch && er?.name !== 'AbortError') rep('net', `request failed (${er?.name || 'error'}) on ${url.split('?')[0].replace(/^https?:\/\/[^/]+/, '').slice(0, 80)}`); throw er; } };
+  const _r = render; render = async function () { const t0 = performance.now(), v = S.view; try { return await _r.apply(this, arguments); }
+    finally { const ms = performance.now() - t0; if (ms > 6000 && S.me && document.visibilityState === 'visible') rep('slow', `page ${v} took ${Math.round(ms / 1000)} s to open`); } };
+}
 </script></body></html>
