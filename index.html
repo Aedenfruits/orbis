@@ -5118,7 +5118,7 @@ return { blob: new Blob([await unseal(k, await data.arrayBuffer())], { type: m.m
 }
 const dkName = k => (DOC_KINDS.find(x => x[0] === k) || [k, k])[1];
 const dsOn = () => C().staffDocs === 'on';
-const DOC_KINDS_STAFF = DOC_KINDS.filter(([k]) => !['bank', 'offer', 'incr', 'conf', 'reliev'].includes(k)); /* bank proof is collected by HR; company letters are kept by HR */
+const DOC_KINDS_STAFF = DOC_KINDS.filter(([k]) => !['bank', 'offer', 'incr', 'conf', 'reliev', 'ack'].includes(k)).map(x => x[0] === 'exp' ? ['exp', 'Previous job: experience / relieving letters', x[2], 'From companies you worked at before Aeden.'] : x); /* bank proof is collected by HR; company letters are kept by HR */
 async function myDocsPage() {
 const [docs, subs] = await Promise.all([q(sb.from('emp_docs').select('id,kind,size,uploaded_at').eq('employee_id', S.me.id)).catch(() => []),
 q(sb.from('doc_submissions').select('*').eq('employee_id', S.me.id).order('created_at', { ascending: false })).catch(() => [])]);
