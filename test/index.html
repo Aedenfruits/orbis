@@ -8883,10 +8883,11 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     /* frame fill + photo in colour, fading into the background at the bottom */
     x.save(); rr(x, fx, fy, fw, H - fy + 200, fr); x.clip();
     g = x.createLinearGradient(0, fy, 0, fy + fh); g.addColorStop(0, '#4b67b8'); g.addColorStop(1, '#22336a'); x.fillStyle = g; x.fillRect(fx, fy, fw, H - fy);
-    const img = await urlImg(await photoUrl(e));
+    const cut = window.cutUrl ? await urlImg(await cutUrl(e).catch(() => null)) : null, img = cut ? null : await urlImg(await photoUrl(e));
     if (img) { const ph = H - fy, s = Math.max(fw / img.width, ph / img.height), iw = img.width * s, ih = img.height * s; x.drawImage(img, fx + (fw - iw) / 2, fy + (ph - ih) / 3.2, iw, ih); }
-    else { x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'center'; x.font = `700 220px ${fam}`; x.fillText(initials(e.name), W / 2, fy + 360); x.textAlign = 'left'; }
+    else if (!cut) { x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'center'; x.font = `700 220px ${fam}`; x.fillText(initials(e.name), W / 2, fy + 360); x.textAlign = 'left'; }
     x.restore();
+    if (cut) { const s2 = Math.min((fw + 260) / cut.width, (H - fy + 110) / cut.height), cw = cut.width * s2, ch = cut.height * s2; x.drawImage(cut, W / 2 - cw / 2, H - ch, cw, ch); }
     g = x.createLinearGradient(0, 860, 0, H); g.addColorStop(0, 'rgba(13,20,48,0)'); g.addColorStop(.45, 'rgba(13,20,48,.82)'); g.addColorStop(1, 'rgba(13,20,48,.98)'); x.fillStyle = g; x.fillRect(0, 860, W, H - 860);
     /* top bar: logo + website */
     const lgi = await svgImg(LOGO.replace('fill="currentColor"', 'fill="#fff"').replace(/class="pk pk(\d)"/g, 'class="pk pk$1" fill="#ff3d7f"'));
@@ -8914,10 +8915,12 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 2; for (let i = 0; i <= W; i += 135) { x.beginPath(); x.moveTo(i + .5, 0); x.lineTo(i + .5, Y0); x.stroke(); } for (let j = 0; j <= Y0; j += 135) { x.beginPath(); x.moveTo(0, j + .5); x.lineTo(W, j + .5); x.stroke(); }
     /* photo, black & white, standing on the white panel */
     const px = 505, py = 250, pw = 440, ph = Y0 - py + 2, img = await urlImg(await photoUrl(e));
-    x.save(); x.beginPath(); x.rect(px, py, pw, ph); x.clip();
+    const cut = window.cutUrl ? await urlImg(await cutUrl(e).catch(() => null)) : null;
+    if (cut) { const s2 = Math.min(540 / cut.width, 660 / cut.height), cw = cut.width * s2, ch = cut.height * s2; x.save(); x.filter = 'grayscale(1) contrast(1.06) brightness(1.03)'; x.drawImage(cut, 715 - cw / 2, Y0 + 2 - ch, cw, ch); x.filter = 'none'; x.restore(); }
+    else { x.save(); x.beginPath(); x.rect(px, py, pw, ph); x.clip();
     if (img) { x.filter = 'grayscale(1) contrast(1.06) brightness(1.03)'; const s = Math.max(pw / img.width, ph / img.height), iw = img.width * s, ih = img.height * s; x.drawImage(img, px + (pw - iw) / 2, py + (ph - ih) / 3, iw, ih); x.filter = 'none'; }
     else { const g = x.createLinearGradient(px, py, px, py + ph); g.addColorStop(0, '#e5e7eb'); g.addColorStop(1, '#9ca3af'); x.fillStyle = g; x.fillRect(px, py, pw, ph); x.fillStyle = '#374151'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 200px ${fam}`; x.fillText(initials(e.name), px + pw / 2, py + ph / 2); x.textAlign = 'left'; x.textBaseline = 'top'; }
-    x.restore();
+    x.restore(); }
     /* logo */
     const lg = await svgImg(LOGO.replace('fill="currentColor"', 'fill="#fff"').replace(/class="pk pk(\d)"/g, 'class="pk pk$1" fill="#ff3d7f"')); let lw = 0;
     if (lg) { const lh = 74; lw = lh * 724 / 216; x.drawImage(lg, 62, 52, lw, lh); lw -= 8; } else { x.font = `800 64px ${fam}`; x.fillStyle = '#fff'; x.fillText('aeden', 70, 62); lw = x.measureText('aeden').width; }
@@ -8926,10 +8929,10 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     x.fillStyle = '#fff'; const hs = Math.min(fitFont(x, 'WELCOME', 900, 118, 405, fam), 118); x.font = `900 ${hs}px ${fam}`; const ACC = PINK.toLowerCase() === NAVY ? '#ff3d7f' : '#fff'; ['WELCOME', 'TO THE', 'TEAM'].forEach((t, i) => { x.fillStyle = i === 2 ? ACC : '#fff'; x.fillText(t, 66, 370 + i * (hs * 1.02)); });
     /* double chevrons */
     x.fillStyle = ACC; const chev = (cx, cy) => { x.beginPath(); x.moveTo(cx, cy - 26); x.lineTo(cx + 26, cy); x.lineTo(cx, cy + 26); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx + 22, cy - 26); x.lineTo(cx + 48, cy); x.lineTo(cx + 22, cy + 26); x.closePath(); x.fill(); };
-    chev(972, 430); chev(972, 500);
+    chev(cut ? 994 : 972, 430); chev(cut ? 994 : 972, 500);
     /* white panel with the curved corner */
     x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, Y0 + R); x.quadraticCurveTo(0, Y0, R, Y0); x.lineTo(W, Y0); x.lineTo(W, H); x.closePath(); x.fill();
-    x.fillStyle = ACC === '#fff' ? PINK : ACC; x.fillRect(80, 968, 170, 6); x.fillRect(px, Y0 - 10, pw, 10);
+    x.fillStyle = ACC === '#fff' ? PINK : ACC; x.fillRect(80, 968, 170, 6); if (!cut) x.fillRect(px, Y0 - 10, pw, 10);
     /* name */
     const nw = String(e.name || '').trim().toUpperCase().split(/\s+/), NW = 620; let ns = 124, nl = [];
     for (; ns >= 56; ns -= 4) { x.font = `900 ${ns}px ${fam}`; nl = []; let cur = ''; for (const w of nw) { const n = cur ? cur + ' ' + w : w; if (x.measureText(n).width > NW && cur) { nl.push(cur); cur = w; } else cur = n; } nl.push(cur);
@@ -9029,7 +9032,7 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   /* HR approval in Team desk */
   const hrOK = id => isAdmin() || (S.coAdm || []).includes(empById(id)?.company || 'Aeden Fruits');
   function approveDlg(p) { const e = empById(p.employee_id); if (!e) return;
-    dlg(`🖼️ ${K[p.kind]} poster · ${esc(e.name)}`, `<p class="small muted">Nothing is posted until you approve. Once approved, it goes up in News on <b>${esc(fmtD(p.day))}</b> for Aeden Fruits and Aeden Fresh staff (straight away if that is today) and everyone is notified to send wishes. ${p.status === 'approved' ? '<span class="chip good">Approved</span>' : p.status === 'skipped' ? '<span class="chip">Skipped</span>' : '<span class="chip warn">Waiting for approval</span>'}</p><img data-poster="${e.id}" data-kind="${p.kind}" data-day="${p.day}" style="width:100%;max-width:420px;display:block;margin:0 auto;aspect-ratio:4/5;border-radius:14px;background:#eef2ff"><div class="hstack" style="gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center">${e.photo_at ? '' : '<span class="chip warn">No photo yet</span>'}<button class="btn sm" data-photo="${e.id}" data-cpback="${p.id}">📷 ${e.photo_at ? 'Change photo' : 'Add photo'}</button></div><p class="small muted" style="margin-top:8px;text-align:center">The poster updates as soon as the photo is saved. Wrong designation? Fix it in Manage staff.</p>`,
+    dlg(`🖼️ ${K[p.kind]} poster · ${esc(e.name)}`, `<p class="small muted">Nothing is posted until you approve. Once approved, it goes up in News on <b>${esc(fmtD(p.day))}</b> for Aeden Fruits and Aeden Fresh staff (straight away if that is today) and everyone is notified to send wishes. ${p.status === 'approved' ? '<span class="chip good">Approved</span>' : p.status === 'skipped' ? '<span class="chip">Skipped</span>' : '<span class="chip warn">Waiting for approval</span>'}</p><img data-poster="${e.id}" data-kind="${p.kind}" data-day="${p.day}" style="width:100%;max-width:420px;display:block;margin:0 auto;aspect-ratio:4/5;border-radius:14px;background:#eef2ff">${['welcome', 'ann'].includes(p.kind) && window.cutTools ? cutTools(e) : ''}<div class="hstack" style="gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center">${e.photo_at ? '' : '<span class="chip warn">No photo yet</span>'}<button class="btn sm" data-photo="${e.id}" data-cpback="${p.id}">📷 ${e.photo_at ? 'Change photo' : 'Add photo'}</button></div><p class="small muted" style="margin-top:8px;text-align:center">The poster updates as soon as the photo is saved. Wrong designation? Fix it in Manage staff.</p>`,
       p.status === 'pending' ? `<button class="btn" data-cpok="0" data-id="${p.id}">Skip</button><button class="btn pri" data-cpok="1" data-id="${p.id}">✓ Approve</button>` : p.status === 'approved' && p.day >= todayStr() ? `<button class="btn" data-cpok="0" data-id="${p.id}">Take down</button>` : `<button class="btn pri" data-cpok="1" data-id="${p.id}">✓ Approve</button>`); }
   window.celebOpen = async id => { await loadPosts(); const p = (S.celeb || []).find(x => x.id === id); if (p) approveDlg(p); };
   const _tm = VIEWS.team; VIEWS.team = async (...a) => { const h = await _tm(...a); if (typeof h !== 'string') return h; await loadPosts();
@@ -10024,5 +10027,37 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
     catch (er) { if (watch && er?.name !== 'AbortError') rep('net', `request failed (${er?.name || 'error'}) on ${url.split('?')[0].replace(/^https?:\/\/[^/]+/, '').slice(0, 80)}`); throw er; } };
   const _r = render; render = async function () { const t0 = performance.now(), v = S.view; try { return await _r.apply(this, arguments); }
     finally { const ms = performance.now() - t0; if (ms > 6000 && S.me && document.visibilityState === 'visible') rep('slow', `page ${v} took ${Math.round(ms / 1000)} s to open`); } };
+}
+/* POSTER-CUTOUT: welcome / anniversary posters show the person without background (like the sample posters).
+   HR: in the poster window → "Remove background" (done on the phone, no upload of the photo anywhere else) or upload a ready PNG without background. Saved as <id>.cut.png next to the staff photo. */
+{ S.cutU = S.cutU || {}; S.cutV = S.cutV || {};
+  window.cutUrl = async e => { if (!e) return null; const k = e.id + '@' + (S.cutV[e.id] || 0); if (k in S.cutU) return S.cutU[k];
+    const { data, error } = await sb.storage.from(PHOTO_BUCKET).download(e.id + '.cut.png').catch(() => ({ error: 1 })); return (S.cutU[k] = error || !data ? null : URL.createObjectURL(data)); };
+  const SEG_JS = () => window.ORBIS_SEG_JS || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs', SEG_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
+    SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
+  let segP = null; const seg = () => segP || (segP = (async () => { const V = await import(SEG_JS()); const fs = await V.FilesetResolver.forVisionTasks(SEG_WASM);
+    return V.ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: SEG_MODEL }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false }); })().catch(er => { segP = null; throw er; }));
+  const loadImg = u => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => j(new Error('Photo could not be opened')); i.src = u; });
+  /* person mask → transparent PNG, trimmed to the person */
+  async function cutOut(img) { const W = img.naturalWidth, H = img.naturalHeight; let alpha;
+    if (window.ORBIS_SEG_FAKE) alpha = await window.ORBIS_SEG_FAKE(img);
+    else { const s = await seg(), r = s.segment(img), m = r.confidenceMasks[0], mw = m.width, mh = m.height, bgP = m.getAsFloat32Array(); alpha = { w: mw, h: mh, a: Float32Array.from(bgP, v => 1 - v) }; r.close?.(); }
+    const mc = document.createElement('canvas'); mc.width = alpha.w; mc.height = alpha.h; const mx = mc.getContext('2d'), id = mx.createImageData(alpha.w, alpha.h);
+    for (let i = 0; i < alpha.a.length; i++) { const t = Math.min(1, Math.max(0, (alpha.a[i] - .25) / .5)); id.data[i * 4 + 3] = Math.round(t * t * (3 - 2 * t) * 255); } mx.putImageData(id, 0, 0);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'destination-in'; x.filter = 'blur(1px)'; x.drawImage(mc, 0, 0, W, H); x.filter = 'none'; x.globalCompositeOperation = 'source-over';
+    const d = x.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0, n = 0; for (let y = 0; y < H; y += 2) for (let xx = 0; xx < W; xx += 2) if (d[(y * W + xx) * 4 + 3] > 40) { n++; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (n < W * H / 4 / 30) throw new Error('No person found in the photo — try a clearer photo, or upload one without background');
+    const o = document.createElement('canvas'); o.width = x1 - x0 + 2; o.height = Math.min(H, y1 + 2) - y0; o.getContext('2d').drawImage(c, -x0, -y0); return new Promise(r => o.toBlob(r, 'image/png')); }
+  async function saveCut(e, blob) { const { error } = await sb.storage.from(PHOTO_BUCKET).upload(e.id + '.cut.png', blob, { upsert: true, contentType: 'image/png', cacheControl: '60' }); if (error) throw error; bump(e); }
+  function bump(e) { S.cutV[e.id] = Date.now(); for (const k of Object.keys(S.posterC || {})) if (k.startsWith(e.id + '@')) delete S.posterC[k];
+    document.querySelectorAll(`img[data-poster="${e.id}"]`).forEach(im => { delete im.dataset.done; im.src = ''; }); document.body.appendChild(document.createComment('')); }
+  window.cutTools = e => `<div class="cuttl" data-cutemp="${e.id}" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0 4px"><button class="btn sm" data-cut="auto">✨ Remove photo background</button><label class="btn sm" style="cursor:pointer">⬆ Upload photo without background<input type="file" accept="image/png,image/webp" data-cut="file" hidden></label><button class="btn sm" data-cut="none">↺ Use normal photo</button></div><p class="small muted" style="text-align:center;margin:0">Posters look best with the background removed. Check the result before you approve.</p>`;
+  document.addEventListener('click', async ev => { const b = ev.target.closest('[data-cut]'); if (!b || b.tagName === 'INPUT') return; const e = empById(b.closest('[data-cutemp]')?.dataset.cutemp); if (!e) return;
+    if (b.dataset.cut === 'none') { try { await sb.storage.from(PHOTO_BUCKET).remove([e.id + '.cut.png']); bump(e); toast('✓ Using the normal photo'); } catch (er) { toast(errMsg(er), true); } return; }
+    if (b.dataset.cut === 'auto') { const u = await photoUrl(e); if (!u) return toast('This person has no photo yet', true); b.disabled = true; const t = b.textContent; b.textContent = '⏳ Removing background…';
+      try { const blob = await cutOut(await loadImg(u)); await saveCut(e, blob); toast('✓ Background removed — check the poster'); } catch (er) { logErr('cutout', er); toast((er && er.message) || 'Could not remove the background. Upload a photo without background instead.', true); } finally { b.disabled = false; b.textContent = t; } } });
+  document.addEventListener('change', async ev => { const f = ev.target.closest('[data-cut="file"]'); if (!f || !f.files?.[0]) return; const e = empById(f.closest('[data-cutemp]')?.dataset.cutemp); if (!e) return;
+    try { const im = await loadImg(URL.createObjectURL(f.files[0])); const c = document.createElement('canvas'), sc = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)); c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/png')); await saveCut(e, blob); toast('✓ Saved — check the poster'); } catch (er) { toast(errMsg(er), true); } f.value = ''; });
 }
 </script></body></html>
