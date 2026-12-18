@@ -5693,7 +5693,7 @@ return `<div class="stack"><div class="pgh"><div>${back}<div class="eyebrow">Dai
 <div class="card"><p class="small muted" style="margin-top:0">Guess today's <b>5-letter fruit</b> in 6 tries. 🟩 right place · 🟨 in the word · ⬜ not in it. New word every day.</p><div class="fwb" id="fwB"></div><div id="fwMsg" class="fwmsg"></div><div class="fwk" id="fwK"></div></div>${gLbCard('Word champions')}</div>`; }
 S.game = null; return VIEWS.games();
 };
-document.addEventListener('click', e => { const t = e.target.closest('[data-game]'); if (!t) return; S.game = t.dataset.game || null; S.noKeepY = true; render(); window.scrollTo(0, 0); });
+document.addEventListener('click', e => { const t = e.target.closest('[data-game]'); if (!t) return; S.game = t.dataset.game || null; S.noKeepY = true; S.noKeepY2 = true; render(); window.scrollTo(0, 0); });
 }
 function fsInit() {
 const cv = $('#fsC'), wrap = $('#fsWrap'); if (!cv || cv.dataset.on) return; cv.dataset.on = 1;
@@ -9723,5 +9723,11 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
   const _sp = savePlan; savePlan = function (day, items) { S.planEditAt = Date.now(); const seen = new Set(), out = []; for (const x of items || []) { const k = sameK(x); if (x.task && seen.has(k) && !x.taskId) continue; seen.add(k); out.push(x); } return _sp.call(this, day, out); };
   /* live refresh must not repaint the plan while the person is still typing or saving */
   const _qr = quietRender; quietRender = async function () { if (S.view === 'plan' && ((typeof planIdle === 'function' && !planIdle()) || Date.now() - (S.planEditAt || 0) < 4000)) { clearTimeout(S.qrPlanT); S.qrPlanT = setTimeout(() => quietRender(), 4000); return; } return _qr.apply(this, arguments); };
+}
+/* KEEP-PLACE: opening/closing a dialog never moves the page (some phones jump to the top when a dialog closes) */
+{ const _d = dlg; dlg = function () { if (!document.querySelector('#dlg[open]')) S.dlgY = scrollY; return _d.apply(this, arguments); };
+  const _c = closeDlg; closeDlg = function () { const y = S.dlgY; const r = _c.apply(this, arguments); if (y > 40) { S.dlgClosedAt = Date.now(); S.dlgClosedY = y; requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 40 && S.mainView === S.view) scrollTo(0, y); }); } return r; };
+  document.getElementById('dlg')?.addEventListener('close', () => { const y = S.dlgY; if (y > 40) { S.dlgClosedAt = Date.now(); S.dlgClosedY = y; requestAnimationFrame(() => { if (Math.abs(scrollY - y) > 40) scrollTo(0, y); }); } });
+  const _r = render; render = async function () { const y = S.me && S.view === S.mainView ? (Date.now() - (S.dlgClosedAt || 0) < 1500 ? Math.max(scrollY, S.dlgClosedY || 0) : scrollY) : 0; const r = await _r.apply(this, arguments); if (y > 40 && S.view === S.mainView && !S.noKeepY2 && Math.abs(scrollY - y) > 40) scrollTo(0, Math.min(y, document.documentElement.scrollHeight)); S.noKeepY2 = false; return r; };
 }
 </script></body></html>
