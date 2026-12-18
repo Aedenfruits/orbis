@@ -8680,22 +8680,22 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     x.font = `800 64px ${fam}`; x.fillStyle = '#fff'; x.fillText('aeden', 70, 62); const lw = x.measureText('aeden').width; x.fillStyle = PINK.toLowerCase() === NAVY ? '#ff3d7f' : NAVY; x.fillText('.', 70 + lw, 62);
     x.fillStyle = '#fff'; x.font = `700 22px ${fam}`; const co = (e.company || 'Aeden Fruits') === 'Aeden Fresh' ? ['Aeden', 'Fresh'] : ['Fruits', 'International']; x.fillText(co[0], 86 + lw + 34, 70); x.fillText(co[1], 86 + lw + 34, 96);
     /* headline */
-    x.fillStyle = '#fff'; const hs = Math.min(fitFont(x, 'WELCOME', 900, 118, 405, fam), 118); x.font = `900 ${hs}px ${fam}`; ['WELCOME', 'TO THE', 'TEAM'].forEach((t, i) => x.fillText(t, 66, 370 + i * (hs * 1.02)));
+    x.fillStyle = '#fff'; const hs = Math.min(fitFont(x, 'WELCOME', 900, 118, 405, fam), 118); x.font = `900 ${hs}px ${fam}`; const ACC = PINK.toLowerCase() === NAVY ? '#ff3d7f' : '#fff'; ['WELCOME', 'TO THE', 'TEAM'].forEach((t, i) => { x.fillStyle = i === 2 ? ACC : '#fff'; x.fillText(t, 66, 370 + i * (hs * 1.02)); });
     /* double chevrons */
-    x.fillStyle = '#fff'; const chev = (cx, cy) => { x.beginPath(); x.moveTo(cx, cy - 26); x.lineTo(cx + 26, cy); x.lineTo(cx, cy + 26); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx + 22, cy - 26); x.lineTo(cx + 48, cy); x.lineTo(cx + 22, cy + 26); x.closePath(); x.fill(); };
+    x.fillStyle = ACC; const chev = (cx, cy) => { x.beginPath(); x.moveTo(cx, cy - 26); x.lineTo(cx + 26, cy); x.lineTo(cx, cy + 26); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx + 22, cy - 26); x.lineTo(cx + 48, cy); x.lineTo(cx + 22, cy + 26); x.closePath(); x.fill(); };
     chev(972, 430); chev(972, 500);
     /* white panel with the curved corner */
     x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, Y0 + R); x.quadraticCurveTo(0, Y0, R, Y0); x.lineTo(W, Y0); x.lineTo(W, H); x.closePath(); x.fill();
-    x.fillStyle = PINK; x.fillRect(80, 968, 170, 4);
+    x.fillStyle = ACC === '#fff' ? PINK : ACC; x.fillRect(80, 968, 170, 6); x.fillRect(px, Y0 - 10, pw, 10);
     /* name */
     const nw = String(e.name || '').trim().toUpperCase().split(/\s+/), NW = 620; let ns = 124, nl = [];
     for (; ns >= 56; ns -= 4) { x.font = `900 ${ns}px ${fam}`; nl = []; let cur = ''; for (const w of nw) { const n = cur ? cur + ' ' + w : w; if (x.measureText(n).width > NW && cur) { nl.push(cur); cur = w; } else cur = n; } nl.push(cur);
       if (nl.every(l => x.measureText(l).width <= NW) && (nl.length <= 2 || (ns <= 88 && nl.length <= 3))) break; }
     if (nl.length === 1 && nw.length > 1) { nl = [nw[0], nw.slice(1).join(' ')]; }
     x.font = `900 ${ns}px ${fam}`; x.fillStyle = PINK; nl.forEach((l, i) => x.fillText(l, 72, 1000 + i * ns * 1.02));
-    const endX = 72 + x.measureText(nl[nl.length - 1]).width, ly = 1000 + (nl.length - 1) * ns * 1.02 + ns * .78; if (endX + 60 < 700) x.fillRect(endX + 28, ly, Math.min(170, 700 - endX - 28), 4);
+    const endX = 72 + x.measureText(nl[nl.length - 1]).width, ly = 1000 + (nl.length - 1) * ns * 1.02 + ns * .78; x.fillStyle = ACC === '#fff' ? PINK : ACC; if (endX + 60 < 700) x.fillRect(endX + 28, ly, Math.min(170, 700 - endX - 28), 6);
     /* role with arrow */
-    x.strokeStyle = PINK; x.lineWidth = 9; x.lineCap = 'square'; x.beginPath(); x.moveTo(918, 1040); x.lineTo(966, 1088); x.moveTo(966, 1046); x.lineTo(966, 1088); x.lineTo(924, 1088); x.stroke();
+    x.strokeStyle = ACC === '#fff' ? PINK : ACC; x.lineWidth = 9; x.lineCap = 'square'; x.beginPath(); x.moveTo(918, 1040); x.lineTo(966, 1088); x.moveTo(966, 1046); x.lineTo(966, 1088); x.lineTo(924, 1088); x.stroke();
     const role = String(e.desig || e.dept || 'Team member').toUpperCase(); x.font = `800 30px ${fam}`; const rw = 270, words = role.split(' '), lines = []; let cur = '';
     for (const w of words) { const n = cur ? cur + ' ' + w : w; if (x.measureText(n).width > rw && cur) { lines.push(cur); cur = w; } else cur = n; } lines.push(cur);
     x.fillStyle = NAVY; x.textAlign = 'right'; lines.slice(0, 3).forEach((t, i) => { const s = fitFont(x, t, 800, 30, rw, fam); x.font = `800 ${s}px ${fam}`; x.fillText(t, 990, 1118 + i * 36); });
