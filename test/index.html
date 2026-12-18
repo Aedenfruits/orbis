@@ -5271,19 +5271,20 @@ return { blob: new Blob([await unseal(k, await data.arrayBuffer())], { type: m.m
 }
 const dkName = k => (DOC_KINDS.find(x => x[0] === k) || [k, k])[1];
 const dsOn = () => C().staffDocs === 'on';
-const DOC_KINDS_STAFF = DOC_KINDS.filter(([k]) => !['bank', 'offer', 'incr', 'conf', 'reliev', 'ack'].includes(k)).map(x => x[0] === 'exp' ? ['exp', 'Previous job: experience / relieving letters', x[2], 'From companies you worked at before Aeden.'] : x); /* bank proof is collected by HR; company letters are kept by HR */
+const DOC_OPT = ['exp', 'other'];
+const DOC_KINDS_STAFF = DOC_KINDS.filter(([k]) => !['bank', 'offer', 'incr', 'conf', 'reliev', 'ack'].includes(k)).map(x => x[0] === 'exp' ? ['exp', 'Previous job: experience / relieving letters', x[2], 'Optional — only if you worked somewhere before Aeden.'] : x[0] === 'other' ? ['other', 'Other', x[2], 'Optional — anything else you want HR to keep, e.g. driving licence, passport, voter ID.'] : x); /* bank proof is collected by HR; company letters are kept by HR */
 async function myDocsPage() {
 const [docs, subs] = await Promise.all([q(sb.from('emp_docs').select('id,kind,size,uploaded_at').eq('employee_id', S.me.id)).catch(() => []),
 q(sb.from('doc_submissions').select('*').eq('employee_id', S.me.id).order('created_at', { ascending: false })).catch(() => [])]);
-const onFile = DOC_KINDS_STAFF.filter(([k]) => docs.some(d => d.kind === k)).length;
+const onFile = DOC_KINDS_STAFF.filter(([k]) => !DOC_OPT.includes(k) && docs.some(d => d.kind === k)).length;
 return `<div class="stack narrow"><div><span class="eyebrow">Your records</span><h2>My documents</h2></div>
 <div class="card">${dsOn() ? '' : '<p class="dsoff">🔒 Document upload is turned off. HR will collect your documents directly.</p>'}<p class="small muted" style="margin-top:0;${dsOn() ? '' : 'display:none'}">📎 Upload your documents here — a clear photo or PDF. They are <b>encrypted on your phone</b> before upload; only HR and the MD can open them. HR checks each one and adds it to your file.</p>
-<div class="docprog"><b>${onFile}</b> of ${DOC_KINDS_STAFF.length - 1} on file</div>
+<div class="docprog"><b>${onFile}</b> of ${DOC_KINDS_STAFF.filter(([k]) => !DOC_OPT.includes(k)).length} needed on file</div>
 <div class="stack" style="gap:8px">${DOC_KINDS_STAFF.map(([k, n, i, tip]) => { const c = docs.filter(d => d.kind === k).length, ss = subs.filter(s => s.kind === k), pend = ss.filter(s => s.status === 'pending'), rej = ss.find(s => s.status !== 'approved') ; const lastRej = ss[0]?.status === 'rejected' ? ss[0] : null;
 return `<div class="docrow2"><span class="pi">${i}</span><div class="grow"><b>${n}</b>${tip ? `<div class="small muted">${tip}</div>` : ''}
 ${pend.map(s => `<div class="dsl"><span class="chip warn">⏳ With HR</span> <span class="small muted">sent ${fmtD(ymd(s.created_at))}</span> <button class="btn sm" data-dscancel="${s.id}">Cancel</button></div>`).join('')}
 ${lastRej ? `<div class="dsl"><span class="chip crit">✕ Not accepted</span> <span class="small">${esc(lastRej.note || '')}</span> — please upload again</div>` : ''}</div>
-<div class="dsr">${c ? `<span class="chip good">✓ ${c} on file</span>` : pend.length || !dsOn() ? '' : '<span class="chip">Missing</span>'}${dsOn() ? `<button class="btn sm ${c || pend.length ? '' : 'pri'}" data-dsup="${k}">+ Upload</button>` : ''}</div></div>`; }).join('')}</div></div></div>`;
+<div class="dsr">${c ? `<span class="chip good">✓ ${c} on file</span>` : pend.length || !dsOn() ? '' : DOC_OPT.includes(k) ? '<span class="chip">Optional</span>' : '<span class="chip">Missing</span>'}${dsOn() ? `<button class="btn sm ${c || pend.length ? '' : 'pri'}" data-dsup="${k}">+ Upload</button>` : ''}</div></div>`; }).join('')}</div></div></div>`;
 }
 async function dsReviewCard() {
 let subs = []; try { subs = await q(sb.from('doc_submissions').select('*').eq('status', 'pending').order('created_at')); } catch { return ''; }
