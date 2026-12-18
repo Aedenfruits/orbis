@@ -1811,7 +1811,7 @@ breaks: brCfg().map((x, i) => ({ ...x, min: Number($('#c_b' + i).value) || x.min
 } catch (er) { toast(errMsg(er), true); }
 });
 const DOC_KINDS = [
-['aadhaar', 'Aadhaar (masked)', '🪪', 'Upload the masked Aadhaar: only the last 4 digits visible. Download it from myAadhaar.'],
+['aadhaar', 'Aadhaar card (front and back)', '🪪', 'Used for PF / ESI. Encrypted on your phone — only HR can open it.'],
 ['pan', 'PAN card', '💳'], ['photo', 'Passport-size photo', '🖼️'], ['edu', 'Educational certificates', '🎓'],
 ['exp', 'Experience / relieving letters', '📄'], ['bank', 'Bank details', '🏦', 'Cancelled cheque or passbook front page.'],
 ['offer', 'Offer / appointment letter', '✉️'], ['incr', 'Increment / salary revision letters', '📈'], ['conf', 'Confirmation / probation letters', '✅'], ['reliev', 'Leaving: relieving, experience, settlement', '🚪'], ['ack', 'Signed HR policy acknowledgement', '✍️'], ['other', 'Other', '📎']];
@@ -3956,7 +3956,7 @@ const _astChipsIns = astChips; astChips = function () { const c = _astChipsIns()
 /* VCHK: every open ORBIS window checks for a newer version (every 3 min, and whenever it is opened again) and refreshes itself quietly at a safe moment */
 (() => { const cur = +(document.querySelector('meta[name="orbis-build"]')?.content || 0); if (!cur || location.pathname.startsWith('/test')) return; let busy = false, last = 0;
 const chk = async force => { if (busy || document.hidden || !navigator.onLine) return; if (!force && Date.now() - last < 150000) return; busy = true; last = Date.now();
-try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="1797570759(\d+)"/) || [])[1]) || 0;
+try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="1797572361(\d+)"/) || [])[1]) || 0;
 if (nb > cur) { try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch { } try { sessionStorage.removeItem('orbis.updAt'); } catch { } S.autoUpd = false; updBar(); } } catch { } finally { busy = false; } };
 setInterval(() => chk(), 180000); let act = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, () => { act = Date.now(); }, { capture: true, passive: true }));
 setInterval(() => { if (!S.autoUpd || document.hidden || Date.now() - act < 60000) return; if (document.querySelector('dialog[open]') || document.activeElement?.matches?.('input,textarea,select') || S.busy || document.body.className === 'auth' || S.inWelcome) return; try { sessionStorage.setItem('orbis.updAt', Date.now()); } catch { } hardRefresh(); }, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(true); }); addEventListener('focus', () => chk()); setTimeout(() => chk(true), 20000); })();
