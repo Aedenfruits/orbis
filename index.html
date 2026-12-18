@@ -9516,4 +9516,11 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
     const card = `<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><div><b>📇 My office phone &amp; email</b><div class="small muted">${c?.phone || c?.email ? [c.phone, c.email].filter(Boolean).map(esc).join(' · ') + (c.hidden ? ' · hidden from staff' : ' · shown in the Staff directory') : 'Add them so colleagues can reach you from the Staff directory.'}</div></div><button class="btn sm ${c ? '' : 'pri'}" data-ctedit="${S.me.id}">${c ? 'Edit' : '+ Add'}</button></div></div>`;
     const k = h.indexOf('<div class="card'); return k >= 0 ? h.slice(0, k) + card + h.slice(k) : h + card; };
 }
+/* PLAN-SAFE: while a plan change is still saving, a refresh waits for it (items no longer vanish and get added twice); the same task with the same time is never added twice */
+{ const _gp = getPlan; getPlan = async function (emp, day) { if (S.me && emp === S.me.id && planQ.p[day]) { try { await planQ.p[day]; } catch { } } return _gp.apply(this, arguments); };
+  const sameK = x => [String(x.task || '').trim().toLowerCase(), x.from || '', x.to || ''].join('|');
+  const _sp = savePlan; savePlan = function (day, items) { S.planEditAt = Date.now(); const seen = new Set(), out = []; for (const x of items || []) { const k = sameK(x); if (x.task && seen.has(k) && !x.taskId) continue; seen.add(k); out.push(x); } return _sp.call(this, day, out); };
+  /* live refresh must not repaint the plan while the person is still typing or saving */
+  const _qr = quietRender; quietRender = async function () { if (S.view === 'plan' && ((typeof planIdle === 'function' && !planIdle()) || Date.now() - (S.planEditAt || 0) < 4000)) { clearTimeout(S.qrPlanT); S.qrPlanT = setTimeout(() => quietRender(), 4000); return; } return _qr.apply(this, arguments); };
+}
 </script></body></html>
