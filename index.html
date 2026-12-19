@@ -7326,7 +7326,7 @@ S.outGo = true; try { await stationAction('punch'); } catch (er) { toast(errMsg(
 function tkByT(x) { if (!x || !x.due_time) return ''; const tt = String(x.due_time).slice(0, 5), over = x.due === todayStr() && x.status && x.status !== 'done' && x.status !== 'review' && hm(new Date().toISOString()) > tt; return ' · by ' + hm12('2000-01-01T' + tt + ':00+05:30') + (over ? ' <span style="color:var(--crit);font-weight:700">· time over</span>' : ''); }
 
 /* DEV-HIDDEN: the developer account is invisible to everyone else - its actions show as "HR" */
-function devMask() { try { if (!S.me || S.me.access === 'dev' || !Array.isArray(S.empsAll)) return; S.empsAll = S.empsAll.map(e => e.access === 'dev' ? { ...e, name: 'HR', desig: '', dept: '', code: '', office: '', photo_at: null, bday: null, join_date: null } : e); } catch { } }
+function devMask() { try { if (!S.me || S.me.access === 'dev' || !Array.isArray(S.empsAll)) return; S.empsAll = S.empsAll.map(e => e.access === 'dev' ? { ...e, name: 'ORBIS Developer', desig: '', dept: '', code: '', office: '', photo_at: null, bday: null, join_date: null } : e); } catch { } }
 /* RECURRING-TASKS v1 */
 document.head.insertAdjacentHTML('beforeend', `<style>
 .lbstats{gap:10px;display:grid!important;grid-template-columns:repeat(2,1fr)!important}
