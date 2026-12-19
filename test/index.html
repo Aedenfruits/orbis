@@ -1351,7 +1351,7 @@ const state = !a ? 'in' : !a.out_at ? 'out' : 'done';
 const cfg = brCfg(), totalAllow = cfg.reduce((s, b) => s + b.min, 0);
 const late = a?.in_at && hm(a.in_at) > lateLim();
 const dev = S.device;
-const devLine = dev ? `<span class="chip good">🖥️ Registered computer · ${esc(dev.name || '')}${dev.office ? ' · ' + esc(dev.office) : ''}</span>`
+const devLine = S.me?.no_punch ? "" : dev ? `<span class="chip good">🖥️ Registered computer · ${esc(dev.name || '')}${dev.office ? ' · ' + esc(dev.office) : ''}</span>`
 : onMobile() ? `<span class="chip">📱 Check in &amp; out from your office computer</span>` : `<span class="chip crit">🖥️ This computer isn't registered for punching</span>${isAdmin() ? ' <a class="chip good" href="#setup">Register it →</a>' : devReqHTML()}`;
 const mob = !dev && onMobile() && state !== 'done';
 const brkHTML = state === 'out' ? breakPanel(ob, cfg) : '';
@@ -4770,7 +4770,7 @@ const a = S.today, ob = openBreak(), t = todayStr(), d = new Date();
 const state = !a ? 'in' : !a.out_at ? 'out' : 'done';
 const cfg = brCfg(), allow = cfg.reduce((s, b) => s + b.min, 0), used = breakUsedMin();
 const late = a?.in_at && hm(a.in_at) > lateLim(), sh = shiftOf(), dev = S.device, first = esc(S.me.name.split(' ')[0]);
-const devLine = dev ? `<span class="chip good">🖥️ Registered computer · ${esc(dev.name || '')}${dev.office ? ' · ' + esc(dev.office) : ''}</span>`
+const devLine = S.me?.no_punch ? "" : dev ? `<span class="chip good">🖥️ Registered computer · ${esc(dev.name || '')}${dev.office ? ' · ' + esc(dev.office) : ''}</span>`
 : onMobile() ? `<span class="chip">📱 Check in &amp; out from your office computer</span>` : `<span class="chip crit">🖥️ This computer isn't registered for punching</span>${isAdmin() ? ' <a class="chip good" href="#setup">Register it →</a>' : devReqHTML()}`;
 const PH = PF() !== 'computer' && onMobile(), PC = PF() === 'phone' && !onMobile();
 const mob = !PH && !dev && onMobile() && state !== 'done', L = pbLine();
