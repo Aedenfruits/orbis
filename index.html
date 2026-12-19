@@ -4129,7 +4129,7 @@ return h + (await pollsHTML());
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-wish]'); if (!b) return; const to = empById(b.dataset.wish);
 dlg(b.dataset.k === 'bday' ? `🎂 Wish ${esc(to.name.split(' ')[0])}` : `🎉 Congratulate ${esc(to.name.split(' ')[0])}`, `<label>Message (optional)<input id="w_m" maxlength="120" placeholder="${b.dataset.k === 'bday' ? 'Happy birthday! Have a great year 🎉' : 'Congratulations on your work anniversary!'}"></label><div class="hstack wrap">${(b.dataset.k === 'bday' ? ['Happy birthday! 🎂', 'Have a wonderful year ahead 🎉', 'Many happy returns 🎈'] : ['Congratulations! 🎉', 'Thank you for all your hard work 🙌', 'Here\'s to many more years 🥂']).map(x => `<button class="btn sm" data-wq="${esc(x)}">${esc(x)}</button>`).join('')}</div>`, `<button class="btn pri" id="wGo" data-to="${to.id}" data-k="${b.dataset.k}">Send</button>`); });
-document.addEventListener('click', async e => { const q2 = e.target.closest('[data-wq]'); if (q2) { $('#w_m').value = q2.dataset.wq; return; }
+document.addEventListener('click', async e => { const q2 = e.target.closest('[data-wq]'); if (q2) { const wm = $('#w_m'); if (wm) wm.value = q2.dataset.wq; return; }
 const g = e.target.closest('#wGo'); if (!g) return; try { await q(sb.from('wishes').insert({ to_emp: g.dataset.to, from_emp: S.me.id, kind: g.dataset.k, msg: $('#w_m').value.trim() || null })); closeDlg(); toast('🎉 Wishes sent'); render(); } catch (er) { toast(errMsg(er), true); } });
 async function pollsHTML() {
 let polls = [], mine = []; try { [polls, mine] = await Promise.all([q(sb.from('polls').select('*').order('created_at', { ascending: false }).limit(10)), q(sb.from('poll_votes').select('*').eq('employee_id', S.me.id))]); } catch { return ''; }
@@ -9467,11 +9467,11 @@ document.addEventListener('change', async e => { if (e.target.id !== 'lpMid') re
     const p = P.find(x => { try { return !localStorage.getItem('orbis-cpask:' + x.id); } catch { return !S['cpask' + x.id]; } }); if (!p || document.querySelector('dialog[open]')) return;
     try { localStorage.setItem('orbis-cpask:' + p.id, '1'); } catch { S['cpask' + p.id] = 1; }
     const e = cE(p.employee_id), f = esc(e.name.split(' ')[0]);
-    dlg(p.kind === 'welcome' ? `👋 ${f} joins Aeden — say welcome!` : p.kind === 'ann' ? `🎉 ${f} completes ${p.years} year${p.years > 1 ? 's' : ''} at Aeden today` : `🎂 It's ${f}'s birthday today`, `<div class="cpwel"><img data-poster="${e.id}" data-kind="${p.kind}" data-day="${p.day}" alt="Poster" style="max-height:46vh;object-fit:contain"><p class="small muted" style="margin:8px 0 6px">Tap a wish to send it to ${f}:</p><div class="stack" style="gap:6px">${Q[p.kind].map(m => `<button class="btn wide" data-wq="${p.id}">${esc(m)}</button>`).join('')}</div></div>`, `<button class="btn" data-cpgo="${p.id}">Write my own</button>`); }
+    dlg(p.kind === 'welcome' ? `👋 ${f} joins Aeden — say welcome!` : p.kind === 'ann' ? `🎉 ${f} completes ${p.years} year${p.years > 1 ? 's' : ''} at Aeden today` : `🎂 It's ${f}'s birthday today`, `<div class="cpwel"><img data-poster="${e.id}" data-kind="${p.kind}" data-day="${p.day}" alt="Poster" style="max-height:46vh;object-fit:contain"><p class="small muted" style="margin:8px 0 6px">Tap a wish to send it to ${f}:</p><div class="stack" style="gap:6px">${Q[p.kind].map(m => `<button class="btn wide" data-cpwq="${p.id}">${esc(m)}</button>`).join('')}</div></div>`, `<button class="btn" data-cpgo="${p.id}">Write my own</button>`); }
   setTimeout(function w() { if (S.me && window.sb && S.celeb) ask(); else if (!S.__wqT || Date.now() - S.__wqT < 120000) { S.__wqT = S.__wqT || Date.now(); setTimeout(w, 2500); } }, 4000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ask, 1500); });
-  document.addEventListener('click', async ev => { const b = ev.target.closest('[data-wq]'); if (!b) return; b.disabled = true;
-    try { await rpc('celeb_wish', { p_post: b.dataset.wq, p_msg: b.textContent.trim() }); closeDlg(); toast('🎉 Wish sent'); try { await celebLoad(); } catch { } if (S.view === 'news') render(); setTimeout(ask, 800); } catch (er) { toast(errMsg(er), true); b.disabled = false; } });
+  document.addEventListener('click', async ev => { const b = ev.target.closest('[data-cpwq]'); if (!b) return; b.disabled = true;
+    try { await rpc('celeb_wish', { p_post: b.dataset.cpwq, p_msg: b.textContent.trim() }); closeDlg(); toast('🎉 Wish sent'); try { await celebLoad(); } catch { } if (S.view === 'news') render(); setTimeout(ask, 800); } catch (er) { toast(errMsg(er), true); b.disabled = false; } });
 }
 /* PUSH-MISSING: HR sees who does not get phone notifications (Manage staff → Any status → No phone notifications) */
 { window.pushMissing = async () => { try { S.noPush = new Set(await rpc('push_missing') || []); } catch { S.noPush = S.noPush || new Set(); } return S.noPush; };
@@ -9810,8 +9810,10 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
   const _q = q; q = function (p, onFresh) { const isGet = p && p.method === 'GET' && p.url && S.me; if (!isGet) return _q.apply(this, arguments);
     const key = qcKey(String(p.url)), m = QC.mem.get(key);
     if (m && Date.now() - m.t < 900 && m.t > QC.lastWrite) return Promise.resolve(m.d);
-    if (QC.inf.has(key)) return QC.inf.get(key);
-    const pr = _q.apply(this, arguments).finally(() => setTimeout(() => QC.inf.delete(key), 0)); QC.inf.set(key, pr); return pr; };
+    /* a request that started before the last save must not be reused: it would bring back the old data (work plan items vanishing) */
+    const f = QC.inf.get(key); if (f && f.t0 > QC.lastWrite) return f.pr;
+    const t0 = Date.now(), pr = _q.apply(this, arguments).finally(() => setTimeout(() => { if (QC.inf.get(key)?.pr === pr) QC.inf.delete(key); }, 0));
+    pr.then(() => { if (t0 <= QC.lastWrite) { const c = QC.mem.get(key); if (c) c.t = 0; } }, () => { }); QC.inf.set(key, { pr, t0 }); return pr; };
   const pend = new Map(); let idleT = 0; const ric = window.requestIdleCallback || (f => setTimeout(f, 300));
   const _set = qcSet; qcSet = function (k, d) { const v = { k, d, t: Date.now() }; QC.mem.set(k, v); pend.set(k, d); if (!idleT) idleT = ric(() => { idleT = 0; const L = [...pend]; pend.clear(); for (const [k2, d2] of L) { const was = QC.mem.get(k2); try { _set(k2, d2); } catch { } if (was) QC.mem.set(k2, was); } }, { timeout: 4000 }); };
   /* calm mode */
