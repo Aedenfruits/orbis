@@ -3810,8 +3810,8 @@ const _astChipsIns = astChips; astChips = function () { const c = _astChipsIns()
 const chk = async force => { if (busy || document.hidden || !navigator.onLine) return; if (!force && Date.now() - last < 150000) return; busy = true; last = Date.now();
 try { const t = await (await fetch('/?vchk=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })).text(); const nb = +((t.match(/name="orbis-build" content="(\d+)"/) || [])[1]) || 0;
 if (nb > cur) { try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch { } try { sessionStorage.removeItem('orbis.updAt'); } catch { } S.autoUpd = false; updBar(); } } catch { } finally { busy = false; } };
-setInterval(() => chk(), 180000); let act = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, () => { act = Date.now(); }, { capture: true, passive: true }));
-setInterval(() => { if (!S.autoUpd || document.hidden || Date.now() - act < 60000) return; if (document.querySelector('dialog[open]') || document.activeElement?.matches?.('input,textarea,select') || S.busy || document.body.className === 'auth' || S.inWelcome) return; try { sessionStorage.setItem('orbis.updAt', Date.now()); } catch { } hardRefresh(); }, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(true); }); addEventListener('focus', () => chk()); setTimeout(() => chk(true), 20000); })();
+setInterval(() => chk(), 120000); let act = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, () => { act = Date.now(); }, { capture: true, passive: true }));
+setInterval(() => { if (!S.autoUpd || document.hidden || Date.now() - act < 15000) return; if (document.querySelector('dialog[open]') || document.activeElement?.matches?.('input,textarea,select') || S.busy || document.body.className === 'auth' || S.inWelcome) return; try { sessionStorage.setItem('orbis.updAt', Date.now()); } catch { } hardRefresh(); }, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(true); }); addEventListener('focus', () => chk()); addEventListener('pageshow', () => chk(true)); addEventListener('online', () => setTimeout(() => chk(true), 2000)); window.orbisChk = chk; setTimeout(() => chk(true), 20000); })();
 function updBar() { if (S.autoUpd) return; let last = 0; try { last = +sessionStorage.getItem('orbis.updAt') || 0; } catch { } if (Date.now() - last < 10 * 60000) return; S.autoUpd = true;
 const safe = () => !document.querySelector('dialog[open]') && !document.activeElement?.matches?.('input,textarea,select') && !S.busy && Date.now() - (S.lastKey || 0) > 8000 && document.body.className !== 'auth' && !S.inWelcome && !document.getElementById('intro') && !document.querySelector('.fwk,.wkfull,.cel');
 const doIt = () => { try { sessionStorage.setItem('orbis.updAt', Date.now()); } catch { } hardRefresh(); };
@@ -4560,7 +4560,7 @@ async function sessClaim() {
 if (sessOff()) return; let sid = lsGet(sessKey(), '');
 if (sid && !S.freshLogin) return sessCheck();
 sid = crypto.randomUUID(); lsSet(sessKey(), sid); S.freshLogin = false;
-try { await q(sb.from('active_sessions').upsert({ employee_id: S.me.id, kind: sessKind(), sid, device: sessDevice(), updated_at: new Date().toISOString() })); } catch { }
+try { await q(sb.from('active_sessions').upsert({ employee_id: S.me.id, kind: sessKind(), sid, device: sessDevice(), updated_at: new Date().toISOString(), build: document.querySelector('meta[name="orbis-build"]')?.content || null, seen_at: new Date().toISOString() })); } catch { }
 }
 let sessBusy = false;
 async function sessCheck() {
@@ -9917,6 +9917,17 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
   const put = (h, c) => { if (!c || typeof h !== 'string') return h; const i = h.indexOf('<div class="card'); return i > 0 ? h.slice(0, i) + c + h.slice(i) : c + h; };
   for (const v of ['team', 'punch']) { const _v = VIEWS[v]; if (typeof _v !== 'function') continue; VIEWS[v] = async (...a) => { const [h, L] = await Promise.all([_v(...a), load()]); return put(h, card(L)); }; }
 }
+
+/* APP-VERSION heartbeat: each device tells which ORBIS version it runs (Bug bot shows devices still on an old version) */
+{ const beat = () => { try { if (!S.me || document.hidden) return; const b = document.querySelector('meta[name="orbis-build"]')?.content || null; sb.from('active_sessions').update({ build: b, seen_at: new Date().toISOString() }).eq('employee_id', S.me.id).eq('kind', typeof sessKind === 'function' ? sessKind() : 'pc').then(() => { }, () => { }); } catch { } };
+  setTimeout(beat, 15000); setInterval(beat, 10 * 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(beat, 3000); }); }
+
+/* Bug bot: devices still running an old ORBIS version */
+{ const _bb = VIEWS.bugbot; if (typeof _bb === 'function') VIEWS.bugbot = async (...a) => { const h = await _bb(...a); if (typeof h !== 'string' || !isDev()) return h; let L = []; try { L = await q(sb.from('active_sessions').select('employee_id,kind,device,build,seen_at,updated_at')); } catch { }
+    const cur = document.querySelector('meta[name="orbis-build"]')?.content || '', old = L.filter(x => x.build && x.build < cur && new Date(x.seen_at || x.updated_at) > new Date(Date.now() - 3 * 864e5)), unk = L.filter(x => !x.build);
+    const row = x => `<div class="li"><div class="grow"><b>${esc(empById(x.employee_id)?.name || '?')}</b> <span class="small muted">${esc(x.device || x.kind || '')}</span></div><span class="small muted">seen ${x.seen_at ? fmtD(String(x.seen_at).slice(0, 10)) + ' ' + hm12(x.seen_at) : '—'}</span></div>`;
+    const c = `<div class="card"><h3>📱 App version on devices</h3><p class="small muted">Devices update by themselves within about 2 minutes of opening ORBIS. ${L.length - old.length - unk.length} on the latest version.</p>${old.length ? `<h4>Still on an old version (${old.length})</h4><div class="list">${old.map(row).join('')}</div>` : '<p class="small">✅ No device seen in the last 3 days is on an old version.</p>'}${unk.length ? `<details><summary class="small">Not opened since version tracking started (${unk.length})</summary><div class="list">${unk.map(row).join('')}</div></details>` : ''}</div>`;
+    const i = h.indexOf('<div class="card'); return i > 0 ? h.slice(0, i) + c + h.slice(i) : h + c; }; }
 /* OPENING-TERMS v1: salary budget, staff / intern and probation set on the opening (HR and MD only) — the offer form fills from it */
 { const ok = () => ['hr', 'dev'].includes(S.me?.access) || (S.coAdm || []).length > 0;
   window.otermLoad = async () => { try { const L = await q(sb.from('opening_terms').select('*')); S.oterm = Object.fromEntries((L || []).map(x => [x.opening_id, x])); } catch { S.oterm = S.oterm || {}; } };
