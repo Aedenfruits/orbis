@@ -9822,7 +9822,7 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
   /* measure real smoothness for a few seconds after opening and after each page change */
   let measuring = false; const measure = () => { if (measuring || pref() !== 'auto' || H.classList.contains('calm') || document.hidden) return; measuring = true; const T = []; let last = 0, n = 0;
     const f = t => { if (last) T.push(t - last); last = t; if (++n < 150 && !document.hidden) requestAnimationFrame(f); else { measuring = false; if (T.length < 60) return; const s = T.slice().sort((a, b) => a - b), med = s[s.length >> 1], slow = T.filter(x => x > 50).length / T.length;
-      if (med > 24 || slow > .12) { apply(true); try { logErr('slow', `calm mode on: frame ${Math.round(med)} ms, ${Math.round(slow * 100)}% slow frames`); } catch { } } } };
+      if (med > 24 || slow > .12) { apply(true); try { logErr('calm', `calm mode on: frame ${Math.round(med)} ms, ${Math.round(slow * 100)}% slow frames`); } catch { } } } };
     requestAnimationFrame(f); };
   setTimeout(measure, 2500); const _r = render; render = async function () { const r = await _r.apply(this, arguments); if (!H.classList.contains('calm')) setTimeout(measure, 800); return r; };
   /* My profile: choose */
