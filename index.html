@@ -1453,7 +1453,7 @@ document.addEventListener('click', async e => {
 const b = e.target.closest('button'); if (!b || S.view !== 'plan') return; const t = todayStr();
 try {
 if (b.id === 'wp_add') { const f = $('#wp_f').value, to = $('#wp_t').value, k = $('#wp_k').value.trim(), u = $('#wp_u').checked; if (!k) return toast('Write the work', true); if (!f || !to || to <= f) return toast('"To" must be after "From"', true);
-const items = [...S.planT, { id: Math.random().toString(36).slice(2, 10), from: f, to, task: k, st: u ? 'on' : 'plan', urgent: u, pr: $('#wp_p')?.value || 'normal' }]; await savePlan(t, items); toast(u ? '⚡ Urgent work added' : 'Added'); render(); }
+const items = [...S.planT, { id: Math.random().toString(36).slice(2, 10), from: f, to, task: k, st: u ? 'on' : 'plan', urgent: u, pr: $('#wp_p')?.value || 'normal' }]; await savePlan(t, items); { const kk = $('#wp_k'); if (kk) kk.value = ''; } toast(u ? '⚡ Urgent work added' : 'Added'); render(); }
 if (b.dataset.wdel) { const day = b.dataset.d, items = (day === t ? S.planT : S.planY).filter(x => x.id !== b.dataset.wdel); await savePlan(day, items); render(); }
 if (b.id === 'wp_carry') { const items = [...S.planT]; S.planY.filter(x => x.st !== 'done' && !items.some(z => z.src === x.id)).forEach(x => items.push({ id: Math.random().toString(36).slice(2, 10), from: x.from, to: x.to, task: x.task, st: 'plan', urgent: !!x.urgent, carry: true, src: x.id })); await savePlan(t, items); toast('Moved to today'); render(); }
 } catch (er) { toast(errMsg(er), true); }
@@ -9805,6 +9805,11 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
       ${rows.length ? `<div class="list" style="margin-top:8px">${rows.map(e => { const k = pickOf(e.id, t), s = k && shiftsCfg().find(x => x.k === k); return `<div class="li" style="gap:10px">${avatarHTML(e, 'sm')}<div class="grow"><b>${esc(e.name)}</b><div class="small muted">${esc(e.dept || '')}</div></div>${s ? `<span class="chip">${icon(s)} ${esc(s.name)} · ${t12(s.start)}–${t12(s.end)}</span>` : '<span class="chip warn">Not chosen yet today</span>'}</div>`; }).join('')}</div>` : '<p class="small muted">Nobody yet. Tap ⚙️ to choose who picks their shift every day.</p>'}</div>`;
     const k = h.indexOf('<div class="card'); return k >= 0 ? h.slice(0, k) + card + h.slice(k) : card + h; };
 }
+/* PLAN-DRAFT: work typed in "Add to plan" but not added yet survives any refresh (live update, coming back to the tab, a save) */
+{ const _rd = render; render = async function () { let d = null; try { const k = document.getElementById('wp_k'); if (S.view === 'plan' && k && k.value.trim()) d = { k: k.value, f: $('#wp_f')?.value, t: $('#wp_t')?.value, p: $('#wp_p')?.value, u: $('#wp_u')?.checked, focus: document.activeElement === k }; } catch { }
+  const r = await _rd.apply(this, arguments);
+  if (d && S.view === 'plan') { try { const k = document.getElementById('wp_k'); if (k && !k.value.trim()) { k.value = d.k; if (d.f) tpSet('wp_f', d.f); if (d.t) tpSet('wp_t', d.t); if (d.p && $('#wp_p')) $('#wp_p').value = d.p; if ($('#wp_u')) $('#wp_u').checked = !!d.u; if (d.focus) k.focus({ preventScroll: true }); } } catch { } }
+  return r; }; }
 /* SMOOTH v2: faster pages and smoother animation on every device
    1. the same data asked twice at once (or within a second) is fetched once
    2. saving the offline copy of data happens in quiet moments, not while the page is drawing
