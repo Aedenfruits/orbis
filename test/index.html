@@ -10145,7 +10145,7 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
   document.addEventListener('click', async ev => { const b = ev.target.closest('[data-bugfix]'); if (!b || !isDev()) return; ev.stopPropagation(); ev.preventDefault(); b.disabled = true;
     try { const now = new Date().toISOString(); let qq = sb.from('bug_signals').update({ fix_req_at: now }).eq('status', 'open').is('fix_req_at', null); if (b.dataset.bugfix !== '*') qq = qq.eq('sig', b.dataset.bugfix); await q(qq); try { closeDlg(); } catch { } toast('🛠 Sent to the fixer — it starts within about an hour'); render(); } catch (er) { toast(errMsg(er), true); b.disabled = false; } }, true); }
 /* PREMIUM v1: smooth touches everywhere — page glide-in, list cascade, springy windows, press feedback with soft ripple and phone haptics, count-up numbers, live-change glow. Off in calm mode (slow phones) and when the phone asks for less motion. */
-{ const PREM_ON = () => { try { const v = localStorage.getItem('orbis.prem'); return v === null ? false : v === '1'; } catch { return false; } };
+{ const PREM_ON = () => { try { const v = localStorage.getItem('orbis.prem'); return v === null ? true : v === '1'; } catch { return true; } };
   const st = document.createElement('style'); st.textContent = `
 html.prem #main.pin>*{animation:pmIn .42s cubic-bezier(.16,.9,.24,1) both}
 html.prem #main.pin>*:nth-child(2){animation-delay:.05s}html.prem #main.pin>*:nth-child(3){animation-delay:.1s}html.prem #main.pin>*:nth-child(n+4){animation-delay:.14s}
