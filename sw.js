@@ -14,7 +14,7 @@ self.addEventListener('fetch', e => {
   if (u.origin === location.origin) {
     if (u.pathname.endsWith('.webmanifest') || /\/(icon|apple-touch)/.test(u.pathname)) { e.respondWith(fetch(r, { cache: 'no-cache' }).catch(() => caches.match(r))); return; }
     if (r.mode === 'navigate' || u.pathname === '/' || u.pathname.endsWith('.html')) {
-      /* open instantly from the saved copy, fetch the new version in the background */
+      /* fetch the live version; fall back to the saved copy when the internet is slow or off */
       pending = false;
       e.respondWith((async () => {
         const c = await caches.open(C), old = await c.match('/'), oldTxt = old ? await old.clone().text() : null;
@@ -25,7 +25,8 @@ self.addEventListener('fetch', e => {
             await c.put('/', copy);
             if (oldTxt !== null && oldTxt !== t) { pending = true; const all = await self.clients.matchAll({ type: 'window' }); all.forEach(w => w.postMessage({ orbis: 'update' })); } }
           return res; }).catch(() => old);
-        if (old) { e.waitUntil(net.catch(() => { })); return old; }
+        /* NET-FIRST: open the newest version when the internet answers within 1.5 s (so reopening ORBIS always shows the latest update); otherwise open the saved copy at once */
+        if (old) { e.waitUntil(net.catch(() => { })); const quick = await Promise.race([net.then(async res => { if (!res || !res.ok || res === old) return null; try { const t = await res.clone().text(); return bn(t) >= bn(oldTxt) ? res : null; } catch { return null; } }).catch(() => null), new Promise(r => setTimeout(() => r(null), 1500))]); return quick || old; }
         return net;
       })());
       return;
