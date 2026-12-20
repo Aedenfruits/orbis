@@ -10,6 +10,7 @@ self.addEventListener('activate', e => { e.waitUntil((async () => { let had = fa
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return; const u = new URL(r.url);
   if (u.origin === location.origin && u.pathname.startsWith('/test')) return; /* the TEST copy is never cached */
+  if (u.origin === location.origin && u.searchParams.has('vchk')) return; /* the version check must always see the live site, never the saved copy */
   if (u.origin === location.origin) {
     if (u.pathname.endsWith('.webmanifest') || /\/(icon|apple-touch)/.test(u.pathname)) { e.respondWith(fetch(r, { cache: 'no-cache' }).catch(() => caches.match(r))); return; }
     if (r.mode === 'navigate' || u.pathname === '/' || u.pathname.endsWith('.html')) {
