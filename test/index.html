@@ -10147,14 +10147,14 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
 /* PREMIUM v1: smooth touches everywhere — page glide-in, list cascade, springy windows, press feedback with soft ripple and phone haptics, count-up numbers, live-change glow. Off in calm mode (slow phones) and when the phone asks for less motion. */
 { const PREM_ON = () => { try { const v = localStorage.getItem('orbis.prem'); return v === null ? true : v === '1'; } catch { return true; } };
   const st = document.createElement('style'); st.textContent = `
-html.prem #main.pin>*{animation:pmIn .42s cubic-bezier(.16,.9,.24,1) both}
+html.prem #main.pin>*{animation:pmIn .3s cubic-bezier(.16,.9,.24,1) both}
 html.prem #main.pin>*:nth-child(2){animation-delay:.05s}html.prem #main.pin>*:nth-child(3){animation-delay:.1s}html.prem #main.pin>*:nth-child(n+4){animation-delay:.14s}
-html.prem #main.pin .stack>*{animation:pmIn .42s cubic-bezier(.16,.9,.24,1) both}
-${Array.from({ length: 8 }, (_, i) => `html.prem #main.pin .stack>*:nth-child(${i + 2}){animation-delay:${(i + 1) * 45}ms}`).join('')}
+html.prem #main.pin .stack>*{animation:pmIn .3s cubic-bezier(.16,.9,.24,1) both}
+${Array.from({ length: 8 }, (_, i) => `html.prem #main.pin .stack>*:nth-child(${i + 2}){animation-delay:${(i + 1) * 30}ms}`).join('')}
 html.prem #main.pin .list>.li{animation:pmLi .38s cubic-bezier(.16,.9,.24,1) both}
-${Array.from({ length: 12 }, (_, i) => `html.prem #main.pin .list>.li:nth-child(${i + 1}){animation-delay:${120 + i * 32}ms}`).join('')}
-@keyframes pmIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes pmLi{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+${Array.from({ length: 12 }, (_, i) => `html.prem #main.pin .list>.li:nth-child(${i + 1}){animation-delay:${60 + i * 22}ms}`).join('')}
+@keyframes pmIn{from{opacity:.4;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pmLi{from{opacity:.35;transform:translateX(-8px)}to{opacity:1;transform:none}}
 html.prem .btn,html.prem .pbgo,html.prem nav.side a,html.prem .seg button,html.prem .li[data-bug],html.prem [data-go]{transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .25s,background-color .2s,filter .2s}
 html.prem .btn:active,html.prem .seg button:active,html.prem nav.side a:active{transform:scale(.955)}
 html.prem .pbgo:active{transform:scale(.965)}
@@ -10180,7 +10180,7 @@ html.calm.prem *,html.calm.prem *::backdrop{animation-duration:0s!important;anim
   const prem = () => document.documentElement.classList.contains('prem') && !document.documentElement.classList.contains('calm');
   // page glide-in only when the page changes; on the same page, new rows glow softly (live updates)
   let lastV = null, seen = new Set(); const LS = '.list>.li,[data-tkrow],[data-task],[data-tk],[data-lr],[data-fix]'; const key = el => (el.getAttribute('data-tkrow') || el.getAttribute('data-task') || el.getAttribute('data-bug') || el.getAttribute('data-go') || el.textContent || '').trim().slice(0, 120);
-  const _r = render; render = async function () { const v = S.view; const r = await _r.apply(this, arguments); try { const m = $('#main'); if (m && prem()) { if (v !== lastV) { m.classList.remove('pin'); void m.offsetWidth; m.classList.add('pin'); setTimeout(() => m.classList.remove('pin'), 1400); seen = new Set([...m.querySelectorAll(LS)].map(key)); }
+  const _r = render; render = async function () { const v = S.view; let shown = false; try { const ck = (S.me?.id || '') + '|' + v + '|' + lsGet('coF', ''); shown = v !== lastV && !!(S.vC && S.vC[ck]) && v !== S.mainView; } catch { } const r = await _r.apply(this, arguments); try { const m = $('#main'); if (m && prem()) { if (v !== lastV) { /* glide only when the page was not already on screen (a saved copy shows at once — replaying the glide over it made the page blink) */ if (!shown) { m.classList.remove('pin'); void m.offsetWidth; m.classList.add('pin'); setTimeout(() => m.classList.remove('pin'), 900); } seen = new Set([...m.querySelectorAll(LS)].map(key)); }
       else { const L = [...m.querySelectorAll(LS)]; if (seen.size) L.forEach(el => { if (!seen.has(key(el))) el.classList.add('pmnew'); }); seen = new Set(L.map(key)); }
       m.querySelectorAll('.kpis b').forEach(b => { const t = b.textContent.trim(); if (!/^\d{1,5}$/.test(t) || b.children.length || b.dataset.pmc === t) return; b.dataset.pmc = t; const n = +t; if (n < 2) return; const t0 = performance.now(); const step = now => { const k = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - k, 3); b.textContent = String(Math.round(n * e)); if (k < 1) requestAnimationFrame(step); else b.textContent = t; }; requestAnimationFrame(step); }); } lastV = v; } catch { } return r; };
   // press feedback: soft ripple + light haptic on phones
