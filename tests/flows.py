@@ -123,5 +123,18 @@ with sync_playwright() as p:
         check('no page errors (welcome poster)', not errs, '; '.join(errs[:2])); b.close()
     section('Welcome poster', t10)
 
+    # 7. Poster approval (21 Dec): HR skipped a new joiner's welcome poster, reopened it and pressed Approve 8 times — it can only be approved with a photo
+    def t11():
+        print('Poster approval')
+        b, pg, errs = page(p, 'hr')
+        r = pg.evaluate("""async()=>{const t=todayStr();const e=S.emps.find(x=>x.active&&x.id!==S.me.id);e.photo_at=null;const o={};
+          for(const st of ['pending','skipped']){window.__T.celeb_posts=[{id:'ap1',employee_id:e.id,kind:'welcome',day:t,years:0,status:st}];closeDlg&&closeDlg();await celebOpen('ap1');await new Promise(r=>setTimeout(r,500));
+            const d=document.querySelector('dialog[open],.dlg,#dlg')||document;o[st]={approve:!!d.querySelector('[data-cpok="1"]'),photo:!!d.querySelector('[data-photo]')};}
+          return o;}""")
+        check('a poster without a photo shows "Add photo", never Approve (waiting)', r['pending'] == {'approve': False, 'photo': True}, str(r))
+        check('a skipped poster without a photo shows "Add photo", never Approve', r['skipped'] == {'approve': False, 'photo': True}, str(r))
+        check('no page errors (poster approval)', not errs, '; '.join(errs[:2])); b.close()
+    section('Poster approval', t11)
+
 print(f"\nFLOWS: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED: ' + ', '.join(FAIL)}")
 sys.exit(1 if FAIL else 0)
