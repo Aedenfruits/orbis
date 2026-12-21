@@ -97,5 +97,22 @@ with sync_playwright() as p:
 
     section('4. Page switching (20 Dec): going back t', t3)
 
+    # 5. News posters (21 Dec): gallery shows every poster of the day, switching works, one tap sends the wish to the right person
+    def t9():
+        print('News posters')
+        b, pg, errs = page(p, 'staff', 412, 860, True)
+        pg.evaluate("""(()=>{const t=todayStr();const E=S.emps.filter(e=>e.active&&e.id!==S.me.id).slice(0,3);E.forEach(e=>e.join_date=e.join_date||'2024-12-21');window.__T.celeb_posts=E.map((e,i)=>({id:'cp'+i,employee_id:e.id,kind:['bday','ann','welcome'][i],day:t,years:2,status:'approved'}));
+          window.__wish=null;const _r=sb.rpc.bind(sb);sb.rpc=(fn,a)=>fn==='celeb_feed'?Promise.resolve({data:{posts:window.__T.celeb_posts.map(p=>({...p,emp:S.emps.find(e=>e.id===p.employee_id)})),wishes:[]},error:null}):fn==='celeb_wish'?(window.__wish=a,Promise.resolve({data:null,error:null})):_r(fn,a);})();1""")
+        pg.evaluate("localStorage.removeItem('orbis.cpstyle');location.hash='#news';1"); pg.wait_for_timeout(3500)
+        n = pg.evaluate("document.querySelectorAll('.cpga .cpgab').length"); shown = pg.evaluate("[...document.querySelectorAll('.cpga .cpgab')].length === document.querySelectorAll('.cpga').length*0 + (window.__T.celeb_posts.filter(p=>typeof empById==='function'&&empById(p.employee_id)).length)")
+        check('all of today\'s posters are in the gallery (no long scrolling)', n >= 2 and shown, f'{n} thumbnails')
+        pg.evaluate("document.querySelectorAll('.cpgab')[1].click();1"); pg.wait_for_timeout(1200)
+        sel = pg.evaluate("document.querySelector('.cpga .cpgam').dataset.cptile")
+        pg.evaluate("document.querySelector('.cpgaq [data-cpwq]').click();1"); pg.wait_for_timeout(1000)
+        w = pg.evaluate("window.__wish")
+        check('one-tap wish goes to the poster on screen', bool(w) and w.get('p_post') == sel == 'cp1', str(w))
+        check('no page errors (news posters)', not errs, '; '.join(errs[:2])); b.close()
+    section('News posters', t9)
+
 print(f"\nFLOWS: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED: ' + ', '.join(FAIL)}")
 sys.exit(1 if FAIL else 0)
