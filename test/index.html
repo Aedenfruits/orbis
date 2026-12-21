@@ -1571,10 +1571,21 @@ const sv = S.me && emp === S.me.id && (S.planSaved || {})[day]; if (sv && Date.n
 const it = (r?.items || []).slice().sort((a, b) => (a.from || '').localeCompare(b.from || '')); if (S.me && emp === S.me.id) { (S.planBase = S.planBase || {})[day] = JSON.parse(JSON.stringify(it)); if (r?.updated_at) (S.planBaseAt = S.planBaseAt || {})[day] = r.updated_at; } return it; }
 const planQ = { n: 0, p: {} };
 async function savePlan(day, items) {
+const before = ((day === todayStr() ? S.planT : S.planY) || []).map(x => ({ ...x }));
 if (day === todayStr()) S.planT = items; else S.planY = items;
 planQ.n++; const prev = planQ.p[day] || Promise.resolve();
-const job = prev.catch(() => { }).then(async () => { /* PLAN-MERGE v1: never wipe work saved from another tab / device — merge with what is on the server first */
-  const J = x => JSON.stringify(x), base = (S.planBase || {})[day]; let srv = null, srvAt = null; try { const { data: r, error } = await sb.from('work_plans').select('items,updated_at').eq('employee_id', S.me.id).eq('day', day).maybeSingle(); if (error) throw error; srv = r?.items || []; srvAt = r?.updated_at || null; } catch { }
+const job = prev.catch(() => { }).then(async () => { /* PLAN-OPS v1: send only what changed — each task is added, edited or removed on its own on the server, so nothing else is ever overwritten */
+  const J = x => JSON.stringify(x), bm = new Map(before.map(x => [x.id, x])), lm = new Map(items.map(x => [x.id, x]));
+  const add = items.filter(x => x && x.id && !bm.has(x.id)), upd = items.filter(x => x && x.id && bm.has(x.id) && J(bm.get(x.id)) !== J(x)), del = before.filter(x => x && x.id && !lm.has(x.id)).map(x => x.id);
+  try { let out = await rpc('plan_apply', { p_day: day, p_add: add, p_upd: upd, p_del: del, p_report: false }); out = Array.isArray(out) ? out : (out ? JSON.parse(out) : []);
+    const stamp = new Date().toISOString(); (S.planWrote = S.planWrote || {})[day] = stamp; (S.planBaseAt = S.planBaseAt || {})[day] = stamp;
+    (S.planBase = S.planBase || {})[day] = JSON.parse(J(out)); (S.planSaved = S.planSaved || {})[day] = { t: Date.now(), items: JSON.parse(J(out)) };
+    /* keep any change made on this screen while the save was on its way */ const cur = (day === todayStr() ? S.planT : S.planY) || out; if (cur === items) { if (day === todayStr()) S.planT = out; else S.planY = out; }
+    return out; }
+  catch (er) { if (!/plan_apply|PGRST202|Could not find the function/i.test(String(er?.message || er?.code || er))) throw er; }
+  /* older database without plan_apply (TEST copy): the earlier merge-and-save */
+ /* PLAN-MERGE v1: never wipe work saved from another tab / device — merge with what is on the server first */
+  const base = (S.planBase || {})[day]; let srv = null, srvAt = null; try { const { data: r, error } = await sb.from('work_plans').select('items,updated_at').eq('employee_id', S.me.id).eq('day', day).maybeSingle(); if (error) throw error; srv = r?.items || []; srvAt = r?.updated_at || null; } catch { }
   /* PLAN-MERGE v2: merge only when ANOTHER device saved after the copy on this screen — a stale read can never drop items any more */ { const ms = v => v ? new Date(v).getTime() : 0, mine = ms((S.planWrote || {})[day]), seen = ms((S.planBaseAt || {})[day]); if (srv && (!srvAt || ms(srvAt) === mine || ms(srvAt) <= seen)) srv = null; }
   let out = items.slice();
   if (srv) { const sm = new Map(srv.map(x => [x.id, x])), lm = new Map(items.map(x => [x.id, x])), bm = base ? new Map(base.map(x => [x.id, J(x)])) : null;
@@ -1586,6 +1597,7 @@ const job = prev.catch(() => { }).then(async () => { /* PLAN-MERGE v1: never wip
 planQ.p[day] = job; try { await job; } finally { planQ.n--; }
 }
 const planIdle = () => !planQ.n;
+const planIdleWait = async () => { for (let i = 0; i < 40 && planQ.n; i++) await new Promise(r => setTimeout(r, 150)); };
 function planRow(it, ed, day) { const [t, c, ic] = WST[it.st || 'plan']; return `<div class="wp st-${it.st || 'plan'} ${it.urgent ? 'urg' : ''}"><div class="wpt"><b>${t12(it.from)}</b><small>${t12(it.to)}</small></div><div class="wpm"><div>${it.urgent ? '<span class="u">⚡ Urgent</span>' : ''}${it.pr === 'high' ? '<span class="wpr hi">⚡ High</span>' : it.pr === 'medium' ? '<span class="wpr md">🔸 Medium</span>' : ''}${esc(it.task)}</div>${it.note ? `<small>📝 ${esc(it.note)}</small>` : ''}${it.carry ? '<small>↪ carried from yesterday</small>' : ''}${it.extra ? '<small>➕ Other work (not in plan)</small>' : ''}</div>
 ${ed ? `<select data-wst="${it.id}" data-d="${day}">${Object.entries(WST).map(([k, v]) => `<option value="${k}" ${(it.st || 'plan') === k ? 'selected' : ''}>${v[2]} ${v[0]}</option>`).join('')}</select><button class="btn sm" data-wed="${it.id}" data-d="${day}" title="Edit">✏️</button><button class="btn sm" data-wdel="${it.id}" data-d="${day}">✕</button>` : `<span class="chip ${c}">${ic} ${t}</span>`}</div>`; }
 const planSum = it => { const m = it.reduce((s, i) => s + Math.max(0, toMin(i.to) - toMin(i.from)), 0); return `<span class="small muted">${it.length} tasks · ${hmm(m)} · ✅ ${it.filter(x => x.st === 'done').length} · 🔄 ${it.filter(x => x.st === 'on').length} · ❌ ${it.filter(x => x.st === 'not').length}</span>`; };
@@ -6639,7 +6651,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('#wr_
 try {
 if (b.id === 'wr_add') { const f = $('#wr_f').value, to = $('#wr_t').value, k = $('#wr_k').value.trim(); if (!k) return toast('Write the work you did', true); if (!f || !to || to <= f) return toast('"To" must be after "From"', true);
 await savePlan(d, [...(S.planY || []), { id: Math.random().toString(36).slice(2, 10), from: f, to, task: k, st: $('#wr_s')?.value || 'done', pr: $('#wr_p')?.value || 'normal', extra: true }]); toast('Added'); render(); }
-if (b.id === 'wr_sub') { b.disabled = true; await q(sb.from('work_plans').upsert({ employee_id: S.me.id, day: d, items: S.planY || [], updated_at: new Date().toISOString(), report_at: new Date().toISOString() })); toast('Work report submitted ✓'); render(); }
+if (b.id === 'wr_sub') { b.disabled = true; try { await planIdleWait(); try { await rpc('plan_apply', { p_day: d, p_add: [], p_upd: [], p_del: [], p_report: true }); } catch (er) { if (!/plan_apply|PGRST202|Could not find the function/i.test(String(er?.message || er?.code || er))) throw er; await q(sb.from('work_plans').upsert({ employee_id: S.me.id, day: d, items: S.planY || [], updated_at: new Date().toISOString(), report_at: new Date().toISOString() })); } toast('Work report submitted ✓'); render(); } catch (er) { toast(errMsg(er), true); b.disabled = false; } }
 } catch (er) { toast(errMsg(er), true); b.disabled = false; } });
 }
 document.addEventListener('click', e => { const m = e.target.closest('[data-tkmo]'); if (!m) return; document.querySelectorAll('.tkmode [data-tkmo]').forEach(x => x.classList.toggle('on', x === m)); const k = m.dataset.tkmo;
