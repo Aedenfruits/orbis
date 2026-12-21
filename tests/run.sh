@@ -7,4 +7,5 @@ python3 tests/smoke.py
 ORBIS_TEST_PORT=9178 python3 tests/leak.py admin
 ORBIS_TEST_PORT=9179 python3 tests/leak.py coadm
 ORBIS_TEST_PORT=9240 python3 tests/flows.py   # real-situation tests (each one is a bug staff hit)
+ORBIS_TEST_PORT=9246 python3 tests/speed.py   # pages must load in about one server round trip
 echo "ALL TESTS PASSED"

@@ -911,7 +911,7 @@ if (mOut && typeof dlg === 'function') { const a = S.today; return dlg('⏳ Not 
 const el = $('#toast'); el.textContent = t; el.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => el.className = '', 3800); }
 const lsGet = (k, d) => { try { const v = localStorage.getItem('orbis.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem('orbis.' + k, JSON.stringify(v)); } catch { } };
-const RPC_READ = new Set(['plan_team_ids', 'my_ip', 'my_team', 'off_this_week', 'my_access', 'me', 'leaderboard', 'push_public_key', 'needs_setup', 'device_public', 'device_info', 'poll_results', 'plan_visible', 'pw_changed', 'approval_chain', 'flow_chain', 'can_see', 'is_admin', 'in_team', 'team_ids', 'station_check', 'chain_step']);
+const RPC_READ = new Set(['plan_team_ids', 'my_ip', 'my_team', 'off_this_week', 'my_access', 'me', 'leaderboard', 'push_public_key', 'needs_setup', 'device_public', 'device_info', 'poll_results', 'plan_visible', 'pw_changed', 'approval_chain', 'flow_chain', 'can_see', 'is_admin', 'in_team', 'team_ids', 'station_check', 'chain_step', /* SPEED: read-only server functions — calling them must not switch off saved data */ 'celeb_feed', 'star_of_month', 'emp_badges', 'checkout_ready', 'can_hire_req', 'hire_is_approver', 'hire_req_progress', 'offer_can_decide', 'push_missing']);
 async function rpc(fn, args) { if (!RPC_READ.has(fn)) { QC.lastWrite = Date.now(); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; }
 const b = sb.rpc(fn, args || {}); return q({ method: 'GET', url: 'rpc:' + fn + ':' + JSON.stringify(args || {}), then: (r, j) => b.then(r, j) }); }
 /* ---- fast on slow internet: saved copy of what this phone already loaded ----
@@ -10249,9 +10249,18 @@ ${hint ? `<p class="small" style="margin:0 0 6px">Filled from the opening and HR
     const key = qcKey(String(p.url)), m = QC.mem.get(key);
     if (m && Date.now() - m.t < 900 && m.t > QC.lastWrite) return Promise.resolve(m.d);
     /* a request that started before the last save must not be reused: it would bring back the old data (work plan items vanishing) */
-    const f = QC.inf.get(key); if (f && f.t0 > QC.lastWrite) return f.pr;
+    const f = QC.inf.get(key); if (f && f.t0 > QC.lastWrite) return f.pv ? f.pr.catch(() => _q.apply(this, arguments)) : f.pr;
     const t0 = Date.now(), pr = _q.apply(this, arguments).finally(() => setTimeout(() => { if (QC.inf.get(key)?.pr === pr) QC.inf.delete(key); }, 0));
     pr.then(() => { if (t0 <= QC.lastWrite) { const c = QC.mem.get(key); if (c) c.t = 0; } }, () => { }); QC.inf.set(key, { pr, t0 }); return pr; };
+  /* SPEED-PARALLEL: when a page opens, ask the server for everything that page needed last time — all at once, not one after another.
+     The page's own requests then pick up these answers instead of waiting in a queue (News went from 8 waits to ~2). */
+  QC.pv = async function (v) { try { if (!v || !S.me || navigator.onLine === false) return; const L = JSON.parse(localStorage.getItem(PFX.k + S.me.id + '.' + v) || '[]'); if (!L.length) return;
+      const tok = (await sb.auth.getSession())?.data?.session?.access_token; if (!tok) return; const now = Date.now();
+      for (const [u, acc] of L) { const key = qcKey(u), f = QC.inf.get(key), m = QC.mem.get(key); if ((f && f.t0 > QC.lastWrite) || (m && now - m.t < 900 && m.t > QC.lastWrite)) continue;
+        const t0 = Date.now(), one = () => tFetch(u, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, Accept: acc || 'application/json' } }).then(async r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.status === 204 ? null : await r.json(); });
+        const pr = one().catch(() => one()); QC.inf.set(key, { pr, t0, pv: 1 });
+        pr.then(d => { if (t0 > QC.lastWrite) qcSet(key, d); }, () => { }).finally(() => setTimeout(() => { if (QC.inf.get(key)?.pr === pr) QC.inf.delete(key); }, 4000)); } } catch { } };
+  { const _rPv = render; render = function () { try { if (S.view !== QC.pvLast || Date.now() - (QC.pvAt || 0) > 15000) { QC.pvLast = S.view; QC.pvAt = Date.now(); QC.pv(S.view); } } catch { } return _rPv.apply(this, arguments); }; }
   const pend = new Map(); let idleT = 0; const ric = window.requestIdleCallback || (f => setTimeout(f, 300));
   const _set = qcSet; qcSet = function (k, d) { const v = { k, d, t: Date.now() }; QC.mem.set(k, v); pend.set(k, d); if (!idleT) idleT = ric(() => { idleT = 0; const L = [...pend]; pend.clear(); for (const [k2, d2] of L) { const was = QC.mem.get(k2); try { _set(k2, d2); } catch { } if (was) QC.mem.set(k2, was); } }, { timeout: 4000 }); };
   /* calm mode */
