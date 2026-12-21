@@ -136,5 +136,20 @@ with sync_playwright() as p:
         check('no page errors (poster approval)', not errs, '; '.join(errs[:2])); b.close()
     section('Poster approval', t11)
 
+    # 8. Offline break end (21 Dec): a break ended without internet was sent three times when the internet came back — staff saw "Offline entry rejected: You are not on a break"
+    def t12():
+        print('Offline sync')
+        b, pg, errs = page(p, 'staff')
+        r = pg.evaluate("""async()=>{window.__calls=[];window.__bad=[];const _t=window.toast;window.toast=(m,bad)=>{if(bad)window.__bad.push(String(m));};
+          let open=true;const _r=sb.rpc.bind(sb);sb.rpc=(fn,a)=>['break_end','punch','break_start'].includes(fn)?new Promise(res=>setTimeout(()=>{window.__calls.push(fn);if(fn==='break_end'){if(open){open=false;res({data:{ok:true},error:null})}else res({data:null,error:{message:'You are not on a break',code:'P0001'}})}else res({data:{kind:'in'},error:null})},400)):_r(fn,a);
+          lsSet('queue',[]);enqueue({k:'bend',tok:'t1',at:new Date(Date.now()-30000).toISOString()});
+          await Promise.all([flushQueue(),flushQueue(),flushQueue()]);await new Promise(r=>setTimeout(r,300));await flushQueue();
+          return {calls:window.__calls.length,bad:window.__bad,left:queue().length};}""")
+        check('a queued offline break end is sent once, even when sync starts three times together', r['calls'] == 1, str(r))
+        check('no "Offline entry rejected" message after the internet comes back', not r['bad'], str(r['bad']))
+        check('the offline queue is empty after syncing', r['left'] == 0, str(r))
+        check('no page errors (offline sync)', not errs, '; '.join(errs[:2])); b.close()
+    section('Offline sync', t12)
+
 print(f"\nFLOWS: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED: ' + ', '.join(FAIL)}")
 sys.exit(1 if FAIL else 0)

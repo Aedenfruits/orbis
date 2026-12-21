@@ -1090,7 +1090,10 @@ const C = () => S.settings || {};
 const queueAll = () => lsGet('queue', []);
 const queue = () => queueAll().filter(it => !S.me || !it.emp || it.emp === S.me.id);
 function enqueue(item) { const qq = queueAll(); qq.push({ ...item, emp: S.me?.id }); lsSet('queue', qq); }
-async function flushQueue() {
+/* one sync at a time: the online event, the 30 s timer and start-up can fire together — each queued punch/break must be sent once */
+let _flushing = null;
+function flushQueue() { if (_flushing) return _flushing; _flushing = _flushQueue().finally(() => { _flushing = null; }); return _flushing; }
+async function _flushQueue() {
 const qq = queue(); if (!qq.length || !navigator.onLine || !S.me) return;
 const rest = [];
 for (const it of qq) {
@@ -1100,7 +1103,7 @@ else if (it.k === 'bstart') await rpc('break_start', { p_token: it.tok, p_kind: 
 else if (it.k === 'bend') await rpc('break_end', { p_token: it.tok, p_at: it.at });
 } catch (e) { if (isNetErr(e)) rest.push(it); else toast('Offline entry rejected: ' + errMsg(e), true); }
 }
-lsSet('queue', [...queueAll().filter(it => it.emp && it.emp !== S.me.id), ...rest]);
+{ const sent = new Set(qq.map(it => JSON.stringify(it))); lsSet('queue', [...queueAll().filter(it => !sent.has(JSON.stringify(it))), ...rest]); }
 if (rest.length < qq.length) { toast('✓ Offline punches synced'); await loadToday(); render(); }
 }
 const isNetErr = e => !navigator.onLine || (!e?.code && /Failed to fetch|NetworkError|Load failed|fetch failed|Network request failed/i.test(errMsg(e)));
