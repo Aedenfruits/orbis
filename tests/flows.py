@@ -1,0 +1,101 @@
+# Real-situation tests: the bugs staff actually hit, re-checked before every release.
+# Each test reproduces a real problem (date in the name) and must keep passing.
+# Usage: python3 tests/flows.py   (exit code 1 when any test fails)
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+os.environ.setdefault('ORBIS_TEST_PORT', '9240')
+from harness import *
+
+FAIL = []
+def check(name, ok, detail=''):
+    print(('  ok   ' if ok else '  FAIL ') + name + (f' — {detail}' if detail and not ok else ''))
+    if not ok: FAIL.append(name)
+
+# a fake server for work plans with the same rules as the real plan_apply (each change touches only its own task)
+FAKE_PLANS = """window.SV={};window.SVOLD={};window.STALE=false;window.__applyCalls=0;const apply=(a)=>{__applyCalls++;SVOLD[a.p_day]=(SV[a.p_day]||[]).slice();let cur=(SV[a.p_day]||[]).slice();cur=cur.filter(e=>!(a.p_del||[]).includes(e.id));
+for(const x of a.p_upd||[]){const i=cur.findIndex(e=>e.id===x.id);if(i>=0)cur[i]=x;else if(!(a.p_del||[]).includes(x.id))cur.push(x);}
+for(const x of a.p_add||[]){if(x.id&&!cur.some(e=>e.id===x.id))cur.push(x);}cur.sort((x,y)=>(x.from||'').localeCompare(y.from||'')||(x.id||'').localeCompare(y.id||''));SV[a.p_day]=cur;return cur;};
+const _r=sb.rpc.bind(sb);sb.rpc=(fn,args)=>fn==='plan_apply'?new Promise(res=>setTimeout(()=>res({data:JSON.parse(JSON.stringify(apply(args))),error:null}),120+Math.random()*250)):_r(fn,args);
+const _f=sb.from.bind(sb);sb.from=t=>{if(t!=='work_plans')return _f(t);let dd=null;const o={select(){return o},eq(k,v){if(k==='day')dd=v;return o},lt(){return o},gte(){return o},order(){return o},limit(){return o},
+maybeSingle(){const d=dd||todayStr();return Promise.resolve({data:{items:(STALE?SVOLD[d]:SV[d])||[],updated_at:new Date().toISOString()},error:null})},upsert(row){SVOLD[row.day]=(SV[row.day]||[]).slice();SV[row.day]=JSON.parse(JSON.stringify(row.items||[]));return Promise.resolve({data:null,error:null})},then(r,j){return Promise.resolve({data:[],error:null}).then(r,j)}};return o;};1"""
+
+def page(p, role='staff', w=1280, h=900, mobile=False):
+    b = p.chromium.launch(executable_path=CHROME) if os.path.exists(CHROME) else p.chromium.launch()
+    pg = b.new_page(viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile)
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(URL); pg.wait_for_timeout(4500); pg.evaluate(setup % role); pg.evaluate(seedA)
+    return b, pg, errs
+
+def section(name, fn):
+    try: fn()
+    except Exception as e: check(name + ' runs without crashing', False, str(e)[:160])
+
+with sync_playwright() as p:
+    # 1. Work plan (Anu, 21 Dec): quick adds, a second device, status change, delete — nothing may be lost
+    def t0():
+        print('Work plan')
+        b, pg, errs = page(p)
+        pg.evaluate(FAKE_PLANS); pg.evaluate("location.hash='#plan';1"); pg.wait_for_timeout(2000)
+        r = pg.evaluate("""async()=>{const t=todayStr(),T=()=>(SV[t]||[]).map(x=>x.task).join(','),it=(id,f,k,st)=>({id,from:f,to:'23:00',task:k,st:st||'plan'}),o={};
+          STALE=true;/* reads come back one save behind, like a slow phone */const a=savePlan(t,[...(S.planT||[]),it('a','09:00','A')]),b2=savePlan(t,[...S.planT,it('b','10:00','B')]),c=savePlan(t,[...S.planT,it('c','11:00','C')]);await Promise.all([a,b2,c]);o.quick=T();STALE=false;
+          SV[t].push(it('z','12:00','Z'));await savePlan(t,[...S.planT,it('d','13:00','D')]);o.other=T();
+          await savePlan(t,S.planT.map(x=>x.id==='a'?{...x,st:'done'}:x));o.st=SV[t].find(x=>x.id==='a').st;o.afterSt=T();
+          await savePlan(t,S.planT.filter(x=>x.id!=='b'));o.del=T();return o;}""")
+        check('three quick adds are all kept (slow phone)', r['quick'] == 'A,B,C', r['quick'])
+        check('a task added from another device survives', r['other'] == 'A,B,C,Z,D', r['other'])
+        check('status change touches only that task', r['st'] == 'done' and r['afterSt'] == 'A,B,C,Z,D', str(r))
+        check('delete removes only that task', r['del'] == 'A,C,Z,D', r['del'])
+        def add(task, f, t):
+            pg.evaluate(f"""(()=>{{const set=(id,v)=>{{const e=document.getElementById(id);if(e){{e.value=v;e.dispatchEvent(new Event('input',{{bubbles:true}}));e.dispatchEvent(new Event('change',{{bubbles:true}}));}}}};set('wp_f','{f}');set('wp_t','{t}');set('wp_k','{task}');document.getElementById('wp_add').click();}})();1""")
+            pg.wait_for_timeout(600)
+        pg.evaluate("SV={};S.planT=[];render();1"); pg.wait_for_timeout(1200)
+        add('One', '14:00', '15:00'); add('Two', '15:00', '16:00'); add('Three', '16:00', '17:00'); pg.wait_for_timeout(1500)
+        got = pg.evaluate("(SV[todayStr()]||[]).map(x=>x.task).join(',')")
+        check('adding three tasks on the screen saves all three', got == 'One,Two,Three', got)
+        check('no page errors (work plan)', not errs, '; '.join(errs[:2])); b.close()
+
+    section('1. Work plan (Anu, 21 Dec): quick adds, ', t0)
+    # 2. Add staff (Ganga, 21 Dec): an error after saving + Save again must not add the person twice
+    def t1():
+        print('Add staff')
+        b, pg, errs = page(p, 'hr')
+        pg.evaluate("window.__ins=0;const _f=sb.from.bind(sb);sb.from=t=>{const o=_f(t);if(t==='employees'){o.insert=(...a)=>{window.__ins++;const row={...a[0],id:'nid'+window.__ins};return {select:()=>({single:()=>Promise.resolve({data:row,error:null})})}}}return o};1")
+        pg.evaluate("location.hash='#people';1"); pg.wait_for_timeout(1500)
+        pg.evaluate("""(async()=>{const b=document.createElement('button');b.dataset.emp='new';document.body.append(b);b.click();})();1"""); pg.wait_for_timeout(900)
+        pg.evaluate("document.getElementById('e_name').value='Flow Test';document.getElementById('e_pw').value='12';document.querySelector('[data-emp=save]').click();1"); pg.wait_for_timeout(1000)
+        check('a too-short password is refused before anything is saved', pg.evaluate('window.__ins') == 0)
+        pg.evaluate("document.getElementById('e_pw').value='';let once=true;const _c=window.coRuleSave;window.coRuleSave=async(...a)=>{if(once){once=false;throw new Error('simulated')}return _c&&_c(...a)};document.querySelector('[data-emp=save]').click();1"); pg.wait_for_timeout(1300)
+        pg.evaluate("const s=document.querySelector('[data-emp=save]');s&&s.click();1"); pg.wait_for_timeout(1300)
+        check('Save again after an error does not add a duplicate', pg.evaluate('window.__ins') == 1, str(pg.evaluate('window.__ins')))
+        check('no page errors (add staff)', not errs, '; '.join(errs[:2])); b.close()
+
+    section('2. Add staff (Ganga, 21 Dec): an error a', t1)
+    # 3. Updates (Kamar's iPad, 19-20 Dec): a waiting update installs on the next page switch
+    def t2():
+        print('Updates')
+        b, pg, errs = page(p, 'staff', 412, 860, True)
+        pg.evaluate("location.hash='#punch';1"); pg.wait_for_timeout(1500)
+        pg.evaluate("window.__hr=0;hardRefresh=async()=>{window.__hr++};S.touched=true;S.autoUpd=false;sessionStorage.removeItem('orbis.updAt');updBar();1")
+        pg.mouse.click(200, 300); pg.wait_for_timeout(800)
+        pg.evaluate("location.hash='#leave';1"); pg.wait_for_timeout(800)
+        check('a waiting update installs on the next page switch', pg.evaluate('window.__hr') >= 1)
+        check('no page errors (updates)', not errs, '; '.join(errs[:2])); b.close()
+
+    section("3. Updates (Kamar's iPad, 19-20 Dec): a ", t2)
+    # 4. Page switching (20 Dec): going back to a page never blinks
+    def t3():
+        print('Page switching')
+        b, pg, errs = page(p, 'hr', 412, 860, True)
+        pg.evaluate("localStorage.setItem('orbis.prem','1');1")
+        for h in ['#punch', '#leave']: pg.evaluate(f"location.hash='{h}';1"); pg.wait_for_timeout(1800)
+        worst = 1
+        for h in ['#punch', '#leave', '#punch']:
+            pg.evaluate("""h=>{window.__op=[];const t0=performance.now();const f=()=>{const m=document.querySelector('#main');let o=1;if(m){o=+getComputedStyle(m).opacity;const c=m.querySelector('.card,.stack');let x=c;while(x&&x!==m){o=Math.min(o,+getComputedStyle(x).opacity);x=x.parentElement;}}window.__op.push(o);if(performance.now()-t0<1200)requestAnimationFrame(f)};requestAnimationFrame(f);location.hash=h;}""", h)
+            pg.wait_for_timeout(1500); worst = min(worst, min(pg.evaluate('window.__op') or [1]))
+        check('pages never fade below 80% when switching back', worst >= 0.8, f'lowest {worst}')
+        check('no page errors (page switching)', not errs, '; '.join(errs[:2])); b.close()
+
+    section('4. Page switching (20 Dec): going back t', t3)
+
+print(f"\nFLOWS: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED: ' + ', '.join(FAIL)}")
+sys.exit(1 if FAIL else 0)
