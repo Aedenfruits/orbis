@@ -2448,7 +2448,7 @@ return `<div class="card"><h3>My corrections &amp; on-duty requests</h3><div cla
 async function teamFixes(ids) {
 let fx = []; try { fx = (await q(sb.from('punch_fixes').select('*').order('created_at', { ascending: false }).limit(200))).filter(f => ids.includes(f.employee_id)); } catch { return '<p class="msg bad">Corrections need the latest database update (Phase 1 SQL).</p>'; }
 const pend = fx.filter(f => f.status === 'pending'), done = fx.filter(f => f.status !== 'pending').slice(0, 15);
-const row = (f, act) => `<div class="li"><div><b>${esc(empById(f.employee_id)?.name)} · ${f.kind === 'od' ? '🚗 On duty · ' : f.kind === 'brk' ? '☕ Break fix · ' : ''}${fmtD(f.day)}</b><small>${f.place ? '📍 ' + esc(f.place) + ' · ' : ''}${fxT(f)} · ${esc(f.reason)}</small></div>${act ? `${chainBtns(f, 'dfx')}` : `<span class="chip ${f.status === 'approved' ? 'good' : 'crit'}">${f.status}</span>`}</div>`;
+const row = (f, act) => `<div class="li"><div><b>${esc(empById(f.employee_id)?.name)} · ${f.kind === 'od' ? '🚗 On duty · ' : f.kind === 'brk' ? '☕ Break fix · ' : ''}${fmtD(f.day)}</b>${odAdvChip(f)}<small>${f.place ? '📍 ' + esc(f.place) + ' · ' : ''}${fxT(f)} · ${esc(f.reason)}</small></div>${act ? `${chainBtns(f, 'dfx')}` : `<span class="chip ${f.status === 'approved' ? 'good' : 'crit'}">${f.status}</span>`}</div>`;
 return rejBox(fx, 'fix') + `<div class="card"><h3>Corrections &amp; on-duty requests</h3>${pend.length ? `<div class="stack" style="gap:6px">${pend.map(f => row(f, 1)).join('')}</div>` : '<p class="muted small">Nothing pending 🎉</p>'}</div>${done.length ? `<div class="card"><h3>Recent decisions</h3><div class="stack" style="gap:6px">${done.map(f => row(f, 0)).join('')}</div></div>` : ''}`;
 }
 document.addEventListener('click', async e => {
@@ -4849,15 +4849,24 @@ else if (b.dataset.k === 'work') { const w = pbWorked(); b.textContent = durHM(w
 const L = pbLine(), f = $('.pbf'), dt = $('.pbdot'); if (f) { f.style.left = L.fillL + '%'; f.style.width = Math.max(0, L.fillR - L.fillL) + '%'; } if (dt) dt.style.left = L.dot + '%';
 const lf = $('#pbLeft'); if (lf) lf.textContent = L.left >= 0 ? durHM(L.left * 60000) : '+' + durHM(-L.left * 60000);
 }, 1000); }; }
+function odAdvChip(f) { try { if (f.kind !== 'od' || !f.out_time || !f.created_at) return ''; const cd = ymd(f.created_at), ct = hm(f.created_at), o = String(f.out_time).slice(0, 5);
+  if (f.day > cd || (f.day === cd && o > addMinHM(ct, 15))) return ` <span class="chip warn" title="Check-out time was filled before it happened">⚠️ check-out ${t12(o)} filled in advance at ${t12(ct)}</span>`; } catch { } return ''; }
 function odDlg() {
 const t = todayStr(), sh = shiftOf();
 dlg('🚗 Request on duty', `<p class="small muted">Working outside the office — client visit, bank, port, customs, market? Your manager approves it and the day counts as present. No punching needed.</p>
 <div class="grid2"><label>From date<input type="date" id="od_f" value="${t}" min="${addDays(t, -45)}" max="${addDays(t, 31)}"></label><label>To date<input type="date" id="od_t" value="${t}" min="${addDays(t, -45)}" max="${addDays(t, 31)}"></label>
 <label>From time${tp12('od_i', sh.start)}</label><label>To time${tp12('od_o', sh.end)}</label></div>
-<label>Where<input id="od_p" maxlength="80" placeholder="e.g. Cochin port · CHA office"></label>
+<div id="od_warn"></div><label>Where<input id="od_p" maxlength="80" placeholder="e.g. Cochin port · CHA office"></label>
 <label>Work<textarea id="od_r" rows="2" maxlength="200" placeholder="e.g. Container clearance for Lot 42"></textarea></label>`, `<button class="btn pri" id="od_send">Send to manager</button>`);
+/* OD-ADVANCE: "To time" becomes the check-out time — warn when it is filled in advance or looks too late */
+const odW = () => { const f = $('#od_f')?.value, to = $('#od_t')?.value || f, o = $('#od_o')?.value, i = $('#od_i')?.value, now = new Date().toTimeString().slice(0, 5), w = $('#od_warn'); if (!w) return '';
+  const adv = o && ((f <= t && to >= t && o > addMinHM(now, 15)) || f > t), late = o && o > addMinHM(sh.end || "18:30", 120), long = i && o && toMin(o) - toMin(i) > 12 * 60;
+  const m = adv || late || long ? `<div class="msg warn" style="margin:6px 0;background:#fff7e6;border:1px solid #f59e0b;color:#7a4a00">⚠️ <b>"To time" is saved as your check-out time.</b> ${adv ? `You are filling it in advance (now ${t12(now)}, check-out ${t12(o)}). ` : ''}${late ? `${t12(o)} is ${_dmin(toMin(o) - toMin(sh.end || '18:30'))} after your shift ends. ` : ''}${long ? `That is ${_dmin(toMin(o) - toMin(i))} of work. ` : ''}Put the real time you will finish — your manager sees this warning.</div>` : '';
+  w.innerHTML = m; return m; };
+['od_f', 'od_t', 'od_i', 'od_o'].forEach(id => { const el = $('#' + id); if (el) { el.addEventListener('change', () => { odW(); const b = $('#od_send'); if (b) { b.textContent = 'Send to manager'; delete b.dataset.ok; } }); el.addEventListener('input', () => odW()); } }); odW();
 $('#od_send').onclick = async () => {
 const f = $('#od_f').value, to = $('#od_t').value || f, i = $('#od_i').value, o = $('#od_o').value, p = $('#od_p').value.trim(), r = $('#od_r').value.trim();
+if (odW() && !$('#od_send').dataset.ok) { $('#od_send').dataset.ok = 1; $('#od_send').textContent = 'Yes, this check-out time is right — send'; $('#od_warn')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return toast('⚠️ Check the "To time" — it becomes your check-out', true); }
 if (!f || to < f) return toast('Check the dates', true); if (!i || !o || o <= i) return toast('"To time" must be after "From time"', true);
 if (!p) return toast('Write where you will be', true); if (!r) return toast('Write what work it is', true);
 const days = []; for (let d = f; d <= to && days.length < 8; d = addDays(d, 1)) if (!isWeekOff(d)) days.push(d);
