@@ -1759,11 +1759,12 @@ const row = { name: v('e_name'), desig: v('e_desig'), dept: v('e_dept'), office:
 if (!row.name) return toast('Enter the name', true);
 if (id && $('#e_active')) row.active = $('#e_active').checked;
 if (id && id === S.me.id && row.access !== S.me.access && !confirm('You are changing your own access level. Continue?')) return;
+{ const em0 = v('e_em').toLowerCase(); if (em0 && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em0)) return toast('That email address does not look right', true); if (pw && pw.length < 6) return toast('Password must be at least 6 characters', true); } /* check before saving anything */
 b.disabled = true;
 try {
-let emp = id ? empById(id) : null;
+let emp = id ? (empById(id) || (await q(sb.from('employees').select('*').eq('id', id)))?.[0] || null) : null;
 if (!id) { const cs = await q(sb.from('employees').select('code')); const px = $('#e_type')?.value === 'intern' ? 'INT' : row.company === 'Aeden Fresh' ? 'ADN' : 'AFI'; const code = px + String(Math.max(0, ...cs.map(r => String(r.code || '').toUpperCase().match(new RegExp('^' + px + '(\\d+)$'))).filter(Boolean).map(z => Number(z[1]))) + 1).padStart(3, '0'); if (S.emps.some(e => e.code === code)) throw new Error('That employee code already exists');
-row.code = code; emp = (await q(sb.from('employees').insert(row).select().single())); }
+row.code = code; emp = (await q(sb.from('employees').insert(row).select().single())); /* NO-DUP: from now on this window edits the person just created, so pressing Save again after an error never adds them twice */ if (emp?.id) { b.dataset.id = emp.id; S.empJustAdded = emp.id; } }
 else await q(sb.from('employees').update(row).eq('id', id));
 { const pi = $('#e_prob'); if (pi && (pi.value !== (pi.dataset.was || '') || (pi.value && (row.join_date || null) !== ((id ? empById(id)?.join_date : null) || null)))) await rpc('prob_set', { p_emp: emp.id, p_months: Number(pi.value) || 0, p_start: row.join_date }); }
 { const em = v('e_em').toLowerCase(); if (em && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em)) throw new Error('That email address does not look right');
