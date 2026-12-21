@@ -114,5 +114,14 @@ with sync_playwright() as p:
         check('no page errors (news posters)', not errs, '; '.join(errs[:2])); b.close()
     section('News posters', t9)
 
+    # 6. Welcome poster (21 Dec): the new "Welcome to the team" poster draws for a new joiner, with or without a photo, short or long name
+    def t10():
+        print('Welcome poster')
+        b, pg, errs = page(p, 'hr')
+        r = pg.evaluate("""async()=>{const t=todayStr();const out=[];for(const e of [{id:'w1',name:'Ganga',desig:'Intern _ QC',dept:'Quality',office:'Kochi',join_date:t,photo_at:null},{id:'w2',name:'Muhammed Shabeer Chalil Hamza Kunhimoideen',desig:'Senior Accounts Executive',dept:'Finance',office:'Kochi',join_date:t,photo_at:null}]){const u=await celebPoster(e,'welcome',t);out.push(typeof u==='string'&&u.startsWith('data:image/jpeg')&&u.length>20000);}return out;}""")
+        check('welcome poster draws for short and long names', r == [True, True], str(r))
+        check('no page errors (welcome poster)', not errs, '; '.join(errs[:2])); b.close()
+    section('Welcome poster', t10)
+
 print(f"\nFLOWS: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED: ' + ', '.join(FAIL)}")
 sys.exit(1 if FAIL else 0)

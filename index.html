@@ -8690,7 +8690,31 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   const spaced = (ctx, txt, x, y, sp) => { for (const ch of txt) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; } };
   const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const K = { ann: 'Work anniversary', bday: 'Birthday', welcome: 'Welcome on board' };
-  async function poster(e, kind, day) { if (kind === 'bday') return bdayPoster(e, day); return annPoster(e, kind, day); }
+  async function poster(e, kind, day) { if (kind === 'bday') return bdayPoster(e, day); if (kind === 'welcome') return welcomePoster(e, day); return annPoster(e, kind, day); }
+  /* WELCOME v2 ("Welcome to the team"): navy grid, big WELCOME TO THE TEAM, photo in a white frame, name on a white panel — chosen 21 Dec */
+  const logoImg = (word, pink) => svgImg(String(typeof LOGO === 'string' ? LOGO : '').replace('fill="currentColor"', `fill="${word}"`).replace(/class="pk pk(\d)"/g, `class="pk pk$1" fill="${pink}"`));
+  async function welcomePoster(e, day) { const key = [e.id, 'welcome2', day, e.photo_at || '', e.name, e.desig, e.dept, e.office].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
+    const W = 1080, H = 1350, NAVY = '#1d2b53', PINK = '#e01664', c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'); try { await document.fonts?.ready; } catch { }
+    x.textBaseline = 'top'; x.fillStyle = NAVY; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 2; for (let i = 90; i < W; i += 90) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); } for (let j = 90; j < H; j += 90) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+    const lg = await logoImg('#ffffff', PINK); if (lg) { const lh = 62, lw2 = lg.width && lg.height ? lh * lg.width / lg.height : lh * 3.35; x.drawImage(lg, 70, 70, lw2, lh); } else { x.font = `800 48px ${fam}`; x.fillStyle = '#fff'; x.fillText('aeden', 70, 72); }
+    x.fillStyle = '#c7d0ea'; x.font = `600 24px ${fam}`; x.textAlign = 'right'; x.fillText('NEW JOINER', W - 70, 90); x.textAlign = 'left';
+    x.fillStyle = '#fff'; fitFont(x, 'WELCOME', 900, 92, 460, fam); x.fillText('WELCOME', 70, 262); x.fillText('TO THE', 70, 358); x.fillStyle = PINK; x.fillText('TEAM', 70, 454);
+    x.strokeStyle = PINK; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round'; [0, 28].forEach(o => { x.beginPath(); x.moveTo(86 + o, 652); x.lineTo(112 + o, 680); x.lineTo(86 + o, 708); x.stroke(); });
+    const px = W - 70 - 400, py = 200, pw = 400, ph = 500;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 60; x.shadowOffsetY = 30; rr(x, px - 8, py - 8, pw + 16, ph + 16, 34); x.fillStyle = '#fff'; x.fill(); x.restore();
+    x.save(); rr(x, px, py, pw, ph, 28); x.clip(); const img = await urlImg(await photoUrl(e));
+    if (img) { const s2 = Math.max(pw / img.width, ph / img.height), iw = img.width * s2, ih = img.height * s2; x.drawImage(img, px + (pw - iw) / 2, py + (ph - ih) / 3, iw, ih); }
+    else { const g = x.createLinearGradient(px, py, px + pw, py + ph); g.addColorStop(0, '#c7d2fe'); g.addColorStop(1, '#fbcfe8'); x.fillStyle = g; x.fillRect(px, py, pw, ph); x.fillStyle = NAVY; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 180px ${fam}`; x.fillText(initials(e.name), px + pw / 2, py + ph / 2); x.textAlign = 'left'; x.textBaseline = 'top'; }
+    x.restore();
+    const top = H - 470; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, top + 120); x.arcTo(0, top, 120, top, 120); x.lineTo(W, top); x.lineTo(W, H); x.closePath(); x.fill();
+    x.fillStyle = PINK; rr(x, 70, top + 90, 120, 8, 4); x.fill();
+    x.fillStyle = NAVY; const nf = fitFont(x, e.name, 900, 130, W - 140, fam); x.fillText(e.name, 66, top + 120 + (130 - nf) / 2);
+    x.fillStyle = '#475569'; const role = [e.desig, e.dept].filter(Boolean).join(' · '); fitFont(x, role, 600, 36, W - 140, fam); x.fillText(role, 70, top + 272);
+    x.font = `700 24px ${fam}`; x.fillStyle = '#94a3b8'; spaced(x, `JOINED ${dmyL(e.join_date || day).toUpperCase()}${e.office ? ' · ' + String(e.office).toUpperCase() : ''}`, 70, H - 84, 3);
+    x.font = `800 24px ${fam}`; x.fillStyle = PINK; const tg = `${(e.company || 'Aeden Fruits').toUpperCase()} · ORBIS`; let tw = 0; for (const ch of tg) tw += x.measureText(ch).width + 3; spaced(x, tg, W - 70 - tw, H - 84, 3);
+    const url = c.toDataURL('image/jpeg', 0.92); S.posterC[key] = url; return url; }
   async function bdayPoster(e, day) { const key = [e.id, 'bday2', day, e.photo_at || ''].join('@'); S.posterC = S.posterC || {}; if (S.posterC[key]) return S.posterC[key];
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const fam = (getComputedStyle(document.body).fontFamily || 'sans-serif'), serif = 'Georgia, "Noto Serif", "Times New Roman", serif'; try { await document.fonts?.ready; } catch { }
