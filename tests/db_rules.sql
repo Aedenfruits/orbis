@@ -36,6 +36,10 @@ begin
     if coalesce(cardinality(public.approval_chain(emp)), 0) = 0 then fails := fails || ' sole-hr-no-manager;'; end if;
   end loop;
 
+  -- 4b. Refreshing approvers (after a settings change) keeps HR's own requests with their manager (Sanjana, 21 Dec)
+  perform public.refresh_pending_chains();
+  if exists(select 1 from punch_fixes f where f.status = 'pending' and coalesce(cardinality(f.chain),0) = 0 and public.sole_hr(f.employee_id)) then fails := fails || ' refresh-chains-sole-hr;'; end if;
+
   -- 5. Nothing stuck that nobody can approve
   if exists(select 1 from bug_signals where sig = 'data|no-approver' and status = 'open') then fails := fails || ' requests-without-approver;'; end if;
 
