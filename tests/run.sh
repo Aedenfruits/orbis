@@ -10,4 +10,5 @@ ORBIS_TEST_PORT=9240 python3 tests/flows.py   # real-situation tests (each one i
 ORBIS_TEST_PORT=9246 python3 tests/speed.py   # pages must load in about one server round trip
 ORBIS_TEST_PORT=9250 python3 tests/od_warn.py
 ORBIS_TEST_PORT=9252 python3 tests/team_person.py
+ORBIS_TEST_PORT=9254 python3 tests/my_avg.py
 echo "ALL TESTS PASSED"
