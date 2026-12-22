@@ -151,5 +151,17 @@ with sync_playwright() as p:
         check('no page errors (offline sync)', not errs, '; '.join(errs[:2])); b.close()
     section('Offline sync', t12)
 
+    # 9. Dialog over a dialog (Sonu, 22 Dec): on an older Android phone (Chrome 101) opening a window while another was open failed 9 times
+    def t13():
+        print('Dialog over a dialog')
+        b, pg, errs = page(p, 'staff', 412, 860, True)
+        r = pg.evaluate("""async()=>{const P=HTMLDialogElement.prototype,_sm=P.showModal;P.showModal=function(){if(this.open)throw new DOMException("Failed to execute 'showModal' on 'HTMLDialogElement': The element already has an 'open' attribute","InvalidStateError");return _sm.call(this)};
+          const o={};try{closeDlg();dlg('First','<p>one</p>');dlg('Second','<p id="dd2">two</p>');o.ok=true}catch(e){o.ok=false;o.err=String(e)}
+          const d=document.getElementById('dlg');o.open=d.open;o.modal=d.matches(':modal');o.second=!!d.querySelector('#dd2');closeDlg();await new Promise(r=>setTimeout(r,400));o.closed=!d.open;P.showModal=_sm;return o;}""")
+        check('opening a window while another is open works on older phones', r.get('ok') and r.get('open') and r.get('second'), str(r))
+        check('the window is still modal and closes normally', r.get('modal') and r.get('closed'), str(r))
+        check('no page errors (dialog over a dialog)', not errs, '; '.join(errs[:2])); b.close()
+    section('Dialog over a dialog', t13)
+
 print(f"\nFLOWS: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED: ' + ', '.join(FAIL)}")
 sys.exit(1 if FAIL else 0)

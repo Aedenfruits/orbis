@@ -40,6 +40,24 @@ begin
   perform public.refresh_pending_chains();
   if exists(select 1 from punch_fixes f where f.status = 'pending' and coalesce(cardinality(f.chain),0) = 0 and public.sole_hr(f.employee_id)) then fails := fails || ' refresh-chains-sole-hr;'; end if;
 
+  -- 6. Cancel approved leave (22 Dec): staff only before it starts; manager needs a reason; the other side is told
+  declare le employees; lm employees; l1 uuid; l2 uuid; st1 text; st2 text; ok1 boolean := false; ok2 boolean := false; begin
+    select * into le from employees where name = 'Anu T C'; select * into lm from employees where id = le.reports_to;
+    insert into leave_requests(employee_id, type, from_date, to_date, days, status, reason, decided_by, decided_at, chain, step)
+      values (le.id, 'CL', current_date + 5, current_date + 5, 1, 'approved', 'rule test', lm.id, now(), array[lm.id], 1) returning id into l1;
+    insert into leave_requests(employee_id, type, from_date, to_date, days, status, reason, decided_by, decided_at, chain, step)
+      values (le.id, 'CL', current_date - 2, current_date - 2, 1, 'approved', 'rule test', lm.id, now(), array[lm.id], 1) returning id into l2;
+    perform set_config('request.jwt.claims', json_build_object('sub', le.auth_uid, 'role', 'authenticated')::text, true);
+    perform public.cancel_leave(l1, null); select status into st1 from leave_requests where id = l1;
+    begin perform public.cancel_leave(l2, null); exception when others then ok1 := true; end;
+    perform set_config('request.jwt.claims', json_build_object('sub', lm.auth_uid, 'role', 'authenticated')::text, true);
+    begin perform public.cancel_leave(l2, ''); exception when others then ok2 := true; end;
+    perform public.cancel_leave(l2, 'Came to office'); select status into st2 from leave_requests where id = l2;
+    if st1 <> 'cancelled' or not ok1 or not ok2 or st2 <> 'cancelled' then fails := fails || ' leave-cancel-rules;'; end if;
+    if not exists(select 1 from notifications where tag = 'lvc' || l1 and employee_id = lm.id) or not exists(select 1 from notifications where tag = 'lvc' || l2 and employee_id = le.id) then fails := fails || ' leave-cancel-notify;'; end if;
+    perform set_config('request.jwt.claims', '', true);
+  end;
+
   -- 5. Nothing stuck that nobody can approve
   if exists(select 1 from bug_signals where sig = 'data|no-approver' and status = 'open') then fails := fails || ' requests-without-approver;'; end if;
 

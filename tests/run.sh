@@ -11,4 +11,8 @@ ORBIS_TEST_PORT=9246 python3 tests/speed.py   # pages must load in about one ser
 ORBIS_TEST_PORT=9250 python3 tests/od_warn.py
 ORBIS_TEST_PORT=9252 python3 tests/team_person.py
 ORBIS_TEST_PORT=9254 python3 tests/my_avg.py
+ORBIS_TEST_PORT=9255 python3 tests/pilot.py
+ORBIS_TEST_PORT=9256 python3 tests/leave_cancel.py
+ORBIS_TEST_PORT=9257 python3 tests/help_bubble.py
+ORBIS_TEST_PORT=9259 python3 tests/register_xls.py
 echo "ALL TESTS PASSED"

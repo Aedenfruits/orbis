@@ -1,4 +1,4 @@
-const C = 'orbis-v419', LIB = 'orbis-lib'; let pending = false;
+const C = 'orbis-v420', LIB = 'orbis-lib'; let pending = false;
 /* LIB keeps the code libraries ORBIS needs to start. It is never cleared on an update, so opening the app does not depend on downloading them again. */
 const bn = t => +(((t || '').match(/name="orbis-build" content="(\d+)"/) || [])[1]) || 0;
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll([new Request('/', { cache: 'no-cache' }), '/icon-orbis-s-192.png'])).catch(() => { })); });
@@ -17,12 +17,12 @@ self.addEventListener('fetch', e => {
       /* fetch the live version; fall back to the saved copy when the internet is slow or off */
       pending = false;
       e.respondWith((async () => {
-        const c = await caches.open(C), old = await c.match('/'), oldTxt = old ? await old.clone().text() : null;
+        const c = await caches.open(C), key = u.pathname.startsWith('/pilot') ? '/pilot/' : '/', old = await c.match(key), oldTxt = old ? await old.clone().text() : null;
         const net = fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).then(async res => {
           if (res.ok) { const copy = res.clone(), t = await res.clone().text();
             /* the web host can briefly serve an older copy after an update: never go back to an older build (stops refresh loops) */
             if (oldTxt !== null && bn(oldTxt) && bn(t) <= bn(oldTxt)) return res;
-            await c.put('/', copy);
+            await c.put(key, copy); /* PILOT: the pilot copy and the main copy are saved separately */
             if (oldTxt !== null && oldTxt !== t) { pending = true; const all = await self.clients.matchAll({ type: 'window' }); all.forEach(w => w.postMessage({ orbis: 'update' })); } }
           return res; }).catch(() => old);
         /* NET-FIRST: open the newest version when the internet answers within 1.5 s (so reopening ORBIS always shows the latest update); otherwise open the saved copy at once */
