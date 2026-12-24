@@ -58,6 +58,21 @@ begin
     perform set_config('request.jwt.claims', '', true);
   end;
 
+  -- 6b. Came to work on a leave day (24 Dec, Peter): today's leave — staff can cancel only after checking in today
+  declare ce employees; cm employees; t1 uuid; ok3 boolean := false; st3 text; td date := (now() at time zone 'Asia/Kolkata')::date; begin
+    select * into ce from employees where name = 'Anu T C'; select * into cm from employees where id = ce.reports_to;
+    delete from attendance where employee_id = ce.id and day = td;
+    insert into leave_requests(employee_id, type, from_date, to_date, days, status, reason, decided_by, decided_at, chain, step)
+      values (ce.id, 'CL', td, td, 1, 'approved', 'rule test', cm.id, now(), array[cm.id], 1) returning id into t1;
+    perform set_config('request.jwt.claims', json_build_object('sub', ce.auth_uid, 'role', 'authenticated')::text, true);
+    begin perform public.cancel_leave(t1, null); exception when others then ok3 := true; end;
+    insert into attendance(employee_id, day, in_at) values (ce.id, td, now());
+    perform public.cancel_leave(t1, null); select status into st3 from leave_requests where id = t1;
+    if not ok3 or st3 <> 'cancelled' then fails := fails || ' came-in-cancel;'; end if;
+    if not exists(select 1 from notifications where tag = 'lvc' || t1 and employee_id = cm.id) then fails := fails || ' came-in-notify;'; end if;
+    perform set_config('request.jwt.claims', '', true);
+  end;
+
   -- 5. Nothing stuck that nobody can approve
   if exists(select 1 from bug_signals where sig = 'data|no-approver' and status = 'open') then fails := fails || ' requests-without-approver;'; end if;
 

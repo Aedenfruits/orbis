@@ -19,4 +19,7 @@ ORBIS_TEST_PORT=9260 python3 tests/fx_again.py
 ORBIS_TEST_PORT=9261 python3 tests/notice_box.py
 ORBIS_TEST_PORT=9262 python3 tests/open_update.py
 ORBIS_TEST_PORT=9263 python3 tests/news_pic.py
+ORBIS_TEST_PORT=9264 python3 tests/pu_done.py
+ORBIS_TEST_PORT=9265 python3 tests/pu_only.py
+ORBIS_TEST_PORT=9266 python3 tests/came_in.py
 echo "ALL TESTS PASSED"
