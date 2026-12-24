@@ -9964,7 +9964,10 @@ document.head.insertAdjacentHTML('beforeend', '<style id="calmload">#main.stale{
     const card = pk && s ? `<div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="font-size:28px">${icon(s)}</span><div class="grow"><b>Today: ${esc(s.name)}</b><div class="small muted">${t12(s.start)} – ${t12(s.end)}</div></div>${inn ? '' : '<button class="btn sm" data-dschange="1">Change</button>'}</div>`
       : inn ? '' : `<div class="card shpick" data-dscard="1"><div class="row" style="justify-content:flex-start;gap:12px"><span class="shic">🕕</span><div><h3 style="margin:0">Which shift today?</h3><p class="small muted" style="margin:2px 0 0">Choose before you check in. You can change it until you check in.</p></div></div>${opts(suggest())}</div>`;
     return card ? h.replace(/^(\s*<div[^>]*>)/, '$1' + card) : h; };
-  async function pick(k) { try { await rpc('pick_day_shift', { p_shift: k }); S.ros = S.ros || {}; S.ros[`${S.me.id}|${todayStr()}`] = k; const s = shiftsCfg().find(x => x.k === k); toast(`${icon(s)} ${s.name} chosen for today`); return true; } catch (er) { toast(errMsg(er), true); return false; } }
+  async function pick(k) { try { await rpc('pick_day_shift', { p_shift: k }); S.ros = S.ros || {}; S.ros[`${S.me.id}|${todayStr()}`] = k; const s = shiftsCfg().find(x => x.k === k); toast(`${icon(s)} ${s.name} chosen for today`); return true; } catch (er) { toast(errMsg(er), true);
+      /* the screen was showing old saved data (slow internet): reload today's check-in and shift from the server so the question goes away */
+      if (/already checked in/i.test(errMsg(er))) { S.dsGo = false; try { closeDlg(); } catch { } try { QC.lastWrite = Date.now(); const t = todayStr(); await Promise.all([loadToday(), loadRoster(t, t)]); } catch { } if (S.view === 'punch') render(); }
+      return false; } }
   /* checking in without a choice: ask first, then continue the check-in */
   const _sa = stationAction; stationAction = async function (kind, arg) { if (kind === 'punch' && mine() && L().length && !S.today?.in_at && !pickOf(S.me.id)) {
       S.dsGo = true; dlg('🕕 Which shift today?', `<p class="small muted">Choose your shift, then you are checked in.</p>${opts(suggest())}`); return; }
