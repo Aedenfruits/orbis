@@ -2,7 +2,7 @@
 <html lang="en"><head><script>
 /* PILOT-EARLY: a pilot person's ORBIS opens straight on the pilot copy (no double loading); the sign-in check still confirms it */
 try { if (localStorage.getItem('orbis.pilot') === '1' && !location.pathname.startsWith('/pilot') && !location.pathname.startsWith('/test')) { location.replace('/pilot/' + location.search + location.hash); } } catch { }
-try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798095320000"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798100142000"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -3016,7 +3016,9 @@ $('#app').innerHTML = `<div class="kbox"><div class="khead"><div class="alg w">$
 <p class="small muted center">This is a shared computer. ${lsGet('devPub', null)?.full_app ? 'Sign in to use ORBIS' : 'You can only check in, check out and take breaks here'} — you are signed out automatically.<br><a href="#" id="kHr">HR / admin sign in</a></p></div>`;
 $('#kq').oninput = () => { const s = $('#kq').value.trim().toLowerCase(); document.querySelectorAll('.kp').forEach(b => b.hidden = s && !b.dataset.s.includes(s)); };
 clearInterval(S.kclkI); S.kclkI = setInterval(() => { const c = $('#kclk'); if (c) c.textContent = hm12(new Date()); else clearInterval(S.kclkI); }, 5000);
-if (!ppl.length) devPublic().then(x => { if (x?.people?.length && !S.me) renderKiosk(msg); });
+/* KIOSK-FRESH (24 Dec, Ganga): always refresh the staff list — codes change (INT002↔INT004) and a stale list signs people into the wrong account */
+const sig = l => (l || []).map(p => p.code + '|' + p.name).join(',');
+devPublic().then(x => { if (x?.people?.length && !S.me && sig(x.people) !== sig(ppl) && !document.querySelector('dialog[open]')) renderKiosk(msg); });
 }
 function kioskAsk(code) {
 const p = (lsGet('devPub', null)?.people || []).find(x => x.code === code); if (!p) return;
@@ -3025,7 +3027,9 @@ dlg(`Hi, ${esc(p.name.split(' ')[0])} 👋`, `<div class="hstack" style="gap:12p
 $('#k_pw').focus();
 $('#kF').onsubmit = async e => { e.preventDefault(); const b = e.submitter; b.disabled = true; $('#k_msg').textContent = 'Checking…';
 const { error } = await sb.auth.signInWithPassword({ email: codeToEmail(code), password: PW($('#k_pw').value) });
-if (error) { b.disabled = false; $('#k_msg').textContent = 'Wrong password. Try again, or ask HR to reset it.'; $('#k_pw').value = ''; $('#k_pw').focus(); return; }
+if (error) { const nx = await devPublic(); const np = (nx?.people || []).find(x => x.name === p.name && x.code !== code);
+  if (np) { closeDlg(); renderKiosk(); return kioskAsk(np.code); } /* KIOSK-FRESH: their code had changed — reopen with the new code */
+  b.disabled = false; $('#k_msg').textContent = 'Wrong password. Try again, or ask HR to reset it.'; $('#k_pw').value = ''; $('#k_pw').focus(); return; }
 closeDlg(); S.splashed = true; boot(); };
 }
 document.addEventListener('click', e => {
