@@ -3155,7 +3155,7 @@ if (KDEV() && !S.hrLogin) return renderKiosk(msg);
 _renderLogin0(msg);
 if (S.hrLogin) $('.authbox').insertAdjacentHTML('beforeend', '<p class="center small"><a href="#" id="kBack">← Back to the common PC screen</a></p>');
 const own = lsGet('devPub', null); if (own?.kind === 'own' && own.owner_code && !S.hrLogin) { const c = $('#l_code'); if (c && !c.value) { c.value = own.owner_code; $('#l_pw').focus(); } }
-devPublic().then(d => { if (d?.kind === 'kiosk' && !S.hrLogin && !S.me) renderKiosk(); });
+devPublic().then(d => { if (d?.kind === 'kiosk' && !S.hrLogin && !S.me) return renderKiosk(); /* KIOSK-FRESH: own device — fix a saved old staff code after a code change */ const c = $('#l_code'); if (d?.kind === 'own' && d.owner_code && c && own?.owner_code && c.value === own.owner_code && d.owner_code !== own.owner_code) c.value = d.owner_code; });
 };
 document.addEventListener('click', e => { if (e.target.id === 'kBack') { e.preventDefault(); S.hrLogin = false; renderLogin(); } });
 function renderKiosk(msg) {
