@@ -60,8 +60,10 @@ begin
 
   -- 6b. Came to work on a leave day (24 Dec, Peter): today's leave — staff can cancel only after checking in today
   declare ce employees; cm employees; t1 uuid; ok3 boolean := false; st3 text; td date := (now() at time zone 'Asia/Kolkata')::date; begin
-    select * into ce from employees where name = 'Anu T C'; select * into cm from employees where id = ce.reports_to;
-    delete from attendance where employee_id = ce.id and day = td;
+    -- pick someone with no check-in today (no deletes: the automatic release job cannot approve a delete)
+    select * into ce from employees e where e.active and e.auth_uid is not null and e.reports_to is not null and coalesce(e.access,'') <> 'dev'
+      and not exists (select 1 from attendance a where a.employee_id = e.id and a.day = td) order by e.code limit 1;
+    select * into cm from employees where id = ce.reports_to;
     insert into leave_requests(employee_id, type, from_date, to_date, days, status, reason, decided_by, decided_at, chain, step)
       values (ce.id, 'CL', td, td, 1, 'approved', 'rule test', cm.id, now(), array[cm.id], 1) returning id into t1;
     perform set_config('request.jwt.claims', json_build_object('sub', ce.auth_uid, 'role', 'authenticated')::text, true);

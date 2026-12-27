@@ -163,5 +163,26 @@ with sync_playwright() as p:
         check('no page errors (dialog over a dialog)', not errs, '; '.join(errs[:2])); b.close()
     section('Dialog over a dialog', t13)
 
+    # 10. Daily shift on slow internet (23 + 24 Dec, day/night shift staff): the phone showed old saved data, so "Which shift today?" came up
+    #     although they were already checked in; every tap said "You have already checked in today" (one person tapped 25 times) and the screen never moved on
+    def t14():
+        print('Daily shift, already checked in')
+        b, pg, errs = page(p, 'staff', 412, 860, True)
+        r = pg.evaluate("""async()=>{const t=todayStr();S.settings={...S.settings,shifts:[{k:'gen',name:'General',start:'09:30',end:'18:30'},{k:'wday',name:'Day shift',start:'06:00',end:'18:00',hrOnly:true},{k:'wnight',name:'Night shift',start:'18:00',end:'06:00',hrOnly:true}],dailyShift:{emps:[S.me.id],depts:[],offices:[],exclude:[],shifts:['wday','wnight']}};
+          window.__T.attendance=[{employee_id:S.me.id,day:t,in_at:new Date(Date.now()-8*3600e3).toISOString(),out_at:null}];window.__T.shift_roster=[{employee_id:S.me.id,day:t,shift:'wday'}];
+          window.__picks=0;window.__bad=[];const _t=window.toast;window.toast=(m,bad)=>{if(bad)window.__bad.push(String(m));};
+          const _r=sb.rpc.bind(sb);sb.rpc=(fn,a)=>fn==='pick_day_shift'?new Promise(res=>setTimeout(()=>{__picks++;res({data:null,error:{message:"You have already checked in today. Ask HR to change today's shift."}})},150)):_r(fn,a);
+          S.view='punch';await render();
+          /* the old saved data (before check-in) is on screen: not checked in, no shift chosen */
+          S.today=null;delete S.ros[S.me.id+'|'+t];await stationAction('punch');await new Promise(r=>setTimeout(r,300));
+          const o={asked:!!document.querySelector('dialog[open] [data-dspick]')};
+          const btn=document.querySelector('dialog[open] [data-dspick]');if(btn)btn.click();await new Promise(r=>setTimeout(r,1500));
+          o.picks=__picks;o.stillAsking=!!document.querySelector('#main [data-dspick],dialog[open] [data-dspick]');o.dlgOpen=!!document.querySelector('dialog[open]');o.inAt=!!S.today?.in_at;o.bad=__bad;return o;}""")
+        check('test setup shows the shift question from old saved data', r.get('asked'), str(r))
+        check('after "already checked in", the shift question goes away (no endless tapping)', r.get('picks') == 1 and not r.get('stillAsking') and not r.get('dlgOpen'), str(r))
+        check('after "already checked in", the screen reloads the real check-in from the server', r.get('inAt'), str(r))
+        check('no page errors (daily shift already checked in)', not errs, '; '.join(errs[:2])); b.close()
+    section('Daily shift already checked in', t14)
+
 print(f"\nFLOWS: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED: ' + ', '.join(FAIL)}")
 sys.exit(1 if FAIL else 0)
