@@ -12,5 +12,13 @@ with sync_playwright() as p:
     if vis!=['pan']: ok=False; print('FAIL visible fields:', vis)
     if not pg.evaluate("!!document.querySelector('#puRest')"): ok=False; print('FAIL no folded section')
     pg.screenshot(path='/tmp/pu-only.png')
+    # nothing missing: every detail shows "Saved" with a Change button, no empty boxes to fill again
+    pg.evaluate("closeDlg(); S.me.info_missing=[]; render();"); pg.wait_for_timeout(1500)
+    pg.evaluate("puDlg()"); pg.wait_for_timeout(600)
+    vis2=pg.evaluate("[...document.querySelectorAll('dialog [data-pu]')].filter(i=>i.checkVisibility()).length")
+    ch=pg.evaluate("document.querySelectorAll('dialog [data-puedit]').length")
+    if vis2!=0 or ch<5: ok=False; print('FAIL saved details not shown as Saved/Change', vis2, ch)
+    pg.evaluate("document.querySelector('dialog [data-puedit]').click()"); pg.wait_for_timeout(300)
+    if pg.evaluate("[...document.querySelectorAll('dialog [data-pu]')].filter(i=>i.checkVisibility()).length")!=1: ok=False; print('FAIL Change did not open the box')
     b.close()
 print('PU-ONLY: ALL PASSED' if ok else 'PU-ONLY: FAILED'); sys.exit(0 if ok else 1)
