@@ -117,6 +117,13 @@ begin
     if not exists (select 1 from notifications where employee_id = oe.id and title like '%outing recorded%') then fails := fails || ' hrout-notify;'; end if;
     begin perform public.hr_mark_outing(oe.id, otd, ((now() - interval '110 minutes') at time zone 'Asia/Kolkata')::time, ((now() - interval '100 minutes') at time zone 'Asia/Kolkata')::time, 'x'); exception when others then e2 := sqlerrm; end;
     if e2 not ilike '%overlap%' then fails := fails || ' hrout-overlap;'; end if;
+    -- a 'still out' outing: a second mark is refused with a clear message, and HR can close it with Mark back
+    e2 := ''; begin perform public.hr_mark_outing(oe.id, otd, ((now() - interval '60 minutes') at time zone 'Asia/Kolkata')::time, null, 'x'); exception when others then e2 := sqlerrm; end;
+    if e2 <> '' then fails := fails || ' hrout-still-out(' || e2 || ');'; end if;
+    e2 := ''; begin perform public.hr_mark_outing(oe.id, otd, ((now() - interval '20 minutes') at time zone 'Asia/Kolkata')::time, ((now() - interval '10 minutes') at time zone 'Asia/Kolkata')::time, 'x'); exception when others then e2 := sqlerrm; end;
+    if e2 not ilike '%Mark back%' then fails := fails || ' hrout-running-msg;'; end if;
+    perform public.hr_end_outing(oe.id, otd, ((now() - interval '30 minutes') at time zone 'Asia/Kolkata')::time);
+    if exists (select 1 from breaks where employee_id = oe.id and day = otd and kind = 'out' and end_at is null) then fails := fails || ' hrout-mark-back;'; end if;
     -- weight test on someone the leaderboard ranks (Accounts)
     select e.* into oe from employees e where e.active and e.auth_uid is not null and coalesce(e.access,'') = ''
       and coalesce((select data->'taskLb'->'depts' from app_settings where id = 1), '[]'::jsonb) ? coalesce(e.dept, '') order by e.code limit 1;

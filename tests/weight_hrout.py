@@ -27,5 +27,14 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelector('#ho_f').value='11:00'; document.querySelector('#ho_t').value='11:30'; document.querySelector('#ho_r').value='bank'; document.querySelector('#ho_ok').click()"); pg.wait_for_timeout(800)
         c=pg.evaluate("__c")
         if not c or c[0]['p_from']!='11:00' or c[0]['p_to']!='11:30': ok=False; print('FAIL rpc call', c)
+    # a running HR-marked outing shows "Mark back", which closes it
+    pg.evaluate("""()=>{ const t=todayStr(); __T.breaks=[{employee_id:__o,day:t,kind:'out',start_at:new Date(Date.now()-3600e3).toISOString(),end_at:null}]; window.__e=[];
+      const r1=sb.rpc; sb.rpc=(n,a)=>{ if(n==='hr_end_outing'){ __e.push(a); return Promise.resolve({data:{ok:true,minutes:60},error:null}); } return r1(n,a); }; render(); }""")
+    pg.wait_for_timeout(2000)
+    if not pg.evaluate("!!document.querySelector('[data-hrback]')"): ok=False; print('FAIL no Mark back for running outing')
+    else:
+        pg.evaluate("document.querySelector('[data-hrback]').click()"); pg.wait_for_timeout(500)
+        pg.evaluate("document.querySelector('#hb_ok').click()"); pg.wait_for_timeout(800)
+        if not pg.evaluate("__e.length"): ok=False; print('FAIL Mark back did not call the server')
     b.close()
 print('WEIGHT-HROUT: ALL PASSED' if ok else 'WEIGHT-HROUT: FAILED'); sys.exit(0 if ok else 1)

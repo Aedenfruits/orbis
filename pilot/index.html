@@ -2,7 +2,7 @@
 <html lang="en"><head><script>
 /* PILOT-EARLY: a pilot person's ORBIS opens straight on the pilot copy (no double loading); the sign-in check still confirms it */
 try { if (localStorage.getItem('orbis.pilot') === '1' && !location.pathname.startsWith('/pilot') && !location.pathname.startsWith('/test')) { location.replace('/pilot/' + location.search + location.hash); } } catch { }
-try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798451252001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798458285001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -6304,7 +6304,7 @@ const a = att.find(x => x.employee_id === e.id), l = lv.find(x => x.employee_id 
 const bmF = k => brk.filter(x => x.employee_id === e.id && (k === 'out' ? x.kind === 'out' : x.kind !== 'out')).reduce((s, x) => s + Math.max(0, Math.round(((x.end_at ? new Date(x.end_at) : (ds === todayStr() ? new Date() : new Date(x.start_at))) - new Date(x.start_at)) / 60000)), 0), bm = bmF('brk'), om = bmF('out'); /* OUTING: kept apart from the 1 h break */
 const end = a?.out_at ? new Date(a.out_at) : (a?.in_at && ds === todayStr() ? new Date() : null);
 const wk = a?.in_at && end ? Math.max(0, Math.round((end - new Date(a.in_at)) / 60000) - bm - om) : 0;
-return { e, a, st: attStatus(e, ds, a, l, o), bm, om, wk, place: o?.place || '' };
+return { e, a, st: attStatus(e, ds, a, l, o), bm, om, wk, outOpen: brk.find(x => x.employee_id === e.id && x.kind === 'out' && !x.end_at), place: o?.place || '' };
 }).sort((x, y) => (x.e.dept || '').localeCompare(y.e.dept || '') || x.e.name.localeCompare(y.e.name));
 return rows;
 }
@@ -6325,7 +6325,7 @@ ${regFiltBar()}<div class="rdbox">${boxes.map(([k, t, n, c]) => `<button class="
 ${show.map(r => { const dh = r.e.dept !== lastDept ? `<tr class="rdd"><td colspan="7">${esc(r.e.dept || 'Other')}</td></tr>` : ''; lastDept = r.e.dept;
 return `${dh}<tr class="ehrow" data-eh="${r.e.id}" title="Open full history"><td><div class="row" style="gap:10px;justify-content:flex-start">${avatarHTML(r.e, 'sm')}<div><b>${esc(r.e.name)}</b><div class="small muted">${esc(r.e.code)}${r.e.desig ? ' · ' + esc(r.e.desig) : ''}</div></div></div></td>
 <td>${(() => { const s = shiftOf(r.e, ds); return s ? `<b class="rsh">${esc(s.name)}</b><div class="small muted">${brT12(s.start)} – ${brT12(s.end)}${r.e.shift_locked ? ' · 🔒' : ''}</div>` : '—'; })()}</td>
-<td><span class="rst ${r.st.c}">${esc(r.st.t)}</span>${r.a?.in_at && r.e.id !== S.me.id ? `<button class="btn sm hrout" data-hrout="${r.e.id}" title="Went out without asking? Record it">🚶 Mark outing</button>` : ''}${r.place ? `<div class="small muted">${esc(r.place)}</div>` : ''}${r.fdLoc ? `<a class="geot" data-gl="${r.fdLoc.split('q=')[1]}" data-gk="started here" href="${r.fdLoc}" target="_blank" rel="noopener">📍 Where they started</a>` : ''}</td>
+<td><span class="rst ${r.st.c}">${esc(r.st.t)}</span>${r.a?.in_at && r.e.id !== S.me.id ? (r.outOpen ? `<button class="btn sm hrout pri" data-hrback="${r.e.id}" data-since="${r.outOpen.start_at}" title="Record the time they came back">🚶 Out since ${hm12(r.outOpen.start_at)} · Mark back</button>` : `<button class="btn sm hrout" data-hrout="${r.e.id}" title="Went out without asking? Record it">🚶 Mark outing</button>`) : ''}${r.place ? `<div class="small muted">${esc(r.place)}</div>` : ''}${r.fdLoc ? `<a class="geot" data-gl="${r.fdLoc.split('q=')[1]}" data-gk="started here" href="${r.fdLoc}" target="_blank" rel="noopener">📍 Where they started</a>` : ''}</td>
 <td>${r.a?.in_at ? hm12(r.a.in_at) + geoFld(r.a.in_geo) : '—'}</td><td>${r.a?.out_at ? hm12(r.a.out_at) + geoFld(r.a.out_geo) : r.a?.in_at ? '<span class="small muted">working</span>' : '—'}</td>
 <td>${(() => { const x = Math.round(r.bm || 0) - brCfg().reduce((s, b) => s + b.min, 0); return (x > 0 ? `<span class="rbk over">+${x} min</span>` : (r.om ? '' : '—')) + (r.om ? `<div class="small">🚶 Outing ${r.om} min</div>` : ''); })()}</td><td>${r.a?.in_at ? hmz(r.wk) : '—'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Nobody in this list.</td></tr>'}
 </tbody></table></div><p class="small muted">Tap a box to filter. Orange = late (after shift start + grace). ${fmtD(ds)}.</p></div>`;
@@ -6341,6 +6341,13 @@ const wb = X.utils.book_new(), ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = [8,
 });
 document.addEventListener('change', e => { if (e.target.id === 'regDayIn' && e.target.value) { S.regDay = e.target.value > todayStr() ? todayStr() : e.target.value; render(); } });
 }
+/* HR-BACK (28 Dec): close an outing HR marked as "still out" */
+document.addEventListener('click', e => { const b = e.target.closest('[data-hrback]'); if (!b) return; e.stopPropagation(); e.preventDefault();
+  const emp = empById(b.dataset.hrback), ds = S.regDay || todayStr(), isT = ds === todayStr();
+  dlg(`🚶 Mark back · ${esc(emp?.name || '')}`, `<p class="small muted">${fmtD(ds)} · Out since <b>${hm12(b.dataset.since)}</b>. Enter the time they came back.</p><label>Came back at<input type="time" id="hb_t" value="${isT ? hm(new Date().toISOString()) : ''}" ${isT ? `max="${hm(new Date().toISOString())}"` : ''}></label>`, `<button class="btn pri" id="hb_ok">Save</button>`);
+  $('#hb_ok').onclick = async () => { const t = $('#hb_t').value; if (!t) return toast('Enter the time they came back', true);
+    try { $('#hb_ok').disabled = true; const r = await rpc('hr_end_outing', { p_emp: emp.id, p_day: ds, p_to: t }); closeDlg(); toast(`🚶 Back recorded — outing ${r?.minutes ?? ''} min`); render(); }
+    catch (er) { $('#hb_ok').disabled = false; toast(errMsg(er), true); } }; }, true);
 /* HR-OUT (owner, 28 Dec): HR records a personal outing for someone who went out without asking */
 document.addEventListener('click', e => { const b = e.target.closest('[data-hrout]'); if (!b) return; e.stopPropagation(); e.preventDefault();
   const emp = empById(b.dataset.hrout), ds = S.regDay || todayStr(), isT = ds === todayStr(), now = hm(new Date().toISOString());
