@@ -24,4 +24,5 @@ ORBIS_TEST_PORT=9265 python3 tests/pu_only.py
 ORBIS_TEST_PORT=9266 python3 tests/came_in.py
 ORBIS_TEST_PORT=9267 python3 tests/kiosk_fresh.py
 ORBIS_TEST_PORT=9268 python3 tests/pf_one.py
+ORBIS_TEST_PORT=9269 python3 tests/outing.py
 echo "ALL TESTS PASSED"

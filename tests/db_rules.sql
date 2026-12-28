@@ -75,6 +75,30 @@ begin
     perform set_config('request.jwt.claims', '', true);
   end;
 
+  -- 6c. Personal outing (28 Dec): needs manager approval, one start per approval, outside the 1 h break
+  declare oe employees; otok text; otd date := (now() at time zone 'Asia/Kolkata')::date; oe1 text := ''; oe2 text := ''; on1 int; begin
+    select e.* into oe from employees e where e.active and e.auth_uid is not null and coalesce(e.access,'') <> 'dev'
+      and not exists (select 1 from attendance a where a.employee_id = e.id and a.day = otd)
+      and not exists (select 1 from extra_breaks x where x.employee_id = e.id and x.kind = 'out' and date_trunc('month', x.day) = date_trunc('month', otd)) order by e.code desc limit 1;
+    select token into otok from devices where active and kind = 'kiosk' limit 1;
+    insert into attendance(employee_id, day, in_at) values (oe.id, otd, now() - interval '2 hours');
+    perform set_config('request.jwt.claims', json_build_object('sub', oe.auth_uid, 'role', 'authenticated')::text, true);
+    begin perform public.break_start(otok, 'out', now() - interval '1 minute'); exception when others then oe1 := sqlerrm; end;
+    if oe1 not ilike '%approval%' then fails := fails || ' outing-without-approval;'; end if;
+    insert into extra_breaks(employee_id, day, kind, minutes_req, minutes_ok, reason, status) values (oe.id, otd, 'out', 30, 30, 'rule test', 'approved');
+    perform public.break_start(otok, 'out', now() - interval '1 minute');
+    select count(*) into on1 from breaks where employee_id = oe.id and day = otd and kind = 'out'; if on1 <> 1 then fails := fails || ' outing-start;'; end if;
+    update breaks set end_at = now() where employee_id = oe.id and day = otd and kind = 'out';
+    begin perform public.break_start(otok, 'out', now()); exception when others then oe2 := sqlerrm; end;
+    if oe2 not ilike '%approval%' then fails := fails || ' outing-reuse;'; end if;
+    -- 2 hours a month in total (30 already approved): another 90 on a different day is fine, then 15 more is refused
+    oe1 := ''; begin insert into extra_breaks(employee_id, day, kind, minutes_req, reason, status) values (oe.id, case when extract(day from otd) = 1 then otd + 1 else otd - 1 end, 'out', 90, 'rule test', 'pending'); exception when others then oe1 := sqlerrm; end;
+    if oe1 <> '' then fails := fails || ' outing-month-split;'; end if;
+    oe1 := ''; begin insert into extra_breaks(employee_id, day, kind, minutes_req, reason, status) values (oe.id, otd, 'out', 15, 'rule test', 'pending'); exception when others then oe1 := sqlerrm; end;
+    if oe1 not ilike '%2 hours a month%' then fails := fails || ' outing-2h-month;'; end if;
+    perform set_config('request.jwt.claims', '', true);
+  end;
+
   -- 5. Nothing stuck that nobody can approve
   if exists(select 1 from bug_signals where sig = 'data|no-approver' and status = 'open') then fails := fails || ' requests-without-approver;'; end if;
 
