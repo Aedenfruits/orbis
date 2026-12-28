@@ -106,6 +106,9 @@ begin
       and not exists (select 1 from attendance a where a.employee_id = e.id and a.day = otd) order by e.code limit 1;
     insert into attendance(employee_id, day, in_at) values (oe.id, otd, now() - interval '3 hours');
     perform set_config('request.jwt.claims', json_build_object('sub', oe.auth_uid, 'role', 'authenticated')::text, true);
+    e1 := ''; begin perform public.task_leaderboard(null, null); exception when others then e1 := sqlerrm; end;
+    if e1 not ilike '%private%' then fails := fails || ' task-lb-private;'; end if;
+    e1 := '';
     begin perform public.hr_mark_outing(hr.id, otd, ((now() - interval '2 hours') at time zone 'Asia/Kolkata')::time, ((now() - interval '90 minutes') at time zone 'Asia/Kolkata')::time, 'x'); exception when others then e1 := sqlerrm; end;
     if e1 not ilike '%Only HR%' then fails := fails || ' hrout-staff-blocked;'; end if;
     perform set_config('request.jwt.claims', json_build_object('sub', hr.auth_uid, 'role', 'authenticated')::text, true);
@@ -114,14 +117,19 @@ begin
     if not exists (select 1 from notifications where employee_id = oe.id and title like '%outing recorded%') then fails := fails || ' hrout-notify;'; end if;
     begin perform public.hr_mark_outing(oe.id, otd, ((now() - interval '110 minutes') at time zone 'Asia/Kolkata')::time, ((now() - interval '100 minutes') at time zone 'Asia/Kolkata')::time, 'x'); exception when others then e2 := sqlerrm; end;
     if e2 not ilike '%overlap%' then fails := fails || ' hrout-overlap;'; end if;
+    -- weight test on someone the leaderboard ranks (Accounts)
+    select e.* into oe from employees e where e.active and e.auth_uid is not null and coalesce(e.access,'') = ''
+      and coalesce((select data->'taskLb'->'depts' from app_settings where id = 1), '[]'::jsonb) ? coalesce(e.dept, '') order by e.code limit 1;
     select * into giver from employees where id = coalesce(oe.reports_to, hr.id);
     insert into tasks(title, assigned_to, assigned_by, status, done_at, due, first_due, weight) values ('rule test', oe.id, giver.id, 'done', now(), otd + 1, otd + 1, 1) returning id into t1;
+    perform set_config('request.jwt.claims', json_build_object('sub', (select auth_uid from employees where access = 'dev' and auth_uid is not null limit 1), 'role', 'authenticated')::text, true);
     r := public.task_leaderboard(null, null); select (x->>'pts')::int into p1 from jsonb_array_elements(r->'top') x where x->>'id' = oe.id::text;
     perform set_config('request.jwt.claims', json_build_object('sub', oe.auth_uid, 'role', 'authenticated')::text, true);
     e2 := ''; begin update tasks set weight = 5 where id = t1; exception when others then e2 := sqlerrm; end;
     if e2 not ilike '%Only the person who gave%' then fails := fails || ' weight-guard;'; end if;
     perform set_config('request.jwt.claims', json_build_object('sub', hr.auth_uid, 'role', 'authenticated')::text, true);
     update tasks set weight = 5 where id = t1;
+    perform set_config('request.jwt.claims', json_build_object('sub', (select auth_uid from employees where access = 'dev' and auth_uid is not null limit 1), 'role', 'authenticated')::text, true);
     r := public.task_leaderboard(null, null); select (x->>'pts')::int into p2 from jsonb_array_elements(r->'top') x where x->>'id' = oe.id::text;
     if coalesce(p2 - p1, 0) <> 20 then fails := fails || ' weight-points;'; end if;
     perform set_config('request.jwt.claims', '', true);

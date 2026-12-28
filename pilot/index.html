@@ -2,7 +2,7 @@
 <html lang="en"><head><script>
 /* PILOT-EARLY: a pilot person's ORBIS opens straight on the pilot copy (no double loading); the sign-in check still confirms it */
 try { if (localStorage.getItem('orbis.pilot') === '1' && !location.pathname.startsWith('/pilot') && !location.pathname.startsWith('/test')) { location.replace('/pilot/' + location.search + location.hash); } } catch { }
-try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798449958001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798451252001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -10465,12 +10465,13 @@ ${hint ? `<p class="small" style="margin:0 0 6px">Filled from the opening and HR
 }
 
 /* TASK-LB (owner, 28 Dec): 🏆 Leaderboard tab in Tasks (after Recurring) */
-{ const _tvL = VIEWS.tasks; VIEWS.tasks = async () => { const h = await _tvL(); if (typeof h !== 'string') return h; const on = S.tkS === 'lb';
+const tkLbCan = () => ((C().taskLb || {}).viewers || []).includes(S.me?.id) || (typeof isDev === 'function' && isDev()); /* owner, 28 Dec: only Anas, Syam and ORBIS Developer see it */
+{ const _tvL = VIEWS.tasks; VIEWS.tasks = async () => { if (S.tkS === 'lb' && !tkLbCan()) S.tkS = 'pend'; const h = await _tvL(); if (typeof h !== 'string' || !tkLbCan()) return h; const on = S.tkS === 'lb';
   let out = h.replace(/(data-tks="rec">🔁 Recurring<\/button>)/, `$1<button class="${on ? 'on' : ''}" data-tks="lb">🏆 Leaderboard</button>`);
   if (!/data-tks="lb"/.test(out)) out = out.replace(/(data-tks="rep">Report<\/button>)/, `$1<button class="${on ? 'on' : ''}" data-tks="lb">🏆 Leaderboard</button>`);
   if (!on) return out;
   out = out.replace(/class="([^"]*)\bon\b([^"]*)" data-tks="(today|pend|rev|done|rep|rec)"/g, 'class="$1$2" data-tks="$3"');
   const seg = (out.match(/<div class="seg">(?:(?!<div class="seg">)[\s\S])*?data-tks="lb"[^>]*>[^<]*<\/button><\/div>/) || [''])[0];
-  return `<div class="stack narrow"><div class="row"><div><span class="eyebrow">Tasks</span><h2>🏆 Leaderboard</h2><p class="small muted" style="margin:2px 0 0">Who finished their tasks best this month.</p></div><button class="btn pri" data-tk="new">+ New task</button></div>
+  return `<div class="stack narrow"><div class="row"><div><span class="eyebrow">Tasks</span><h2>🏆 Leaderboard</h2><p class="small muted" style="margin:2px 0 0">Accounts team · who finished their tasks best this month. Only you can see this.</p></div><button class="btn pri" data-tk="new">+ New task</button></div>
 <div class="row">${seg}</div>${await taskBoardHTML()}</div>`; }; }
 </script></body></html>

@@ -9,7 +9,7 @@ with sync_playwright() as p:
       const mo=todayStr().slice(0,7); window.__calls=[];
       const r0=sb.rpc.bind(sb); sb.rpc=(n,a)=>{ if(n==='task_leaderboard'){ __calls.push(a); return Promise.resolve({data:{total:2,top:[{id:o.id,name:o.name||'Other',dept:'Ops',done:5,ontime:4,hi:1,overdue:1,pts:22,rank:1,me:false},{id:me,name:S.me.name,dept:'Acc',done:3,ontime:3,hi:0,overdue:0,pts:15,rank:2,me:true}],me:{done:3,ontime:3,hi:0,overdue:0,pts:15,rank:2}},error:null}); } return r0(n,a); };
       __T.tasks=[{id:'t1',title:'Send GST working',assigned_to:o.id,assigned_by:me,status:'done',due:mo+'-05',first_due:mo+'-05',done_at:mo+'-04T10:00:00Z',created_at:mo+'-01T10:00:00Z',priority:'high'}];
-      S.tkS='lb'; S.view='tasks'; render(); }""")
+      S.settings=S.settings||{}; S.settings.taskLb={viewers:[me],depts:['Finance']}; S.tkS='lb'; S.view='tasks'; render(); }""")
     pg.wait_for_timeout(2500)
     t=pg.evaluate("document.querySelector('#main').innerText")
     if 'Task leaderboard' not in t or '22' not in t or '#2' not in t: ok=False; print('FAIL board not shown:', t[:300])
@@ -20,5 +20,7 @@ with sync_playwright() as p:
     pg.evaluate("closeDlg(); document.querySelector('[data-tlm=\"-1\"]').click()"); pg.wait_for_timeout(1200)
     c=pg.evaluate("__calls.map(x=>x.p_month)")
     if len(c)<2 or c[-1]==c[0]: ok=False; print('FAIL month switch', c)
+    pg.evaluate("closeDlg(); S.settings.taskLb={viewers:['someone-else']}; S.tkS='lb'; render();"); pg.wait_for_timeout(1500)
+    if pg.evaluate("!!document.querySelector('[data-tks=\"lb\"]')") or 'Task leaderboard' in pg.evaluate("document.querySelector('#main').innerText"): ok=False; print('FAIL leaderboard visible to someone not allowed')
     b.close()
 print('TASK-LB: ALL PASSED' if ok else 'TASK-LB: FAILED'); sys.exit(0 if ok else 1)
