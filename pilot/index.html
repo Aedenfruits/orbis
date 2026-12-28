@@ -2,7 +2,7 @@
 <html lang="en"><head><script>
 /* PILOT-EARLY: a pilot person's ORBIS opens straight on the pilot copy (no double loading); the sign-in check still confirms it */
 try { if (localStorage.getItem('orbis.pilot') === '1' && !location.pathname.startsWith('/pilot') && !location.pathname.startsWith('/test')) { location.replace('/pilot/' + location.search + location.hash); } } catch { }
-try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798444370001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798447569001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -2720,6 +2720,34 @@ return `<div class="task ${t.priority === 'high' ? 'hi' : t.priority === 'medium
 ${t.notes ? `<div class="small">${esc(t.notes)}</div>` : ''}${t.reply ? `<div class="small tr">💬 ${esc(t.reply)}</div>` : ''}${tcLast(t)}</div>
 <div class="hstack">${mine && !(gave === false && t.status === 'done') ? `<select data-tst="${t.id}">${Object.entries(TST).filter(([k]) => gave || isAdmin() || t.status === k || (t.review_req === false ? k !== 'review' : k !== 'done')).map(([k, v]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${v[2]} ${!gave && k === 'review' ? 'Submit for review' : v[0]}</option>`).join('')}</select>` : `<span class="chip ${c}">${ic} ${lab}</span>`}${(gave || isAdmin()) && !mine && t.status === 'review' ? `<button class="btn sm good" data-tkrv="ok" data-id="${t.id}">✓ Approve</button><button class="btn sm" data-tkrv="back" data-id="${t.id}">↩ Send back</button>` : ''}${(gave || isAdmin()) && t.status !== 'done' ? `<button class="btn sm" data-tkdue="${t.id}" title="Change deadline">🗓️</button>` : ''}<button class="btn sm" data-tcom="${t.id}" title="Updates & comments">💬${(S.tcom?.[t.id] || []).length ? ' ' + S.tcom[t.id].length : ''}</button>${gave || isAdmin() ? `<button class="btn sm" data-tk="del" data-id="${t.id}" title="Delete">✕</button>` : ''}</div></div>`;
 }
+/* TASK-LB (owner, 28 Dec): task leaderboard — points from tasks given by others; totals only, no task titles */
+async function taskBoardHTML() {
+const mo = S.tlMonth || todayStr().slice(0, 7), cur = todayStr().slice(0, 7);
+let d = {}; try { d = (await rpc('task_leaderboard', { p_month: mo + '-01', p_company: (typeof isAdmin === 'function' && isAdmin()) ? lsGet('coF', '') || null : null })) || {}; } catch (e) { d = { err: errMsg(e) }; }
+const top = d.top || [], me = d.me, [y, m] = mo.split('-').map(Number), label = new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }), MED = ['🥇', '🥈', '🥉'];
+const pc = p => p.done ? Math.round(p.ontime / p.done * 100) : 0;
+const podCard = (p, i, cls) => !p ? `<div class="pod ${cls} empty"><div class="bar"></div></div>` : `<div class="pod ${cls} ${p.me ? 'me' : ''}" style="--d:${i}" data-tlp="${p.id}">
+<div class="avw">${cls === 'p1' ? '<span class="crown">👑</span>' : ''}${lbAv(p, 'av')}</div><b>${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}</b><small>${esc(p.dept || '')}</small>
+<div class="bar"><span class="md">${MED[p.rank - 1] || '🏅'}</span><span class="pc">${p.pts}</span><small>points · ${p.done} done</small></div></div>`;
+return `<div class="row"><div><span class="eyebrow">Task champions</span><h3 style="margin:2px 0">🏆 Task leaderboard</h3></div>
+<div class="row" style="gap:6px"><button class="btn sm" data-tlm="-1">‹</button><b class="lbmon">${label}</b><button class="btn sm" data-tlm="1" ${mo >= cur ? 'disabled' : ''}>›</button></div></div>
+${d.err ? `<div class="msg bad">${esc(d.err)}</div>` : top.length ? `<div class="card podium">${podCard(top[1], 1, 'p2')}${podCard(top[0], 0, 'p1')}${podCard(top[2], 2, 'p3')}</div>
+${top.slice(3).map((p, i) => `<div class="card lbrow ${p.me ? 'me' : ''}" style="--d:${i + 3}" data-tlp="${p.id}"><span class="rk">#${p.rank}</span>${lbAv(p, 'av sm')}<div class="grow"><b>${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}</b><div class="small muted">${esc(p.dept || '')} · ✅ ${p.done} done · ⏰ ${p.ontime} on time${p.overdue ? ` · ⚠️ ${p.overdue} missed due date` : ''}</div></div><span class="pc">${p.pts}</span></div>`).join('')}`
+: `<div class="card center muted">No tasks finished in ${label} yet.</div>`}
+<div class="card mecard">${me ? `<div class="row"><div><span class="eyebrow">Your position</span><h3 style="margin:2px 0">#${me.rank} <small class="muted">of ${d.total}</small></h3></div><div class="pc big">${me.pts} pts</div></div>
+<div class="grid3 small lbstats"><div>✅ Tasks done<br><b>${me.done}</b></div><div>⏰ Done by the due date<br><b>${me.ontime}/${me.done} (${pc(me)}%)</b></div><div>🔥 High priority done<br><b>${me.hi}</b></div><div>⚠️ Missed due date<br><b>${me.overdue}</b></div></div>`
+: `<p class="muted" style="margin:0">No tasks given to you were finished or due in ${label}. Finish your tasks on time to get on the board!</p>`}</div>
+<p class="small muted">How points work, for tasks given to you by someone else (tasks you make for yourself don't count): <b>+3</b> for each task done · <b>+2</b> more if done by the <b>original</b> due date (moving the date doesn't help) · <b>+1</b> for high priority · <b>−1</b> for each task whose due date passed before it was done.</p>`;
+}
+/* drill-down: the tasks behind a person's score that you are allowed to see */
+function tlDrill(id) { const mo = S.tlMonth || todayStr().slice(0, 7), emp = empById(id), dd = t => t.done_at ? ymd(t.done_at) : '', od = t => t.first_due || t.due || '';
+const L = (S.tasks || []).filter(t => t.assigned_to === id && t.assigned_by && t.assigned_by !== id && ((t.status === 'done' && dd(t).startsWith(mo)) || (od(t).startsWith(mo) && od(t) < todayStr() && (t.status !== 'done' || dd(t) > od(t)))));
+const tag = t => t.status === 'done' ? (od(t) && dd(t) > od(t) ? '<span class="chip warn">done late · −1 +3</span>' : `<span class="chip good">done${od(t) ? ' on time' : ''} · +${5 + (t.priority === 'high' ? 1 : 0)}</span>`) : '<span class="chip crit">missed due · −1</span>';
+dlg(`🏆 ${esc(emp?.name || '')} · tasks`, L.length ? `<div class="stack" style="gap:6px">${L.map(t => `<div>${tag(t)}${taskCard(t)}</div>`).join('')}</div>` : '<p class="muted">The task details are private to this person and their manager.</p>', ''); }
+document.addEventListener('click', e => {
+const b = e.target.closest('[data-tlm]'); if (b) { const [y, m] = (S.tlMonth || todayStr().slice(0, 7)).split('-').map(Number); const d = new Date(y, m - 1 + Number(b.dataset.tlm), 1); const v = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; if (v > todayStr().slice(0, 7)) return; S.tlMonth = v; return render(); }
+const p = e.target.closest('[data-tlp]'); if (p && !e.target.closest('[data-ava]')) tlDrill(p.dataset.tlp);
+});
 VIEWS.tasks = async () => {
 let rows; try { rows = await q(sb.from('tasks').select('*').order('created_at', { ascending: false }).limit(400)); rows = (rows || []).filter(t => coVisId(t.assigned_to) || coVisId(t.assigned_by)); } catch { return p3Missing(); }
 S.tasks = rows; const tab = S.tkTab || 'mine';
@@ -10420,4 +10448,14 @@ ${hint ? `<p class="small" style="margin:0 0 6px">Filled from the opening and HR
     return typeof h === 'string' ? h.replace(/(<\/div>\s*)$/, card + '$1') : h; };
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-fx]'); if (!b) return; try { localStorage.setItem('orbis.fx', b.dataset.fx); } catch { } if (b.dataset.fx === 'calm') apply(true); else { H.classList.remove('calm'); if (b.dataset.fx === 'full') H.classList.remove('lowfx'); } toast(b.dataset.fx === 'calm' ? '✓ Calm mode on' : b.dataset.fx === 'full' ? '✓ Full animations on — reopen ORBIS to restart the snow' : '✓ ORBIS will decide for this device'); render(); });
 }
+
+/* TASK-LB (owner, 28 Dec): 🏆 Leaderboard tab in Tasks (after Recurring) */
+{ const _tvL = VIEWS.tasks; VIEWS.tasks = async () => { const h = await _tvL(); if (typeof h !== 'string') return h; const on = S.tkS === 'lb';
+  let out = h.replace(/(data-tks="rec">🔁 Recurring<\/button>)/, `$1<button class="${on ? 'on' : ''}" data-tks="lb">🏆 Leaderboard</button>`);
+  if (!/data-tks="lb"/.test(out)) out = out.replace(/(data-tks="rep">Report<\/button>)/, `$1<button class="${on ? 'on' : ''}" data-tks="lb">🏆 Leaderboard</button>`);
+  if (!on) return out;
+  out = out.replace(/class="([^"]*)\bon\b([^"]*)" data-tks="(today|pend|rev|done|rep|rec)"/g, 'class="$1$2" data-tks="$3"');
+  const seg = (out.match(/<div class="seg">(?:(?!<div class="seg">)[\s\S])*?data-tks="lb"[^>]*>[^<]*<\/button><\/div>/) || [''])[0];
+  return `<div class="stack narrow"><div class="row"><div><span class="eyebrow">Tasks</span><h2>🏆 Leaderboard</h2><p class="small muted" style="margin:2px 0 0">Who finished their tasks best this month.</p></div><button class="btn pri" data-tk="new">+ New task</button></div>
+<div class="row">${seg}</div>${await taskBoardHTML()}</div>`; }; }
 </script></body></html>
