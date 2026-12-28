@@ -2,7 +2,7 @@
 <html lang="en"><head><script>
 /* PILOT-EARLY: a pilot person's ORBIS opens straight on the pilot copy (no double loading); the sign-in check still confirms it */
 try { if (localStorage.getItem('orbis.pilot') === '1' && !location.pathname.startsWith('/pilot') && !location.pathname.startsWith('/test')) { location.replace('/pilot/' + location.search + location.hash); } } catch { }
-try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798387806001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798431017001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -944,7 +944,9 @@ const qcNetErr = e => e?.name === 'AbortError' || /load failed|failed to fetch|n
 async function q(p, onFresh) {
 const isGet = p && p.method === 'GET' && p.url && S.me;
 if (!isGet) { const { data, error } = await p; if (p && p.method && p.method !== 'GET') QC.lastWrite = Date.now(); if (error) throw error; return data; }
-const key = qcKey(String(p.url)), cached = Date.now() - QC.lastWrite > 20000 ? qcGet(key) : null;
+const key = qcKey(String(p.url)), cached0 = Date.now() - QC.lastWrite > 20000 ? qcGet(key) : null;
+/* PF-ONE (28 Dec, Athul): the page prefetch saves the raw list; a one-row read (maybeSingle) must get the row, not the list — else the punch card showed 'Check Out' with no check-in time */
+const one = d => (p.isMaybeSingle && Array.isArray(d)) ? (d[0] ?? null) : d, cached = cached0 ? { ...cached0, d: one(cached0.d) } : null;
 try { pfRec(p); } catch { }
 const net = (async () => { const { data, error } = await p; if (error) throw error; qcSet(key, data); if (document.getElementById('qcPill') && Date.now() - QC.slow > 1500) document.getElementById('qcPill').remove(); return data; })();
 if (!cached) return Promise.race([net, new Promise((_, no) => setTimeout(() => no(new Error('Request timed out')), 20000))]);
@@ -5155,7 +5157,11 @@ sc.disabled = true; sc.textContent = 'Checking…'; let n = 0;
 for (const emp of S.emps.filter(x => x.active)) { try { const p = await privGet(emp.id), m = puMissing(p); if (JSON.stringify(m) !== JSON.stringify(emp.info_missing || [])) { await q(sb.from('employees').update({ info_missing: m }).eq('id', emp.id)); emp.info_missing = m; } if (m.length) n++; } catch { } }
 toast(`✓ Checked — ${n} staff have missing details`); render(); return; }
 });
-{ const _hv = VIEWS.punch; VIEWS.punch = async () => { const h = await _hv(); const m = (S.me.info_missing || []).filter(k => !PU_BANK.includes(k)); if (!m.length || !C().vaultPub) return h;
+{ const _hv = VIEWS.punch; VIEWS.punch = async () => { const h = await _hv(); const m0 = (S.me.info_missing || []).filter(k => !PU_BANK.includes(k)); if (!m0.length || !C().vaultPub) return h;
+/* PU-SENT (28 Dec, Athul): details already sent and waiting for HR are not asked for again */
+let pend = []; try { pend = await q(sb.from('profile_updates').select('fields,created_at').eq('employee_id', S.me.id).eq('status', 'pending').order('created_at')) || []; } catch { }
+const sent = new Set(pend.flatMap(x => x.fields || [])), m = m0.filter(k => !sent.has(k));
+if (!m.length) return h.replace('<div class="home">', `<div class="home"><div class="card phnudge" data-pusent="1"><span class="ava ib">${ico('idcard')}</span><div class="grow"><b>✓ Details sent to HR</b><div class="small muted">Sent on ${fmtD(ymd(pend[0].created_at))} · waiting for HR to save it. Nothing more to do.</div></div></div>`);
 return h.replace('<div class="home">', `<div class="home"><div class="card phnudge"><span class="ava ib">${ico('idcard')}</span><div class="grow"><b>Complete your details</b><div class="small muted">HR needs: ${m.slice(0, 4).map(puLbl).join(', ')}${m.length > 4 ? ` +${m.length - 4} more` : ''}</div></div><button class="btn sm pri" id="puOpen">Fill now</button></div>`); }; }
 async function loadHeads() { try { S.heads = await q(sb.from('dept_heads').select('*')); } catch { S.heads = S.heads || []; } }
 { const _bH = boot; boot = async function () { const r = await _bH.apply(this, arguments); if (S.me) { await loadHeads(); } return r; }; }
@@ -10356,9 +10362,10 @@ ${hint ? `<p class="small" style="margin:0 0 6px">Filled from the opening and HR
 { QC.inf = new Map();
   const _q = q; q = function (p, onFresh) { const isGet = p && p.method === 'GET' && p.url && S.me; if (!isGet) return _q.apply(this, arguments);
     const key = qcKey(String(p.url)), m = QC.mem.get(key);
-    if (m && Date.now() - m.t < 900 && m.t > QC.lastWrite) return Promise.resolve(m.d);
+    const one = d => (p.isMaybeSingle && Array.isArray(d)) ? (d[0] ?? null) : d; /* PF-ONE: prefetched one-row reads come back as a list */
+    if (m && Date.now() - m.t < 900 && m.t > QC.lastWrite) return Promise.resolve(one(m.d));
     /* a request that started before the last save must not be reused: it would bring back the old data (work plan items vanishing) */
-    const f = QC.inf.get(key); if (f && f.t0 > QC.lastWrite) return f.pv ? f.pr.catch(() => _q.apply(this, arguments)) : f.pr;
+    const f = QC.inf.get(key); if (f && f.t0 > QC.lastWrite) return f.pv ? f.pr.then(one).catch(() => _q.apply(this, arguments)) : f.pr.then(one);
     const t0 = Date.now(), pr = _q.apply(this, arguments).finally(() => setTimeout(() => { if (QC.inf.get(key)?.pr === pr) QC.inf.delete(key); }, 0));
     pr.then(() => { if (t0 <= QC.lastWrite) { const c = QC.mem.get(key); if (c) c.t = 0; } }, () => { }); QC.inf.set(key, { pr, t0 }); return pr; };
   /* SPEED-PARALLEL: when a page opens, ask the server for everything that page needed last time — all at once, not one after another.
