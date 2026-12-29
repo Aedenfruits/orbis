@@ -2677,7 +2677,7 @@ dlg('Who has seen it', `<div class="grid2"><div><h4>✓ Seen</h4>${aud.filter(x 
 });
 VIEWS.people = async () => {
 const star = await starOfMonth(); const mode = 'list', qy = (S.dirQ || '').toLowerCase(), off = S.dirOff || '';
-const emps = S.emps.filter(e => e.active && (!off || e.office === off) && (!qy || [e.name, e.code, e.dept, e.desig, e.office].join(' ').toLowerCase().includes(qy)));
+const emps = S.emps.filter(e => e.active && (!off || e.office === off) && (!qy || [e.name, e.code, e.dept, e.desig, e.office].join(' ').toLowerCase().includes(qy))).sort((x, y) => (x.access === 'dev') - (y.access === 'dev') || String(x.code || '').localeCompare(String(y.code || ''), undefined, { numeric: true })); /* DIR-BY-CODE: listed by employee code (ADN001, ADN002, …) */
 const isStar = e => star && star.emp && star.emp.id === e.id;
 const card = e => `<div class="card pcard">${avatarHTML(e)}<div class="grow"><b>${esc(e.name)}${isStar(e) ? ' <span title="Star of the month">⭐</span>' : ''}</b><div class="small muted">${esc(e.desig || '')}</div>
 <div class="small">${e.dept ? `<span class="chip">${esc(e.dept)}</span> ` : ''}${e.office ? `📍 ${esc(e.office)}` : ''}</div>${window.dirCt ? dirCt(e) : ''}</div><span class="small muted">${esc(e.code)}</span></div>`;
