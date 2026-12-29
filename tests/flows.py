@@ -184,5 +184,21 @@ with sync_playwright() as p:
         check('no page errors (daily shift already checked in)', not errs, '; '.join(errs[:2])); b.close()
     section('Daily shift already checked in', t14)
 
+    # 11. Company head (28 Dec, Aeden Fresh): a company head who is not that company's HR saw "Leave early" requests with Approve / Not approve,
+    #     but the server only lets the company HR decide them, so pressing Approve said "Only HR can decide early leaving"
+    def t15():
+        print('Company head, HR-only requests')
+        b, pg, errs = page(p, 'staff')
+        r = pg.evaluate("""()=>{const o=(S.emps||[]).find(e=>e.id!==S.me.id);o.company='Co X';S.me.access='';S.coHR=['Co X'];
+          const rows=()=>[{employee_id:o.id,day:todayStr(),leave_at:'17:00',reason:'r',status:'pending'},{employee_id:o.id,minutes_req:30,reason:'r',status:'pending'},{employee_id:o.id,from_date:todayStr(),to_date:todayStr(),status:'pending'}];
+          const res={};S.coAdm=['Co X'];S.coHrMine=[];res.head=coHrRows(rows()).length;
+          S.coHrMine=['Co X'];res.hr=coHrRows(rows()).length;
+          S.coAdm=[];S.coHrMine=[];res.mgr=coHrRows(rows()).length;return res;}""")
+        check('a company head (not HR) does not get early-leave / extra-break requests that only HR can decide', r.get('head') == 1, str(r))
+        check('the company HR still gets them', r.get('hr') == 3, str(r))
+        check('a plain manager still gets only the leave request', r.get('mgr') == 1, str(r))
+        check('no page errors (company head)', not errs, '; '.join(errs[:2])); b.close()
+    section('Company head HR-only requests', t15)
+
 print(f"\nFLOWS: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED: ' + ', '.join(FAIL)}")
 sys.exit(1 if FAIL else 0)

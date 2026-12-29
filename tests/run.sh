@@ -27,4 +27,7 @@ ORBIS_TEST_PORT=9268 python3 tests/pf_one.py
 ORBIS_TEST_PORT=9269 python3 tests/outing.py
 ORBIS_TEST_PORT=9270 python3 tests/task_lb.py
 ORBIS_TEST_PORT=9271 python3 tests/weight_hrout.py
+ORBIS_TEST_PORT=9272 python3 tests/early_leave.py
+ORBIS_TEST_PORT=9273 python3 tests/adn_codes.py
+ORBIS_TEST_PORT=9274 python3 tests/hol_offices.py
 echo "ALL TESTS PASSED"

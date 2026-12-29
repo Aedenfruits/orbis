@@ -142,6 +142,27 @@ begin
     perform set_config('request.jwt.claims', '', true);
   end;
 
+  -- 6e. Early leave (29 Dec): the check-out lock + 'Ask manager to leave early' must be switched on (it was hidden by checkoutRuleFrom = 2099)
+  if coalesce((select (data->>'checkoutRuleFrom')::date from app_settings where id = 1), date '2026-12-02') > (now() at time zone 'Asia/Kolkata')::date then fails := fails || ' checkout-lock-hidden;'; end if;
+
+  -- 6f. New employee codes (29 Dec): an old code points to the new one for 30 days only; unknown codes give nothing; new staff get ADN codes
+  declare ce employees; begin
+    select * into ce from employees where active and coalesce(access,'') <> 'dev' and coalesce(company,'Aeden Fruits') = 'Aeden Fruits' order by code limit 1;
+    insert into employee_code_history(employee_id, old_code, new_code, changed_at) values (ce.id, 'ZZT901', ce.code, now() - interval '1 day'), (ce.id, 'ZZT902', ce.code, now() - interval '31 days');
+    if public.code_moved('zzt901') is distinct from ce.code then fails := fails || ' code-moved;'; end if;
+    if public.code_moved('ZZT902') is not null or public.code_moved('NOPE000') is not null then fails := fails || ' code-moved-expiry;'; end if;
+    if position('ADN-CODES' in pg_get_functiondef('public.intern_convert'::regproc)) = 0 then fails := fails || ' intern-convert-adn;'; end if;
+  end;
+
+  -- 6g. Office internet address (29 Dec, Ann John re-registering): 3 colleagues on computers from one address today = office; 2, or phones, are not enough
+  declare a uuid; b uuid; c uuid; td date := (now() at time zone 'Asia/Kolkata')::date; begin
+    select id into a from employees where active order by code limit 1; select id into b from employees where active order by code offset 1 limit 1; select id into c from employees where active order by code offset 2 limit 1;
+    insert into seen_ips(ip, employee_id, day, kind) values ('10.99.99.1', a, td, 'pc'), ('10.99.99.1', b, td, 'pc'), ('10.99.99.1', c, td, 'mobile');
+    if public.office_ip_known('10.99.99.1') then fails := fails || ' office-ip-too-easy;'; end if;
+    insert into seen_ips(ip, employee_id, day, kind) values ('10.99.99.1', c, td, 'pc');
+    if not public.office_ip_known('10.99.99.1') then fails := fails || ' office-ip-pc-3;'; end if;
+  end;
+
   -- 5. Nothing stuck that nobody can approve
   if exists(select 1 from bug_signals where sig = 'data|no-approver' and status = 'open') then fails := fails || ' requests-without-approver;'; end if;
 

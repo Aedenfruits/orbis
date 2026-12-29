@@ -2,7 +2,7 @@
 <html lang="en"><head><script>
 /* PILOT-EARLY: a pilot person's ORBIS opens straight on the pilot copy (no double loading); the sign-in check still confirms it */
 try { if (localStorage.getItem('orbis.pilot') === '1' && !location.pathname.startsWith('/pilot') && !location.pathname.startsWith('/test')) { location.replace('/pilot/' + location.search + location.hash); } } catch { }
-try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798472816001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798536178001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -999,7 +999,7 @@ S.me = S.empsAll.find(e => e.auth_uid === uid) || null; typeof devMask === 'func
 if (pilotRoute()) return;
 const tok = lsGet('device', null); S.device = null;
 await Promise.all([
-S.me ? Promise.all([q(sb.from('co_admins').select('company,employee_id')), q(sb.from('co_heads').select('company,employee_id')).catch(() => [])]).then(([r, hd]) => { S.coHR = [...new Set((r || []).map(x => x.company))]; S.coAdm = [...new Set([...(r || []), ...(hd || [])].filter(x => x.employee_id === S.me.id).map(x => x.company))]; lsSet('coAdm', { uid, list: S.coAdm }); typeof coScope === 'function' && coScope(); }, () => { }) : Promise.resolve(),
+S.me ? Promise.all([q(sb.from('co_admins').select('company,employee_id')), q(sb.from('co_heads').select('company,employee_id')).catch(() => [])]).then(([r, hd]) => { S.coHR = [...new Set((r || []).map(x => x.company))]; S.coHrMine = [...new Set((r || []).filter(x => x.employee_id === S.me.id).map(x => x.company))]; S.coAdm = [...new Set([...(r || []), ...(hd || [])].filter(x => x.employee_id === S.me.id).map(x => x.company))]; lsSet('coAdm', { uid, list: S.coAdm }); typeof coScope === 'function' && coScope(); }, () => { }) : Promise.resolve(),
 S.me ? rpc('my_team').then(r => r || [], () => []).then(r => { S.team = r.filter(id => id && id !== S.me.id); }) : Promise.resolve(),
 loadHolidays(),
 tok ? rpc('device_info', { p_token: tok }).then(d => { if (d) { S.device = { ...d, token: tok }; lsSet('devCache', { tok, d }); } else lsSet('devCache', null); }, er => { const c = lsGet('devCache', null); S.device = { ...((c && c.tok === tok && c.d) || { name: 'This computer' }), token: tok, stale: true }; try { logErr('device-check', String(er?.message || er).slice(0, 120)); } catch { } clearTimeout(window._devRt); window._devRt = setTimeout(async () => { try { const d = await rpc('device_info', { p_token: tok }); if (d) { S.device = { ...d, token: tok }; lsSet('devCache', { tok, d }); } else { S.device = null; lsSet('devCache', null); } if (S.view === 'punch' || S.view === 'setup') render(); } catch { } }, 8000); }) : Promise.resolve()]);
@@ -1078,7 +1078,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-them
 function renderLogin(msg) {
 document.body.className = 'auth';
 $('#app').innerHTML = `<div class="authbox"><div class="alg w big">${LOGO}</div>${orbisTitle()}
-<form id="loginF" class="card"><label>Employee code<input id="l_code" autocomplete="username" placeholder="e.g. ADN0071" required></label>
+<form id="loginF" class="card"><label>Employee code<input id="l_code" autocomplete="username" placeholder="e.g. ADN010" required><small id="l_adn" style="display:block;margin-top:5px;font-weight:500;color:var(--muted);line-height:1.35">🆔 New codes: Aeden Fruits codes now start with <b>ADN</b>. Old AFI code? It still works for now, and ORBIS shows your new one.</small></label>
 <label>Password<input id="l_pw" type="password" autocomplete="current-password" required></label>
 <button class="btn pri wide" type="submit">Sign in</button><div id="l_msg" class="msg">${msg ? esc(msg) : ''}</div>
 <p class="small muted">Forgot your password? Ask HR to reset it.</p></form>
@@ -1086,8 +1086,9 @@ $('#app').innerHTML = `<div class="authbox"><div class="alg w big">${LOGO}</div>
 $('#loginF').onsubmit = async e => { introUnlock();
 e.preventDefault(); const b = e.submitter; b.disabled = true; $('#l_msg').textContent = 'Signing in…';
 const em = codeToEmail($('#l_code').value), lp = $('#l_pw').value; let { error } = await sb.auth.signInWithPassword({ email: em, password: PW(lp) });
+/* ADN-CODES: old staff code (e.g. AFI024) still signs in for 30 days, and shows the new code */ let moved = null; if (error) { try { moved = await rpc('code_moved', { p_code: $('#l_code').value }); } catch { moved = null; } if (moved) { ({ error } = await sb.auth.signInWithPassword({ email: codeToEmail(moved), password: PW(lp) })); if (!error) { $('#l_code').value = moved; S.codeMoved = moved; } } }
 b.disabled = false; if (error) { $('#l_msg').textContent = 'Wrong employee code or password.'; const cd = $('#loginF'); cd.classList.remove('shake'); void cd.offsetWidth; cd.classList.add('shake'); return; }
-b.textContent = 'Welcome ✨'; S.splashed = true; S.freshLogin = true; await launchFx(); location.hash = 'punch'; boot();
+b.textContent = 'Welcome ✨'; S.splashed = true; S.freshLogin = true; await launchFx(); location.hash = 'punch'; boot(); if (S.codeMoved) { const nc = S.codeMoved; S.codeMoved = null; setTimeout(() => { try { dlg('🆔 Your new employee code', `<p>Aeden now uses new employee codes. Your code is <b style="font-size:20px">${esc(nc)}</b>.</p><p>Use <b>${esc(nc)}</b> with the same password from now on. Your old code works only for a few more days.</p>`, '<button class="btn pri" onclick="closeDlg()">Got it</button>'); } catch { toast('Your new employee code is ' + nc); } }, 1500); }
 };
 rpc('needs_setup').then(n => { if (n === true && $('#fsWrap')) $('#fsWrap').style.display = ''; }).catch(() => { });
 $('#firstSetup').onclick = async e => { e.preventDefault(); let need = false; try { need = await rpc('needs_setup'); } catch (er) { need = null; }
@@ -1452,10 +1453,10 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
     `<button class="btn" data-close>Keep leave</button><button class="btn pri" id="lc_ok" style="background:#dc2626;border-color:#dc2626">Cancel leave</button>`);
   $('#lc_ok').onclick = async () => { const r = ($('#lc_r').value || '').trim(); if (boss && r.length < 3) return toast('Please write why the leave is cancelled', true);
     const btn = $('#lc_ok'); btn.disabled = true; try { await rpc('cancel_leave', { p_id: id, p_reason: r || null }); closeDlg(); toast('🗓️ Leave cancelled'); if (tp) tmPerson(tp, S.tmpYM); render(); } catch (er) { btn.disabled = false; toast(errMsg(er), true); } }; });
-function nextEmpCode() { const E = (S.emps || []).filter(e => e.code);
+function nextEmpCode(co) { const C = co || 'Aeden Fruits', E = (S.emps || []).filter(e => e.code && (e.company || 'Aeden Fruits') === C && e.access !== 'dev');
 const last = E.slice().sort((p, q) => String(q.created_at || '').localeCompare(String(p.created_at || '')) || String(q.code).localeCompare(String(p.code), undefined, { numeric: true }))[0] || null;
-const mx = Math.max(0, ...E.map(e => String(e.code).toUpperCase().match(/^AFI(\d+)$/)).filter(Boolean).map(z => Number(z[1])));
-return { next: 'AFI' + String(mx + 1).padStart(3, '0'), last }; }
+const mx = Math.max(0, ...E.map(e => String(e.code).toUpperCase().match(/^ADN(\d+)$/)).filter(Boolean).map(z => Number(z[1])));
+return { next: 'ADN' + String(mx + 1).padStart(3, '0'), last }; }
 const t12 = v => { if (!v || !/^\d{1,2}:\d{2}/.test(v)) return esc(v || ''); let [H, M] = v.split(':').map(Number); H = H % 24; return `${H % 12 || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
 function tp12(id, v, cls) { const em = !v; let [H, M] = (v || '09:00').split(':').map(Number); H = (H || 0) % 24; M = M || 0; const h = H % 12 || 12, ap = H < 12 ? 'AM' : 'PM';
 return `<span class="tp12" data-tpfor="${id || cls}"><input type="hidden" ${id ? `id="${id}"` : ''} ${cls ? `class="${cls}"` : ''} value="${em ? '' : pad(H) + ':' + pad(M)}"><input data-tp="h" inputmode="numeric" autocomplete="off" aria-label="Hour" placeholder="hh" value="${em ? '' : h}"><b>:</b><input data-tp="m" inputmode="numeric" autocomplete="off" aria-label="Minutes" placeholder="mm" value="${em ? '' : pad(M)}"><button type="button" class="tpap" data-tp="ap" aria-label="AM or PM – tap to switch">${ap}</button></span>`; }
@@ -1691,7 +1692,7 @@ if (id && id === S.me.id && row.access !== S.me.access && !confirm('You are chan
 b.disabled = true;
 try {
 let emp = id ? (empById(id) || (await q(sb.from('employees').select('*').eq('id', id)))?.[0] || null) : null;
-if (!id) { const cs = await q(sb.from('employees').select('code')); const px = $('#e_type')?.value === 'intern' ? 'INT' : row.company === 'Aeden Fresh' ? 'ADN' : 'AFI'; const code = px + String(Math.max(0, ...cs.map(r => String(r.code || '').toUpperCase().match(new RegExp('^' + px + '(\\d+)$'))).filter(Boolean).map(z => Number(z[1]))) + 1).padStart(3, '0'); if (S.emps.some(e => e.code === code)) throw new Error('That employee code already exists');
+if (!id) { const cs = (await q(sb.from('employees').select('code,company,access'))).filter(r => r.access !== 'dev' && ($('#e_type')?.value === 'intern' || (r.company || 'Aeden Fruits') === (row.company || 'Aeden Fruits'))); const px = $('#e_type')?.value === 'intern' ? 'INT' : 'ADN'; const code = px + String(Math.max(0, ...cs.map(r => String(r.code || '').toUpperCase().match(new RegExp('^' + px + '(\\d+)$'))).filter(Boolean).map(z => Number(z[1]))) + 1).padStart(3, '0'); if (S.emps.some(e => e.code === code)) throw new Error('That employee code already exists');
 row.code = code; emp = (await q(sb.from('employees').insert(row).select().single())); /* NO-DUP: from now on this window edits the person just created, so pressing Save again after an error never adds them twice */ if (emp?.id) { b.dataset.id = emp.id; S.empJustAdded = emp.id; } }
 else await q(sb.from('employees').update(row).eq('id', id));
 { const pi = $('#e_prob'); if (pi && (pi.value !== (pi.dataset.was || '') || (pi.value && (row.join_date || null) !== ((id ? empById(id)?.join_date : null) || null)))) await rpc('prob_set', { p_emp: emp.id, p_months: Number(pi.value) || 0, p_start: row.join_date }); }
@@ -2319,15 +2320,15 @@ ${pages.map((g, i) => `<div class="sheet"><div class="lab">FRONT · sheet ${i + 
 document.addEventListener('click', ev => { if (ev.target.closest('[data-idc]')) idDlg(); });
 function seeYou() { const t = todayStr(); let d = addDays(t, 1), n = 1; while (n < 21 && (isWeekOff(d) || holOn(d, S.me?.office))) { d = addDays(d, 1); n++; }
 if (n === 1) return 'tomorrow'; const wd = new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'long' }); return n < 7 ? wd : `on ${wd}, ${fmtD(d)}`; }
-const holOn = (ds, office) => (S.holidays || []).find(h => h.day === ds && (!h.office || !office || h.office === office));
+/* HOL-OFFICES: a holiday can be for several offices, e.g. "Kochi, Nettoor Market, Bengaluru" */ const holOffs = h => String(h?.office || '').split(',').map(x => x.trim()).filter(Boolean); window.holHas = (h, office) => !holOffs(h).length || !office || holOffs(h).includes(office); const holOn = (ds, office) => (S.holidays || []).find(h => h.day === ds && holHas(h, office));
 function holCard() {
-const t = todayStr(), up = (S.holidays || []).filter(h => h.day >= t).sort((a, b) => a.day.localeCompare(b.day)).slice(0, 6);
+const t = todayStr(), up = (S.holidays || []).filter(h => h.day >= t && (holHas(h, S.me?.office) || (typeof isAdmin === 'function' && isAdmin()))).sort((a, b) => a.day.localeCompare(b.day)).slice(0, 6);
 return up.length ? `<div class="card"><h3>🎉 Upcoming holidays</h3>${up.map(h => `<div class="li"><div><b>${esc(h.name)}</b><small>${DOW[dowOf(h.day)]} ${fmtD(h.day)}${h.office ? ' · ' + esc(h.office) + ' only' : ''}</small></div></div>`).join('')}</div>` : '';
 }
 function holSetupCard() {
 const yr = todayStr().slice(0, 4), list = (S.holidays || []).filter(h => h.day >= `${yr}-01-01`).sort((a, b) => a.day.localeCompare(b.day));
 return `<div class="card"><h3>🎉 Holidays</h3><p class="small muted">Holidays are not counted as absent, and leave days skip them.</p>
-<div class="grid3"><label>Date<input type="date" id="h_day"></label><label>Name<input id="h_name" placeholder="e.g. Onam"></label><label>Office<select id="h_off"><option value="">All offices</option>${(C().offices || []).map(o => `<option>${esc(o)}</option>`).join('')}</select></label></div>
+<div class="grid3"><label>Date<input type="date" id="h_day"></label><label>Name<input id="h_name" placeholder="e.g. Onam"></label><label>Offices<span id="h_off" class="hstack" style="flex-wrap:wrap;gap:6px 12px;margin-top:6px;font-weight:500">${(C().offices || []).map(o => `<label style="display:inline-flex;gap:5px;align-items:center;margin:0"><input type="checkbox" value="${esc(o)}" style="width:auto"> ${esc(o)}</label>`).join('')}</span><small class="muted">Tick none for all offices</small></label></div>
 <button class="btn sm pri" id="hAdd">+ Add holiday</button>
 <div class="stack" style="gap:6px;margin-top:10px">${list.map(h => `<div class="li"><div><b>${esc(h.name)}</b><small>${DOW[dowOf(h.day)]} ${fmtD(h.day)} · ${h.office ? esc(h.office) : 'All offices'}</small></div><button class="btn sm" data-hdel="${h.day}">Remove</button></div>`).join('') || '<p class="small muted">No holidays added for ' + yr + ' yet.</p>'}</div></div>`;
 }
@@ -2336,7 +2337,7 @@ document.addEventListener('click', async e => {
 const b = e.target.closest('#hAdd,[data-hdel]'); if (!b) return;
 try {
 if (b.id === 'hAdd') { const day = $('#h_day').value, name = $('#h_name').value.trim(); if (!day || !name) return toast('Enter the date and name', true);
-await q(sb.from('holidays').upsert({ day, name, office: $('#h_off').value })); await loadHolidays(); toast('Holiday added'); render(); }
+await q(sb.from('holidays').upsert({ day, name, office: [...document.querySelectorAll('#h_off input:checked')].map(i => i.value).join(', ') })); await loadHolidays(); toast('Holiday added'); render(); }
 if (b.dataset.hdel) { await q(sb.from('holidays').delete().eq('day', b.dataset.hdel)); await loadHolidays(); render(); }
 } catch (er) { toast(errMsg(er), true); }
 });
@@ -3764,7 +3765,7 @@ if (!r.length) return `No payslip has been published for you yet. ${astGo('pay',
 const d = r[0].data; return `Your latest payslip is for <b>${esc(monthName(r[0].month))}</b>: gross ${inr(d.gross)}, deductions ${inr(d.totalDed)}, <b>net pay ${inr(d.net)}</b> (${d.payable} paid days).<br>${astGo('pay', 'Open payslips')}`;
 }
 function astHol() {
-const up = (S.holidays || []).filter(h => h.day >= todayStr() && (!h.office || h.office === S.me.office)).slice(0, 5);
+const up = (S.holidays || []).filter(h => h.day >= todayStr() && holHas(h, S.me.office)).slice(0, 5);
 return up.length ? `Upcoming holidays:<ul>${up.map(h => `<li><b>${fmtD(h.day)}</b> — ${esc(h.name)}</li>`).join('')}</ul>` : 'No upcoming holidays are in the calendar yet.';
 }
 function astRules() {
@@ -4422,7 +4423,7 @@ try { delete r.g; await q(sb.from('letter_requests').update({ status: 'issued', 
 const rj = t.closest('[data-ltrej]'); if (rj) { const n = prompt('Reason (optional)'); try { await q(sb.from('letter_requests').update({ status: 'rejected', note: n || null, issued_by: S.me.id, issued_at: new Date().toISOString() }).eq('id', rj.dataset.ltrej)); render(); } catch (er) { toast(errMsg(er), true); } }
 });
 const _rbE = refreshBadges; refreshBadges = async function () { const b = (await _rbE.apply(this, arguments)) || S.badge || {}; try { if (isAdmin()) { b.letters = (await q(sb.from('letter_requests').select('id').eq('status', 'pending'))).length; S.badge = b; paintBadges(); } } catch { } return b; };
-VIEWS.holidays = async () => { await loadHolidays(); const y = Number(S.holYear || todayStr().slice(0, 4)), t = todayStr(), L = (S.holidays || []).filter(h => h.day.startsWith(String(y)) && (!h.office || h.office === S.me.office || isAdmin()));
+VIEWS.holidays = async () => { await loadHolidays(); const y = Number(S.holYear || todayStr().slice(0, 4)), t = todayStr(), L = (S.holidays || []).filter(h => h.day.startsWith(String(y)) && (holHas(h, S.me.office) || isAdmin()));
 const next = L.find(h => h.day >= t), months = [...Array(12)].map((_, i) => [i + 1, L.filter(h => Number(h.day.slice(5, 7)) === i + 1)]).filter(m => m[1].length);
 return `<div class="stack narrow"><div class="row"><div><span class="eyebrow">Calendar</span><h2>Holidays ${y}</h2></div><div class="hstack"><button class="btn sm" data-fast data-hy="-1">‹</button><button class="btn sm" data-fast data-hy="1">›</button></div></div>
 ${next ? `<div class="card holnext"><small>NEXT HOLIDAY</small><b>${esc(next.name)}</b><div>${DOWN[dowOf(next.day)]}, ${fmtD(next.day)} · ${(() => { const n = Math.round((new Date(next.day) - new Date(t)) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`; })()}</div></div>` : ''}
@@ -8285,8 +8286,8 @@ function coRows(d) { d = coHrRows(d); if (!Array.isArray(d) || !coRowsOn()) retu
 { const st = document.createElement('style'); st.textContent = 'html.coadm .hpr:has([data-dhsel]),html.coadm .hpr:has([data-dh]){display:none!important}'; document.head.appendChild(st); }
 
 /* Companies with their own HR (e.g. Aeden Fresh): punch corrections / on duty, extra breaks and early leaving go to HR only, so managers don't see them to approve */
-function coHrRows(d) { try { if (!Array.isArray(d) || !S.me || !(S.coHR || []).length || ['hr', 'md', 'dev'].includes(S.me.access) || (S.coAdm || []).length) return d;
-  return d.filter(r => { if (!r || typeof r !== 'object' || !r.employee_id || r.employee_id === S.me.id) return true; const req = 'minutes_req' in r || 'leave_at' in r || ('kind' in r && 'in_time' in r && 'reason' in r); if (!req) return true; const e = empById(r.employee_id); return !(e && S.coHR.includes(coOf(e))); }); } catch { return d; } }
+function coHrRows(d) { try { if (!Array.isArray(d) || !S.me || !(S.coHR || []).length || ['hr', 'md', 'dev'].includes(S.me.access)) return d; /* only the company's own HR (co_admins) may decide these — a company head may not (server: co_hr) */ const myHr = S.coHrMine || [];
+  return d.filter(r => { if (!r || typeof r !== 'object' || !r.employee_id || r.employee_id === S.me.id) return true; const req = 'minutes_req' in r || 'leave_at' in r || ('kind' in r && 'in_time' in r && 'reason' in r); if (!req) return true; const e = empById(r.employee_id); return !(e && S.coHR.includes(coOf(e)) && !myHr.includes(coOf(e))); }); } catch { return d; } }
 
 /* COMPANY HR / HEAD on ORBIS Settings: only the computers part (the rest are settings shared by both companies) */
 { const _vsC = VIEWS.setup; VIEWS.setup = async function () { const h = await _vsC.apply(this, arguments); if (typeof h !== 'string' || !coAdmOnly()) return h;
@@ -8324,7 +8325,7 @@ const _hsc = holSetupCard; holSetupCard = function () { return _hsc.apply(this, 
 async function tpl() { try { const X = await loadXLSX(), y = todayStr().slice(0, 4), ny = +y + 1, offs = C().offices || [];
   const rows = [['Date', 'Holiday name', 'Office'], [`26-01-${ny}`, 'Republic Day', ''], [`14-04-${ny}`, 'Vishu', offs[0] || ''], [`15-08-${ny}`, 'Independence Day', '']];
   const ws = X.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 18 }];
-  const help = X.utils.aoa_to_sheet([['How to fill'], ['Date: like 26-01-2027 (day-month-year). Excel dates also work.'], ['Holiday name: e.g. Onam'], ['Office: leave empty for all offices, or write one of: ' + (offs.join(', ') || '—')], ['Delete the example rows before uploading.']]); help['!cols'] = [{ wch: 90 }];
+  const help = X.utils.aoa_to_sheet([['How to fill'], ['Date: like 26-01-2027 (day-month-year). Excel dates also work.'], ['Holiday name: e.g. Onam'], ['Office: leave empty for all offices, or write one or more of (comma between): ' + (offs.join(', ') || '—')], ['Delete the example rows before uploading.']]); help['!cols'] = [{ wch: 90 }];
   const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Holidays'); X.utils.book_append_sheet(wb, help, 'How to fill'); X.writeFile(wb, 'ORBIS holiday list template.xlsx'); } catch (er) { toast(errMsg(er), true); } }
 async function readFile(f) { const X = await loadXLSX(), wb = X.read(await f.arrayBuffer(), { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
   const aoa = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }).filter(r => r.some(c => String(c).trim() !== ''));
@@ -8332,7 +8333,7 @@ async function readFile(f) { const X = await loadXLSX(), wb = X.read(await f.arr
   const H = aoa[0].map(h => String(h).toLowerCase().replace(/[^a-z]/g, '')); let iD = H.findIndex(h => /date|day/.test(h)), iN = H.findIndex(h => /name|holiday|occasion|festival|reason/.test(h)), iO = H.findIndex(h => /office|branch|location/.test(h)), body = aoa.slice(1);
   if (iD < 0 || iN < 0) { iD = 0; iN = 1; iO = aoa[0].length > 2 ? 2 : -1; body = holDate(aoa[0][0]) ? aoa : aoa.slice(1); }
   const offs = C().offices || [], seen = {};
-  return body.map((r, k) => { const day = holDate(r[iD]), name = String(r[iN] ?? '').trim().slice(0, 80), ro = iO >= 0 ? String(r[iO] ?? '').trim() : '', all = !ro || /^all/i.test(ro), off = all ? '' : offs.find(o => o.toLowerCase() === ro.toLowerCase());
+  return body.map((r, k) => { const day = holDate(r[iD]), name = String(r[iN] ?? '').trim().slice(0, 80), ro = iO >= 0 ? String(r[iO] ?? '').trim() : '', all = !ro || /^all/i.test(ro), AL = { bangalore: 'bengaluru', cochin: 'kochi', ernakulam: 'kochi', bombay: 'mumbai' }, parts = ro.split(/\s*(?:,|&|\/|\band\b)\s*/i).map(x => x.trim()).filter(Boolean), found = parts.map(p => offs.find(o => o.toLowerCase() === (AL[p.toLowerCase()] || p.toLowerCase()))), off = all ? '' : found.some(x => !x) ? undefined : [...new Set(found)].join(', ');
     let err = !day ? `Date not understood: "${esc(String(r[iD]))}"` : !name ? 'Holiday name is empty' : off === undefined ? `Office "${esc(ro)}" not found` : '';
     if (!err && seen[day] != null) err = 'Same date twice in the file'; if (day && !err) seen[day] = k;
     const ex = day ? (S.holidays || []).find(h => h.day === day) : null;
@@ -9502,7 +9503,7 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
   document.addEventListener('click', async ev => {
     const c = ev.target.closest('[data-intc]'); if (c) { const e = empById(c.dataset.intc) || (S.empsAll || []).find(x => x.id === c.dataset.intc); if (e) certificate(e); return; }
     const v = ev.target.closest('[data-intv]'); if (v) { const e = empById(v.dataset.intv) || (S.empsAll || []).find(x => x.id === v.dataset.intv); if (!e) return;
-      dlg(`Make ${esc(e.name)} a staff member`, `<p>${esc(e.name.split(' ')[0])} gets a new staff code (${e.company === 'Aeden Fresh' ? 'ADN' : 'AFI'} series) and signs in with it using the same password. Salary, PF, ESI and leave then work like other staff.</p><label>Joining date as staff<input type="date" id="intJ" value="${todayStr()}"></label><p class="small muted">Next: open Edit to set probation and 🔒 private details to set the salary.</p>`, `<button class="btn pri" id="intGo" data-id="${e.id}">Make staff</button>`); return; }
+      dlg(`Make ${esc(e.name)} a staff member`, `<p>${esc(e.name.split(' ')[0])} gets a new staff code (ADN series) and signs in with it using the same password. Salary, PF, ESI and leave then work like other staff.</p><label>Joining date as staff<input type="date" id="intJ" value="${todayStr()}"></label><p class="small muted">Next: open Edit to set probation and 🔒 private details to set the salary.</p>`, `<button class="btn pri" id="intGo" data-id="${e.id}">Make staff</button>`); return; }
     const g = ev.target.closest('#intGo'); if (g) { g.disabled = true; try { const code = await rpc('intern_convert', { p_emp: g.dataset.id, p_join: $('#intJ').value || null }); closeDlg(); await loadCore(); await loadInt(); toast(`🎉 Now staff · new code ${code}`); render(); } catch (er) { toast(errMsg(er), true); g.disabled = false; } } });
   /* Profile: interns see their internship dates */
   const _pf = VIEWS.profile; VIEWS.profile = async (...a) => { const h = await _pf(...a); if (typeof h !== 'string' || !isInt(S.me)) return h; let r = null; try { r = (await q(sb.from('internships').select('*').eq('employee_id', S.me.id)))[0]; } catch { } if (!r) return h; const c = `<div class="card"><h3>🎓 Internship</h3><p>${r.start_date ? fmtD(r.start_date) + ' – ' : 'Until '}<b>${fmtD(r.end_date)}</b>${r.college ? ' · ' + esc(r.college) : ''}${r.course ? ' · ' + esc(r.course) : ''}</p><p class="small muted">Your ORBIS login stops after the end date unless HR extends it.</p></div>`; const k = h.indexOf('<div class="card', h.indexOf('pfhead') + 10); return k > 0 ? h.slice(0, k) + c + h.slice(k) : h + c; };
