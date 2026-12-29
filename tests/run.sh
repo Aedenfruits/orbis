@@ -31,4 +31,5 @@ ORBIS_TEST_PORT=9272 python3 tests/early_leave.py
 ORBIS_TEST_PORT=9273 python3 tests/adn_codes.py
 ORBIS_TEST_PORT=9274 python3 tests/hol_offices.py
 ORBIS_TEST_PORT=9275 python3 tests/dir_code.py
+ORBIS_TEST_PORT=9276 python3 tests/fruit_load.py
 echo "ALL TESTS PASSED"
