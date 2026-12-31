@@ -83,5 +83,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(7000); chk(pg.evaluate("document.querySelectorAll('canvas.ny-fwq').length")==0,'fireworks finish and clean up')
     ctx.close()
     ctx,pg=open_(b,ts(2027,1,8,9,0,0)); pg.evaluate("()=>{splash()}"); pg.wait_for_timeout(1500); chk(not pg.evaluate("!!document.querySelector('.ny-fwbtn')"),'8 Jan: no fireworks button'); ctx.close()
+    # NY-FWBTN on the punch card (31 Dec, owner): a Fireworks button next to the countdown
+    ctx,pg=open_(b,ts(2026,12,31,16,55,0),mob=False)
+    chk(pg.evaluate("(document.querySelector('.pb .ny-fwmini')?.innerText||'')").strip()=='🎆 Fireworks','punch card shows a Fireworks button next to the countdown')
+    pg.click('.pb .ny-fwmini'); pg.wait_for_timeout(300); chk(pg.evaluate("document.querySelectorAll('canvas.ny-fwq').length")==1,'tapping it launches fireworks')
+    ctx.close()
     b.close()
 print('NY THEME: ALL PASSED' if ok else 'NY THEME: FAILED'); sys.exit(0 if ok else 1)
