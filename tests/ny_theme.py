@@ -26,6 +26,9 @@ with sync_playwright() as p:
     chk(r==[4,33,75,'July',2026],'year in review worked out from own attendance: %r'%r)
     t=pg.evaluate("document.querySelector('.ny-rev')?.innerText.replace(/\\s+/g,' ')||''"); chk('YOUR 2026 AT AEDEN' in t and '33' in t and '75%' in t,'review card shown under the punch card')
     pg.click('.ny-rev'); pg.wait_for_timeout(500); chk(pg.evaluate("!!document.querySelector('.ny-st')"),'tapping the card opens the year story')
+    # NY-NODRAG (31 Dec, installed PC app): the story's close button sits over the window's drag strip and must stay clickable
+    r=pg.evaluate("()=>{const g=e=>{const c=getComputedStyle(e);return c.getPropertyValue('app-region')||c.getPropertyValue('-webkit-app-region')||c.webkitAppRegion||''};return [g(document.querySelector('.ny-st')),g(document.querySelector('.ny-st .nys-x'))]}")
+    chk(r==['no-drag','no-drag'],'story and its close button stay clickable over the PC app title bar: %r'%r)
     for _ in range(4): pg.mouse.click(330,420); pg.wait_for_timeout(300)
     t=pg.evaluate("document.querySelector('.ny-st')?.innerText||''"); chk('Thank you, Riya.' in t,'story reaches the thank-you slide')
     pg.click('.ny-st [data-nyclose].nys-done'); pg.wait_for_timeout(300); chk(not pg.evaluate("!!document.querySelector('.ny-st')"),'story closes')
