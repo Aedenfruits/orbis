@@ -2,7 +2,7 @@
 <html lang="en"><head><script>
 /* PILOT-EARLY: a pilot person's ORBIS opens straight on the pilot copy (no double loading); the sign-in check still confirms it */
 try { if (localStorage.getItem('orbis.pilot') === '1' && !location.pathname.startsWith('/pilot') && !location.pathname.startsWith('/test')) { location.replace('/pilot/' + location.search + location.hash); } } catch { }
-try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798711827000"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798715922000"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -7855,6 +7855,16 @@ document.head.insertAdjacentHTML('beforeend', `<style id="nycss">
 @keyframes nyCap{from{opacity:0;transform:scale(.8)}}
 @media (prefers-reduced-motion:reduce){[class^="ny-"],[class^="ny-"] *{animation:none!important}}
 html.calm .ny-sw{display:none}
+/* NY-FWBTN */
+.ny-fwrow{display:flex;justify-content:center;margin:16px 0 2px}
+.ny-fwbtn{-webkit-app-region:no-drag;app-region:no-drag;position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border:0;border-radius:99px;font:800 15px/1 'DM Sans',system-ui,sans-serif;letter-spacing:.02em;color:#fff;cursor:pointer;background:linear-gradient(135deg,#e01664,#ff5c9d);box-shadow:0 10px 30px rgba(224,22,100,.45);animation:nyBtnIn .6s cubic-bezier(.2,.9,.3,1.2) .5s both,nyBtnGlow 2.4s ease-in-out 1.2s infinite;transition:transform .15s}
+.ny-fwbtn::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);background-size:250% 100%;animation:nySw 3s ease-in-out infinite;pointer-events:none}
+.ny-fwbtn:hover{transform:translateY(-2px) scale(1.03)}.ny-fwbtn:active{transform:scale(.95)}
+.ny-fwbtn small{font-weight:700;opacity:.85}
+@keyframes nyBtnIn{from{opacity:0;transform:translateY(10px) scale(.9)}}
+@keyframes nyBtnGlow{0%,100%{box-shadow:0 10px 30px rgba(224,22,100,.45)}50%{box-shadow:0 10px 44px rgba(255,92,157,.85)}}
+.ny-fwq{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9990}
+
 /* NY-NODRAG: in the installed PC app the header is the window's drag strip; New Year overlays must stay clickable over it */
 .ny-st,.ny-st *,.ny-mo,.ny-mo *,.ny-fin,.ny-fin *,.ny-fw,.ny-fwc{-webkit-app-region:no-drag;app-region:no-drag}
 .ny-mo{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,12,30,.72);backdrop-filter:blur(10px);animation:nyStIn .35s ease both}
@@ -7913,13 +7923,13 @@ window.nyRevCalc = (A, B, yr) => {
 function revCard() { const r = S.nyRev, nm = esc(((S.me && S.me.name) || '').split(' ')[0]); if (!r || r.days < 1) return '';
  const f = n => Number(n).toLocaleString('en-IN');
  return `<button type="button" class="ny-rev noico" data-dk-skip data-nyrev><div class="k">YOUR ${r.yr} AT AEDEN</div><h3>What a year, ${nm}.</h3><div class="g"><div><b>${f(r.days)}</b><small>day${r.days === 1 ? '' : 's'} at work</small></div><div><b>${f(r.hours)}</b><small>hours worked</small></div><div><b>${r.pct}%</b><small>on-time check-ins</small></div></div><div class="cta"><span>See your full year</span><span>→</span></div></button>`; }
-function nyDeco() { if (!nyOn()) return; if (S.me) nyFirst();
+function nyDeco() { if (!nyOn()) return; if (S.me) nyFirst(); nyFwBtn();
  document.querySelectorAll('.pb').forEach(pb => { if (!pb.querySelector(':scope > .ny-wmw')) { pb.classList.add('nyd'); if (getComputedStyle(pb).position === 'static') pb.style.position = 'relative'; pb.insertAdjacentHTML('afterbegin', `<div class="ny-wmw noico" aria-hidden="true"><div class="ny-wm">${nyYear()}</div><div class="ny-sw"></div></div>`); } });
  document.querySelectorAll('.pbhi').forEach(h => { const nx = h.nextElementSibling; if (!nx || !nx.classList.contains('ny-chip')) h.insertAdjacentHTML('afterend', `<div class="ny-chip noico"><i></i><span>${nyChipTxt()}</span></div>`); });
  const pb = document.querySelector('.pb'); if (pb && S.view === 'punch') { let c = document.querySelector('.ny-rev'); const html = revCard(); const k = S.nyRev ? S.nyRev.key + '|' + S.nyRev.days + '|' + S.nyRev.hours : '';
   if (!html) c && c.remove(); else if (!c) pb.insertAdjacentHTML('afterend', html.replace('data-nyrev', `data-nyrev data-k="${k}"`)); else if (c.dataset.k !== k) c.outerHTML = html.replace('data-nyrev', `data-nyrev data-k="${k}"`);
   if (!S.nyRev) nyLoadRev(); } }
-function nyUndeco() { document.querySelectorAll('.ny-wmw,.ny-chip,.ny-rev').forEach(e => e.remove()); document.querySelectorAll('.pb.nyd').forEach(e => e.classList.remove('nyd')); }
+function nyUndeco() { document.querySelectorAll('.ny-wmw,.ny-chip,.ny-rev,.ny-fwrow').forEach(e => e.remove()); document.querySelectorAll('.pb.nyd').forEach(e => e.classList.remove('nyd')); }
 window.nyOn = nyOn; window.nyApply = () => { document.documentElement.classList.toggle('nyon', nyOn()); if (nyOn()) { nyDeco(); } else nyUndeco(); };
 let nyPend = 0; new MutationObserver(() => { if (!nyOn() || nyPend) return; nyPend = requestAnimationFrame(() => { nyPend = 0; nyDeco(); }); }).observe(document.body, { childList: true, subtree: true });
 /* the year in review story */
@@ -7984,6 +7994,24 @@ setInterval(() => { try { nyFinal(); } catch { } }, 250);
 /* small sparks: tap the punch card's empty space, and a soft trail behind the mouse on computers */
 document.addEventListener('pointerdown', e => { if (!nyOn()) return; const pb = e.target.closest('.pb'); if (!pb || e.target.closest('button,a,input,select,textarea,label,[role=button],.sw')) return; nySparks(e.clientX, e.clientY, 12); }, true);
 let nyLastSp = 0; addEventListener('pointermove', e => { if (!nyOn() || e.pointerType !== 'mouse' || !nyFx() || document.documentElement.classList.contains('lowfx')) return; const t = performance.now(); if (t - nyLastSp < 60) return; nyLastSp = t; const s = document.createElement('i'); s.className = 'ny-spk'; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.style.setProperty('--dx', (Math.random() * 16 - 8) + 'px'); s.style.setProperty('--dy', (8 + Math.random() * 14) + 'px'); document.body.appendChild(s); setTimeout(() => s.remove(), 850); }, { passive: true });
+
+/* NY-FWBTN: a "Light up 2027" button on the welcome screen; every click launches fireworks */
+const nyQ = { cv: null, x: null, P: [], R: [], run: false, dpr: 1 };
+window.nyLaunch = function (bx, by, n = 3) { if (!nyFx()) return; const dpr = nyQ.dpr = Math.min(2, devicePixelRatio || 1);
+ if (!nyQ.cv) { const c = document.createElement('canvas'); c.className = 'ny-fwq'; document.body.appendChild(c); nyQ.cv = c; nyQ.x = c.getContext('2d'); nyQ.rs = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; }; nyQ.rs(); addEventListener('resize', nyQ.rs); }
+ const W = nyQ.cv.width, H = nyQ.cv.height, COL = ['#ffd1e3', '#ffffff', '#ff4f8b', '#ffb3cf', '#9fb2ff', '#ffe08a'];
+ if (bx != null) for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, s = (1 + Math.random() * 3) * dpr; nyQ.P.push({ x: bx * dpr, y: by * dpr, px: bx * dpr, py: by * dpr, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.5 * dpr, l: 1, d: .016 + Math.random() * .012, c: ['#ffe08a', '#fff', '#ff8fbd'][i % 3] }); }
+ for (let i = 0; i < n; i++) nyQ.R.push({ w: i * 9 + (Math.random() * 6 | 0), x: W * (.12 + Math.random() * .76), y: H, vx: (Math.random() - .5) * dpr, vy: -(10 + Math.random() * 4) * dpr, ty: H * (.08 + Math.random() * .3), c: COL[Math.random() * COL.length | 0] });
+ if (!nyQ.run) { nyQ.run = true; let last = performance.now(); const fr = now => { const x = nyQ.x, W = nyQ.cv.width, H = nyQ.cv.height, d = nyQ.dpr, dt = Math.min(2, (now - last) / 16.7); last = now;
+  x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+  for (let i = nyQ.R.length - 1; i >= 0; i--) { const r = nyQ.R[i]; if (r.w > 0) { r.w -= dt; continue; } const ox = r.x, oy = r.y; r.x += r.vx * dt; r.y += r.vy * dt; r.vy += .13 * d * dt; x.strokeStyle = r.c; x.lineWidth = 1.8 * d; x.beginPath(); x.moveTo(ox, oy); x.lineTo(r.x, r.y); x.stroke();
+   if (r.y <= r.ty || r.vy >= 0) { const N = 80 + (Math.random() * 30 | 0), c2 = COL[Math.random() * COL.length | 0]; for (let k = 0; k < N; k++) { const a = 6.283 * k / N, s = (1.6 + Math.random() * 2.8) * d; nyQ.P.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 1, d: .009 + Math.random() * .01, c: k % 3 ? r.c : c2 }); } nyQ.R.splice(i, 1); } }
+  for (let i = nyQ.P.length - 1; i >= 0; i--) { const p = nyQ.P[i]; p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .976; p.vy = p.vy * .976 + .05 * d * dt; p.l -= p.d * dt; if (p.l <= 0) { nyQ.P.splice(i, 1); continue; } x.globalAlpha = p.l; x.strokeStyle = p.c; x.lineWidth = 1.5 * d; x.beginPath(); x.moveTo(p.px, p.py); x.lineTo(p.x, p.y); x.stroke(); }
+  x.globalAlpha = 1; if (nyQ.R.length || nyQ.P.length) requestAnimationFrame(fr); else { nyQ.run = false; removeEventListener('resize', nyQ.rs); nyQ.cv.remove(); nyQ.cv = null; } }; requestAnimationFrame(fr); } };
+function nyFwBtn() { document.querySelectorAll('.authbox.splash').forEach(a => { const co = a.querySelector('.coseg'), tag = a.querySelector('p.tag'); let row = a.querySelector('.ny-fwrow');
+ if (!row) { const n = nyIst(), lbl = n.m === 12 ? `🎆 Light up ${nyYear()}` : `🎆 Celebrate ${nyYear()}`; (co || tag)?.insertAdjacentHTML('afterend', `<div class="ny-fwrow noico"><button type="button" class="ny-fwbtn" data-nyfw>${lbl}</button></div>`); }
+ else if (co && row.previousElementSibling !== co) co.after(row); }); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-nyfw]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const r = b.getBoundingClientRect(); nyLaunch(r.left + r.width / 2, r.top + r.height / 2, 3 + (Math.random() * 2 | 0)); try { navigator.vibrate?.(30); } catch { } b.dataset.n = (+b.dataset.n || 0) + 1; if (+b.dataset.n === 1) b.innerHTML += ' <small>· again!</small>'; }, true);
 if (document.readyState !== 'loading') nyApply(); else addEventListener('DOMContentLoaded', nyApply);
 }
 
