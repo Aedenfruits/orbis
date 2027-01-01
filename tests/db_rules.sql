@@ -163,6 +163,87 @@ begin
     if not public.office_ip_known('10.99.99.1') then fails := fails || ' office-ip-pc-3;'; end if;
   end;
 
+  /* 6h T-0310 (1 Jan 2027): 3-hour early leave + extra break limit, PL rules, management final approval, regularise keeps ORBIS times; Warehouse / Anas exempt */
+  declare e employees; m employees; hr employees; wh employees; kam uuid := 'cb08b70e-a6d6-449d-89d8-36bef392beaf';
+  td date := (now() at time zone 'Asia/Kolkata')::date; x1 uuid; x2 uuid; err text; mon date; l1 uuid; st text; mw boolean; a1 timestamptz; s1 timestamptz;
+  begin
+  select * into e from employees x where x.active and x.auth_uid is not null and coalesce(x.access,'') = '' and coalesce(x.company,'Aeden Fruits') = 'Aeden Fruits'
+    and not public.rule_exempt(x.id) and x.reports_to is not null and x.id <> kam
+    and not exists (select 1 from attendance a where a.employee_id = x.id and a.day = td) order by x.code limit 1;
+  select * into m from employees where id = e.reports_to;
+  select * into hr from employees where active and access = 'hr' and auth_uid is not null and coalesce(company,'Aeden Fruits') = 'Aeden Fruits' and id <> e.id limit 1;
+  select * into wh from employees x where x.active and x.dept = 'Warehouse' and x.auth_uid is not null and coalesce(x.access,'') = '' and x.reports_to is not null order by x.code limit 1;
+  /* exemptions */
+  if not public.rule_exempt(wh.id) or not public.rule_exempt('f06669db-04d0-4c6f-b866-4968bcb87835') or public.rule_exempt(e.id) then fails := fails || ' exempt;'; end if;
+  /* 3-hour limit: extra break */
+  insert into attendance(employee_id, day, in_at) values (e.id, td, now() - interval '3 hours');
+  insert into extra_breaks(employee_id, day, kind, minutes_req, minutes_ok, reason, status) values (e.id, td, 'extra', 170, 170, 't0310 test', 'approved');
+  if public.ee_used(e.id, td) <> 170 then fails := fails || ' ee_used=' || public.ee_used(e.id, td) || ';'; end if;
+  insert into extra_breaks(employee_id, day, kind, minutes_req, reason, status) values (e.id, td, 'extra', 20, 't0310 test', 'pending') returning id into x1;
+  perform set_config('request.jwt.claims', json_build_object('sub', m.auth_uid, 'role', 'authenticated')::text, true);
+  err := ''; begin perform public.decide_extra(x1, 'approved', null); exception when others then err := sqlerrm; end;
+  /* 1 Jan 2027 (hospital case): the manager CAN approve over the limit; HR is told and salary cuts the time over 3 h */
+  if err <> '' or not exists (select 1 from notifications where tag = 'eecap' || x1) then fails := fails || ' over-cap-extra(' || left(err,60) || ');'; end if;
+  /* 3-hour limit: early leave counts too */
+  insert into early_outs(employee_id, day, leave_at, reason, status) values (e.id, td, '17:30', 't0310 test', 'pending') returning id into x2;
+  err := ''; begin perform public.decide_early2(x2, 'approved', null, null); exception when others then err := sqlerrm; end;
+  if err <> '' or not exists (select 1 from notifications where tag = 'eecap' || x2) then fails := fails || ' over-cap-early(' || left(err,60) || ');'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', hr.auth_uid, 'role', 'authenticated')::text, true);
+  /* owner 1 Jan 2027: early leave before 4 PM is a half-day leave (not in the 3 h); after 4 PM it counts */
+  if public.early_min(e.id, td, '13:00') <> 0 or public.early_min(e.id, td, '17:00') <= 0 then fails := fails || ' early-4pm;'; end if;
+  /* exempt (warehouse): no limit */
+  insert into extra_breaks(employee_id, day, kind, minutes_req, minutes_ok, reason, status) values (wh.id, td, 'extra', 170, 170, 't0310 test', 'approved');
+  insert into extra_breaks(employee_id, day, kind, minutes_req, reason, status) values (wh.id, td, 'extra', 20, 't0310 test', 'pending') returning id into x1;
+  perform set_config('request.jwt.claims', json_build_object('sub', (select auth_uid from employees where id = wh.reports_to), 'role', 'authenticated')::text, true);
+  err := ''; begin perform public.decide_extra(x1, 'approved', null); exception when others then err := sqlerrm; end;
+  if err ilike '%Monthly limit%' then fails := fails || ' exempt-cap;'; end if;
+  /* earned leave rules (applied by the person) */
+  mon := td + 21 + ((8 - extract(isodow from td + 21)::int) % 7);   -- a Monday at least 3 weeks away
+  perform set_config('request.jwt.claims', json_build_object('sub', e.auth_uid, 'role', 'authenticated')::text, true);
+  err := ''; begin insert into leave_requests(employee_id, type, from_date, to_date, days, reason) values (e.id, 'EL', td + 5, td + 5, 1, 't0310 test'); exception when others then err := sqlerrm; end;
+  if err not ilike '%at least 14 days%' then fails := fails || ' el-notice(' || left(err,60) || ');'; end if;
+  err := ''; begin insert into leave_requests(employee_id, type, from_date, to_date, days, reason) values (e.id, 'EL', mon, mon + 8, 7, 't0310 test'); exception when others then err := sqlerrm; end;
+  if err not ilike '%at most 6 days%' then fails := fails || ' el-6days(' || left(err,60) || ');'; end if;
+  insert into leave_requests(employee_id, type, from_date, to_date, days, reason) values (e.id, 'EL', mon, mon + 3, 4, 't0310 test') returning id into l1;
+  err := ''; begin insert into leave_requests(employee_id, type, from_date, to_date, days, reason) values (e.id, 'EL', mon + 4, mon + 8, 3, 't0310 test'); exception when others then err := sqlerrm; end;
+  if err not ilike '%at most 6 days%' then fails := fails || ' el-stretch(' || left(err,60) || ');'; end if;
+  err := ''; begin insert into leave_requests(employee_id, type, from_date, to_date, days, reason) values (e.id, 'CL', mon + 4, mon + 4, 1, 't0310 test'); exception when others then err := sqlerrm; end;
+  if err not ilike '%cannot be joined with earned leave%' then fails := fails || ' club-cl(' || left(err,60) || ');'; end if;
+  /* earned leave: HR approval -> waits for management -> Kamarudden final */
+  perform set_config('request.jwt.claims', json_build_object('sub', hr.auth_uid, 'role', 'authenticated')::text, true);
+  perform public.decide_leave(l1, 'approved', null);
+  select status, mgmt_wait into st, mw from leave_requests where id = l1;
+  if st <> 'pending' or not mw then fails := fails || ' mgmt-wait(' || st || ',' || mw || ');'; end if;
+  if not exists (select 1 from notifications where tag = 'plmg' || l1 and employee_id = kam) then fails := fails || ' mgmt-notify;'; end if;
+  err := ''; begin perform public.decide_leave(l1, 'approved', null); exception when others then err := sqlerrm; end;
+  if err not ilike '%Waiting for%management%' then fails := fails || ' mgmt-hr-blocked(' || left(err,60) || ');'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', (select auth_uid from employees where id = kam), 'role', 'authenticated')::text, true);
+  perform public.decide_leave(l1, 'approved', null);
+  select status into st from leave_requests where id = l1; if st <> 'approved' then fails := fails || ' mgmt-final(' || st || ');'; end if;
+  /* final approver left while a leave waits: HR can then decide it (1 Jan 2027) */
+  perform set_config('request.jwt.claims', json_build_object('sub', e.auth_uid, 'role', 'authenticated')::text, true);
+  insert into leave_requests(employee_id, type, from_date, to_date, days, reason) values (e.id, 'EL', mon + 21, mon + 22, 2, 't0310 test') returning id into l1;
+  perform set_config('request.jwt.claims', json_build_object('sub', hr.auth_uid, 'role', 'authenticated')::text, true);
+  perform public.decide_leave(l1, 'approved', null);
+  update app_settings set data = jsonb_set(data, '{plRule,final}', to_jsonb((select id::text from employees where not active order by code limit 1))) where id = 1;   -- final approver set to someone who has left
+  err := ''; begin perform public.decide_leave(l1, 'approved', null); exception when others then err := sqlerrm; end;
+  select status into st from leave_requests where id = l1; if st <> 'approved' then fails := fails || ' final-left(' || coalesce(st,'') || ' ' || left(err,50) || ');'; end if;
+  update app_settings set data = jsonb_set(data, '{plRule,final}', to_jsonb(kam::text)) where id = 1;
+  /* regularise: ORBIS's own times are kept on the request */
+  perform set_config('request.jwt.claims', json_build_object('sub', e.auth_uid, 'role', 'authenticated')::text, true);
+  insert into punch_fixes(employee_id, day, in_time, out_time, reason) values (e.id, td, '09:00', '18:00', 't0310 test') returning sys_in into s1;
+  select in_at into a1 from attendance where employee_id = e.id and day = td;
+  if s1 is distinct from a1 then fails := fails || ' fix-sys;'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  end;
+  -- 6i. Anniversary posters (1 Jan 2027, owner): no work-anniversary poster for the directors in celebSkipAnn; others still get one
+  declare n int; o int; td date := (now() at time zone 'Asia/Kolkata')::date; begin
+    perform set_config('request.jwt.claims', '{}', true);
+    update celeb_posts set day = day - 3650 where day between td and td + 3 and kind = 'ann';
+    perform public.celeb_prep();
+    select count(*) into n from celeb_posts p where p.day between td and td + 3 and p.kind = 'ann' and coalesce((select data->'celebSkipAnn' from app_settings where id = 1), '[]'::jsonb) ? p.employee_id::text;
+    if n > 0 or jsonb_array_length(coalesce((select data->'celebSkipAnn' from app_settings where id = 1), '[]'::jsonb)) < 3 then fails := fails || ' celeb-skip-ann;'; end if;
+  end;
   -- 5. Nothing stuck that nobody can approve
   if exists(select 1 from bug_signals where sig = 'data|no-approver' and status = 'open') then fails := fails || ' requests-without-approver;'; end if;
 

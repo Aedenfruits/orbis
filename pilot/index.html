@@ -2,7 +2,7 @@
 <html lang="en"><head><script>
 /* PILOT-EARLY: a pilot person's ORBIS opens straight on the pilot copy (no double loading); the sign-in check still confirms it */
 try { if (localStorage.getItem('orbis.pilot') === '1' && !location.pathname.startsWith('/pilot') && !location.pathname.startsWith('/test')) { location.replace('/pilot/' + location.search + location.hash); } } catch { }
-try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798718715001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798811333001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -1348,12 +1348,16 @@ document.body.appendChild(el); setTimeout(() => el.classList.add('go'), 2200); s
 async function extraDlg() {
 const mon = todayStr().slice(0, 7);
 const rows = await q(sb.from('extra_breaks').select('*').eq('employee_id', S.me.id).gte('day', mon + '-01').order('created_at', { ascending: false }));
-const cap = C().extraMonthlyMin || 30, used = rows.filter(r => r.status === 'approved' && (r.kind || 'extra') === 'extra').reduce((s, r) => s + (r.minutes_ok || 0), 0), left = Math.max(0, cap - used);
-const mgr = empById(S.me.reports_to);
-dlg('Request extra break', `<p class="small muted">Extra break time needs approval from ${mgr ? esc(mgr.name) : 'your reporting manager'}. Monthly limit ${cap} min · <b>${left} min left</b> this month.</p>
-${left > 0 ? `<label>Minutes<select id="x_min">${[5, 10, 15, 20, 30].filter(m => m <= left).map(m => `<option>${m}</option>`).join('')}</select></label><label>Reason<input id="x_r" maxlength="140" placeholder="e.g. Bank work"></label>` : '<div class="msg bad">You have used this month\'s extra break limit. Only HR can allow more.</div>'}
+let cap = C().extraMonthlyMin || 30, used = rows.filter(r => r.status === 'approved' && (r.kind || 'extra') === 'extra').reduce((s, r) => s + (r.minutes_ok || 0), 0), left = Math.max(0, cap - used);
+/* T-0310: from Jan 2027 early leave + extra break share one 3-hour monthly limit; beyond it the manager can still approve, HR is told and the time over counts as a half day */
+let t3 = null; if (t0310On() && !ruleExempt(S.me)) { try { t3 = await rpc('my_ee_used'); } catch { } }
+if (t3 && t3.on && !t3.exempt) { cap = t3.cap; used = t3.used; left = Math.max(0, cap - used); }
+const mgr = empById(S.me.reports_to), t3m = t3 && t3.on && !t3.exempt;
+dlg('Request extra break', `<p class="small muted">Extra break time needs approval from ${mgr ? esc(mgr.name) : 'your reporting manager'}. ${t3m ? `Early leave + extra break: <b>${Math.round(cap / 6) / 10} h a month</b> · <b>${left} min left</b> this month.` : `Monthly limit ${cap} min · <b>${left} min left</b> this month.`}</p>
+${t3m && left <= 0 ? `<div class="msg bad">You have used this month's ${Math.round(cap / 6) / 10} hours. Your manager can still approve, but the time over counts as a half day (leave or loss of pay).</div>` : ''}
+${t3m || left > 0 ? `<label>Minutes<select id="x_min">${[5, 10, 15, 20, 30].filter(m => t3m || m <= left).map(m => `<option>${m}</option>`).join('')}</select></label><label>Reason<input id="x_r" maxlength="140" placeholder="e.g. Bank work"></label>` : '<div class="msg bad">You have used this month\'s extra break limit. Only HR can allow more.</div>'}
 ${rows.length ? `<h4>This month</h4>${rows.map(r => `<div class="li"><span>${fmtD(r.day)} · ${r.minutes_req} min · ${esc(r.reason)}</span>${stChip(r.status)}</div>`).join('')}` : ''}`,
-left > 0 ? `<button class="btn pri" id="x_send">Send request</button>` : '');
+t3m || left > 0 ? `<button class="btn pri" id="x_send">Send request</button>` : '');
 const b = $('#x_send'); if (b) b.onclick = async () => { try { await q(sb.from('extra_breaks').insert({ employee_id: S.me.id, day: todayStr(), minutes_req: Number($('#x_min').value), reason: $('#x_r').value.trim() })); closeDlg(); toast('Request sent to your manager'); } catch (e) { toast(errMsg(e), true); } };
 }
 /* OUTING (28 Dec): personal outing — manager approves first; kept outside the 1 h break and taken off working hours */
@@ -1731,7 +1735,19 @@ ${brCfg().map((b, i) => `<label>${esc(b.name)} break (min)<input type="number" i
 <div class="grid2"><label>Departments (one per line)<textarea id="c_depts" rows="5">${esc((C().depts || []).join('\n'))}</textarea></label><label>Offices (one per line)<textarea id="c_offs" rows="5">${esc((C().offices || []).join('\n'))}</textarea></label></div>
 <button class="btn pri" id="cfgSave">Save rules</button></div></div>`;
 };
-const payRules = () => { const c = C(); return { lpm: Number(c.leavePerMonth ?? 2), lg: Number(c.lateGroup ?? 3), lc: Number(c.lateCut ?? 0.5) }; };
+/* T-0310 (1 Jan 2027): new payroll rules from t0310From; the Warehouse department and the people in ruleExempt.ids do not follow them */
+const t0310On = ds => !!C().t0310From && String(ds || todayStr()) >= C().t0310From;
+const ruleExempt = e => { const x = C().ruleExempt || {}; e = typeof e === 'string' ? empById(e) : e; return !!e && ((x.ids || []).includes(e.id) || (x.depts || []).includes(e.dept || '')); };
+const payRules = (ym, e) => { const c = C(); let lg = Number(c.lateGroup ?? 3), lc = Number(c.lateCut ?? 0.5);
+  const lr = ym ? (c.lateRules || []).filter(x => ym >= x.from).sort((a, b) => (a.from < b.from ? 1 : -1))[0] : null;
+  if (lr) { lg = Number(lr.lg); lc = Number(lr.lc); if (e && ruleExempt(e)) lg = 0; }
+  return { lpm: Number(c.leavePerMonth ?? 2), lg, lc };
+ };
+/* T-0310: the regularise dialog shows how many of the free regularisations this month are used */
+{ const _fd = fixDlg; fixDlg = function (day) { const r = _fd.apply(this, arguments); try { fxT3(); } catch { } return r; }; }
+async function fxT3() { const el = $('#fx_t3'); if (!el || !t0310On() || ruleExempt(S.me)) return; const mon = todayStr().slice(0, 7), free = Number(C().fixFree ?? 5);
+  let n = 0; try { n = (await q(sb.from('punch_fixes').select('kind,status').eq('employee_id', S.me.id).gte('day', mon + '-01').lte('day', mon + '-31'))).filter(f => (f.kind || 'fix') !== 'od' && ['approved', 'pending'].includes(f.status)).length; } catch { return; }
+  if (!$('#fx_t3')) return; $('#fx_t3').innerHTML = `<div class="msg ${n >= free ? 'bad' : ''}">Regularise this month: <b>${Math.min(n, free)} of ${free}</b> free ones used.${n >= free ? ' From now on, if approved, pay for that day follows the hours ORBIS recorded (pro rata).' : ''}</div>`; }
 async function saveSettings(patch) { const data = { ...C(), ...patch }; await q(sb.from('app_settings').update({ data }).eq('id', 1)); S.settings = data; }
 document.addEventListener('click', async e => {
 const b = e.target.closest('button'); if (!b || S.view !== 'setup') return;
@@ -2348,7 +2364,7 @@ function fixDlg(day) {
 const a = (S.myAtt || []).find(x => x.day === day) || (S.missC?.v || []).find(x => x.day === day);
 const mo = a?.in_at && !a.out_at && day && day < todayStr();
 dlg(mo ? '⚠ Regularise missed check-out' : '✏️ Regularise attendance', `<p class="small muted">${mo ? `You checked in at <b>${hm12(a.in_at)}</b> on <b>${fmtD(day)}</b> but did not check out. Enter the time you left — it goes for approval.` : 'Forgot to check in or out, or the time is wrong? It goes for approval.'}</p>
-<div class="grid2"><label>Date<input type="date" id="fx_day" value="${day || todayStr()}" max="${todayStr()}"></label><span></span>
+<div id="fx_t3"></div><div class="grid2"><label>Date<input type="date" id="fx_day" value="${day || todayStr()}" max="${todayStr()}"></label><span></span>
 <label>Correct check-in time${tp12('fx_in', a?.in_at ? hm(a.in_at) : '')}</label><label>Correct check-out time${tp12('fx_out', a?.out_at ? hm(a.out_at) : mo ? (shiftOf(S.me, day)?.end || '') : '')}</label></div>
 <label>Reason<textarea id="fx_reason" rows="2" placeholder="e.g. Forgot to check out — left at 6:05 pm">${mo ? 'Forgot to check out' : ''}</textarea></label>`, `<button class="btn pri" id="fx_send">Send for approval</button>`);
 $('#fx_send').onclick = async () => { const d = $('#fx_day').value, i = $('#fx_in').value, o = $('#fx_out').value, r = $('#fx_reason').value.trim();
@@ -2382,6 +2398,10 @@ const from = ym + '-01', to = `${ym}-${pad(last)}`, half = C().halfDayMin || 240
 const [att, brk, lv, fx] = await Promise.all([q(sb.from('attendance').select('*').gte('day', from).lte('day', to)), q(sb.from('breaks').select('*').gte('day', from).lte('day', to)),
 q(sb.from('leave_requests').select('*').eq('status', 'approved').lte('from_date', to).gte('to_date', from)), q(sb.from('punch_fixes').select('*').eq('status', 'approved').gte('day', from).lte('day', to)).catch(() => [])]);
 const allow = brCfg().reduce((s, b) => s + b.min, 0), types = ltypes();
+/* T-0310: approved early leave + extra break minutes per person (worked out on the server, same as the approval limit) */
+const t3 = t0310On(from), eeMap = {}; if (t3) { try { (await rpc('ee_month', { p_day: from }) || []).forEach(x => eeMap[x.employee_id] = Number(x.minutes) || 0); } catch { } }
+/* owner 1 Jan 2027: an approved early leave before 4 PM (earlyHalfBefore) is a half-day leave; after 4 PM it counts in the 3 h limit */
+const eoHalf = new Set(); if (t3) { try { const hb = C().earlyHalfBefore || '16:00'; (await q(sb.from('early_outs').select('employee_id,day,leave_at,status').eq('status', 'approved').gte('day', from).lte('day', to))).forEach(o => { if (o.status === 'approved' && o.day >= from && o.day <= to && o.leave_at && String(o.leave_at).padStart(5, '0') < hb) eoHalf.add(o.employee_id + '|' + o.day); }); } catch { } }
 const sum = [], grid = [], emps = S.emps.filter(e => e.active || att.some(a => a.employee_id === e.id));
 for (const e of emps) {
 const r = { Code: e.code, Name: e.name, Department: e.dept || '', Office: e.office || '', 'Calendar days': last, Sundays: 0, Holidays: 0, 'Working days': 0, Present: 0, 'Late days': 0, 'Half days': 0 };
@@ -2397,18 +2417,27 @@ else if (l?.half && !sun && !hol) { const tp = types.find(x => x.k === l.type), 
 if (a?.in_at) { r.Present += 0.5; c = '½' + l.type; } else if (ds <= t) { r['Absent / LOP days'] += 0.5; c = '½' + l.type + '·A'; } }
 else if (a?.in_at) { r.Present++; c = 'P'; if (!e.no_punch && hm(a.in_at) > lim) { r['Late days']++; c = 'P·L'; }
 const bm = brk.filter(x => x.employee_id === e.id && x.day === ds).reduce((s, x) => s + minsX(x.start_at, x.end_at), 0); if (bm > allow) r['Break over limit (min)'] += bm - allow;
-if (!a.out_at && ds < t) { r['Missed check-outs']++; c += '?'; }
+if (eoHalf.has(e.id + '|' + ds) && !ruleExempt(e)) { r.__eoh = (r.__eoh || 0) + 0.5; c = 'HD·EL'; }
+else if (!a.out_at && ds < t) { r['Missed check-outs']++; c += '?'; }
 else if (a.out_at && mins(a.in_at, a.out_at) - bm < half) { r['Half days']++; c = 'HD'; }
-if (c !== 'HD' && lateHalfOn(e, a, ds, l)) { r['Half days']++; c = 'HD·L' + (c.endsWith('?') ? '?' : ''); } }
+if (!c.startsWith('HD') && lateHalfOn(e, a, ds, l)) { r['Half days']++; c = 'HD·L' + (c.endsWith('?') ? '?' : ''); } }
 else if (sun) c = 'WO'; else if (hol) c = 'H';
 else if (l) { const tp = types.find(x => x.k === l.type); r[(tp ? tp.name : l.type) + ' (days)'] = (r[(tp ? tp.name : l.type) + ' (days)'] || 0) + 1; c = l.type; }
 else if (ds <= t) { r['Absent / LOP days']++; c = 'A'; }
 if (!sun && !hol && ds <= t) r['Working days']++;
 g[d] = c; }
 const elig = e.join_date && e.join_date > from ? last - Number(e.join_date.slice(8)) + 1 : last;
-const pr = payRules(), lvTot = Object.keys(r).filter(k => k.endsWith(' (days)')).reduce((s2, k) => s2 + (Number(r[k]) || 0), 0);
-r['Leave taken (days)'] = lvTot; { const payOf = k => (types.find(t => t.name + ' (days)' === k)?.pay) || 'cap', sumP = w => Object.keys(r).filter(k => k.endsWith(' (days)') && k !== 'Leave taken (days)' && payOf(k) === w).reduce((s2, k) => s2 + (Number(r[k]) || 0), 0); r['Extra leave cut (days)'] = Math.max(0, sumP('cap') - pr.lpm) + sumP('unpaid'); } r['Late cut (days)'] = pr.lg ? Math.floor(r['Late days'] / pr.lg) * pr.lc : 0;
-r['Payable days'] = Math.max(0, elig - r['Absent / LOP days'] - 0.5 * r['Half days'] - r['Extra leave cut (days)'] - r['Late cut (days)']);
+const pr = payRules(ym, e), lvTot = Object.keys(r).filter(k => k.endsWith(' (days)')).reduce((s2, k) => s2 + (Number(r[k]) || 0), 0);
+r['Leave taken (days)'] = lvTot; { const payOf = k => (types.find(t => t.name + ' (days)' === k)?.pay) || 'cap', sumP = w => Object.keys(r).filter(k => k.endsWith(' (days)') && k !== 'Leave taken (days)' && payOf(k) === w).reduce((s2, k) => s2 + (Number(r[k]) || 0), 0); r['Extra leave cut (days)'] = Math.max(0, sumP('cap') - pr.lpm) + sumP('unpaid'); r.__capUsed = sumP('cap'); } r['Late cut (days)'] = pr.lg ? Math.floor(r['Late days'] / pr.lg) * pr.lc : 0;
+if (t3) { /* T-0310: over 3 h of early leave + extra break = half a day for every started half day over; regularising more than fixFree times = pay pro rata to the hours ORBIS recorded that day */
+  const ex = ruleExempt(e), cap = Number(C().earlyExtraMin ?? 180), usedM = eeMap[e.id] || 0, over = ex ? 0 : Math.max(0, usedM - cap);
+  r['Early leave + extra break (min)'] = usedM; /* owner 1 Jan: time over 3 h is taken as half-day leave (paid while the month's leave lasts, then a cut) */ const ovd = over ? 0.5 * Math.ceil(over / half) : 0, eoh = ex ? 0 : (r.__eoh || 0), hl = ovd + eoh; r['Early leave before 4 PM (half-day leave)'] = eoh; r['Over 3 h half-day leave (days)'] = ovd; if (hl) { r['Leave taken (days)'] = (r['Leave taken (days)'] || 0) + hl; r['Extra leave cut (days)'] = (r['Extra leave cut (days)'] || 0) + Math.max(0, hl - Math.max(0, pr.lpm - (r.__capUsed || 0))); }
+  const free = Number(C().fixFree ?? 5), mine = fx.filter(f => f.employee_id === e.id && (f.kind || 'fix') !== 'od').sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  const tm = x => { const [h, mi] = String(x || '0:0').split(':').map(Number); return h * 60 + (mi || 0); }, sh = shiftOf(e, from) || {}, fullM = Math.max(60, tm(sh.end || C().shiftEnd || '18:00') - tm(sh.start || C().shiftStart || '09:00') - allow);
+  let cut = 0; const seen = new Set();
+  if (!ex) mine.slice(free).forEach(f => { if (seen.has(f.day)) return; seen.add(f.day); const bm = brk.filter(x => x.employee_id === e.id && x.day === f.day).reduce((s2, x) => s2 + minsX(x.start_at, x.end_at), 0); const sysM = f.sys_in && f.sys_out ? Math.max(0, mins(f.sys_in, f.sys_out) - bm) : 0; cut += Math.max(0, 1 - Math.min(1, sysM / fullM)); });
+  r['Regularised (times)'] = mine.length; r['Regularise cut (days)'] = Math.round(cut * 100) / 100; if (ex) r['Rule note'] = 'Not under the Jan 2027 rules (exempt)'; }
+r['Payable days'] = Math.max(0, elig - r['Absent / LOP days'] - 0.5 * r['Half days'] - r['Extra leave cut (days)'] - r['Late cut (days)'] - (r['Regularise cut (days)'] || 0)); delete r.__capUsed; delete r.__eoh;
 r['Break over limit (min)'] = r['Break over limit (min)'] ? fmtMS(r['Break over limit (min)']) : 0; sum.push(r); grid.push(g);
 }
 return { sum, grid, lv, half, lim: lateLim({}), allow, last, emps };
@@ -2418,9 +2447,16 @@ const X = await loadXLSX(); const { sum, grid, lv, half, lim, allow, last } = aw
 const wb = X.utils.book_new();
 const ws = X.utils.json_to_sheet(sum); ws['!cols'] = Object.keys(sum[0] || { a: 1 }).map(k => ({ wch: Math.max(10, k.length + 2) })); X.utils.book_append_sheet(wb, ws, 'Salary summary');
 const wg = X.utils.json_to_sheet(grid); wg['!cols'] = [{ wch: 10 }, { wch: 22 }, ...[...Array(last)].map(() => ({ wch: 5 }))]; X.utils.book_append_sheet(wb, wg, 'Daily');
+if (t0310On(ym + '-01')) { const c = C(), p = c.plRule || {}, lr = (c.lateRules || [])[0] || {}; X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Salary rules from January 2027 (task T-0310)'], [''],
+  ['Late: grace ' + (c.graceMin ?? 10) + ' min; every ' + (lr.lg || 6) + ' late days in a month = ' + (lr.lc ?? 0.5) + ' day cut (6 to 11 late days = half day, 12 to 17 = 1 day).'],
+  ['Early leave before ' + (c.earlyHalfBefore || '16:00') + ' (approved) = half-day leave ("Early leave before 4 PM"); early leave after it counts in the monthly limit below.'],
+  ['Early leave + extra break: ' + Math.round((c.earlyExtraMin ?? 180) / 60 * 10) / 10 + ' h a month on approval; time over it = half a day for every started ' + ((c.halfDayMin || 240) / 60) + ' h over, taken as half-day leave ("Over 3 h half-day leave"); once the month\'s leave is used up it is a salary cut.'],
+  ['Regularise: ' + (c.fixFree ?? 5) + ' a month free; from the next one, that day is paid pro rata to the hours ORBIS recorded ("Regularise cut"). On-duty requests do not count.'],
+  ['Earned leave (PL): apply ' + (p.notice ?? 14) + ' days before, at most ' + (p.maxRun ?? 6) + ' days in one stretch, not joined to casual or sick leave, final approval by ' + (empById(p.final)?.name || 'management') + '.'],
+  ['Not under these rules: the ' + ((c.ruleExempt || {}).depts || []).join(', ') + ' department and ' + (((c.ruleExempt || {}).ids || []).map(i => empById(i)?.name).filter(Boolean).join(', ') || '—') + '.']]), 'Rules from Jan 2027'); }
 const lvRows = lv.map(l => ({ Code: empById(l.employee_id)?.code, Name: empById(l.employee_id)?.name, Type: ltName(l.type), From: l.from_date, To: l.to_date, Days: Number(l.days), Reason: l.reason }));
 X.utils.book_append_sheet(wb, X.utils.json_to_sheet(lvRows.length ? lvRows : [{ Note: 'No approved leave this month' }]), 'Leave');
-X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['How this summary is calculated'], [''], ['P = present, P·L = present but late, HD = half day (worked under ' + (half / 60) + ' h), HD·L = half day for late check-in' + (lateHalfTxt() ? ' (' + lateHalfTxt() + ')' : ' (rule off)') + ', ? = no check-out, A = absent (loss of pay), H = holiday, WO = Sunday, CL/SL/EL… = approved leave'],
+X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['How this summary is calculated'], [''], ['P = present, P·L = present but late, HD = half day (worked under ' + (half / 60) + ' h), HD·L = half day for late check-in' + (lateHalfTxt() ? ' (' + lateHalfTxt() + ')' : ' (rule off)') + ', HD·EL = approved early leave before ' + t12(C().earlyHalfBefore || '16:00').replace(/<[^>]+>/g, '') + ' (half-day leave), ? = no check-out, A = absent (loss of pay), H = holiday, WO = Sunday, CL/SL/EL… = approved leave'],
 ['Late = checked in after the person\'s shift start + grace (General shift: ' + lim + ').'], ['Absent / LOP = working day with no check-in and no approved leave.'], ['Payable days = calendar days (from joining) − LOP days − ½ × half days − extra leave − late cut.'], ['Extra leave cut = leave days above ' + payRules().lpm + ' in the month (each extra day is unpaid).'], ['Late cut = every ' + payRules().lg + ' late days cuts ' + payRules().lc + ' day of salary.'],
 ['Break over limit = minutes beyond the daily ' + allow + '-minute allowance.'], ['Days after today are not counted.'], [''], ['Generated by ORBIS on ' + new Date().toLocaleString('en-IN', { timeZone: TZ })]]), 'Notes');
 X.writeFile(wb, `ORBIS-salary-summary-${ym}.xlsx`);
@@ -5100,17 +5136,19 @@ function chainCur(r) { const ch = r.chain || [], s = r.step || 0; return s < ch.
 function isDHeadOf(emp) { const d = empById(emp)?.dept; return !!d && emp !== S.me?.id && (S.heads || []).some(h => h.employee_id === S.me?.id && h.dept === d); }
 /* HR-FINAL v2: HR gives the final approval for everyone; only the MD listed in hrFinalSkip decides alone. Other MD-access heads (CEO, COO…) approve their own team, then it goes to HR */
 function canFinal() { return ['hr', 'dev'].includes(S.me?.access) || (C().hrFinalSkip || []).includes(S.me?.id) || !!(S.coAdm || []).length; }
-function chainMine(r) { if (r.status !== 'pending') return false; const ch = r.chain || []; if (!ch.length) return canFinal() || isAdmin(); const c = chainCur(r); return c === S.me.id || (canFinal() && ((r.step || 0) >= ch.length || isAdmin())) || (isDHeadOf(r.employee_id) && (r.step || 0) < ch.length); }
+function chainMine(r) { if (r.status !== 'pending') return false; if (r.mgmt_wait) { const fin = C().plRule?.final; return fin && empById(fin)?.active !== false ? (S.me?.id === fin || S.me?.access === 'dev') : (canFinal() || isAdmin()); } const ch = r.chain || []; if (!ch.length) return canFinal() || isAdmin(); const c = chainCur(r); return c === S.me.id || (canFinal() && ((r.step || 0) >= ch.length || isAdmin())) || (isDHeadOf(r.employee_id) && (r.step || 0) < ch.length); }
 function chainLine(r) {
 const ch = r.chain || []; if (!ch.length) return ''; const dh = (S.heads || []).find(x => x.dept === empById(r.employee_id)?.dept)?.employee_id, s = r.step || 0, hrF = C().hrFinal !== false && (flowFixed(r.employee_id, ch) || !ch.some(id => (C().hrFinalSkip || []).includes(id))), can = r.status === 'cancelled', done = r.status !== 'pending' && !can, rej = r.status === 'rejected'; /* cancelled: only the approvals really given are ticked */
 const steps = ch.map((id, i) => ({ n: (empById(id)?.name || '?').split(' ')[0], st: i < s ? 'ok' : (i === s && !done && !can) ? 'now' : (done && !rej) ? 'ok' : 'todo' }));
-if (hrF) steps.push({ n: 'HR', st: done ? (rej ? 'todo' : 'ok') : can ? 'todo' : s >= ch.length ? 'now' : 'todo' });
+if (hrF) steps.push({ n: 'HR', st: r.mgmt_wait ? 'ok' : done ? (rej ? 'todo' : 'ok') : can ? 'todo' : s >= ch.length ? 'now' : 'todo' });
+{ const p = C().plRule, fin = p?.final; if (fin && r.type && r.type === (p.type || 'EL') && (r.mgmt_wait || (r.from_date && t0310On(r.from_date) && !ruleExempt(r.employee_id) && r.employee_id !== fin && !(r.trail || []).length && r.status === 'pending')) || (fin && r.status === 'approved' && (r.trail || []).some(x => x.by === fin) && r.type === (p?.type || 'EL')))
+  steps.push({ n: (empById(fin)?.name || 'MD').split(' ')[0], st: r.status === 'approved' ? 'ok' : r.mgmt_wait ? 'now' : 'todo' }); }
 if (rej) { const by = (r.trail || []).slice(-1)[0]?.by; const k = steps.findIndex(x => x.st === 'now' || x.st === 'todo'); if (k >= 0) steps[k] = { n: by ? (empById(by)?.name || 'HR').split(' ')[0] : steps[k].n, st: 'no' }; }
 return `<div class="chainln">${steps.map(x => `<span class="cs ${x.st}">${x.st === 'ok' ? '✓' : x.st === 'now' ? '⏳' : x.st === 'no' ? '✕' : '○'} ${esc(x.n)}</span>`).join('<i>›</i>')}</div>`;
 }
 function chainBtns(r, k) {
 const ln = chainLine(r);
-if (!chainMine(r)) { const c = chainCur(r); return `<div class="stack" style="gap:4px;align-items:flex-end"><span class="chip">⏳ Waiting for ${c ? esc((empById(c)?.name || '').split(' ')[0]) : 'HR'}</span>${ln}</div>`; }
+if (!chainMine(r)) { const c = chainCur(r); return `<div class="stack" style="gap:4px;align-items:flex-end"><span class="chip">⏳ Waiting for ${r.mgmt_wait ? esc((empById(C().plRule?.final)?.name || 'management').split(' ')[0]) + ' (final)' : c ? esc((empById(c)?.name || '').split(' ')[0]) : 'HR'}</span>${ln}</div>`; }
 const c = chainCur(r), early = (isAdmin() || isDHeadOf(r.employee_id)) && (r.chain || []).length && c && c !== S.me.id;
 return `<div class="stack" style="gap:4px;align-items:flex-end"><div class="hstack"><button class="btn sm good" data-${k}="approved" data-id="${r.id}" ${early ? `title="${esc((empById(c)?.name || '').split(' ')[0])} has not approved yet${canFinal() ? ' — your approval is final' : ' — it goes to HR for the final approval'}"` : ''}>${early ? (canFinal() ? 'Approve (final)' : 'Approve → HR') : 'Approve'}</button><button class="btn sm bad" data-${k}="rejected" data-id="${r.id}">Reject</button></div>${ln}</div>`;
 }
@@ -7503,7 +7541,9 @@ if (r.status === 'pending') { el.innerHTML = `<div class="msg">🟡 Your request
 else if (r.status === 'approved') { el.innerHTML = `<div class="msg good">✅ Approved by ${r.decided_by ? fName(r.decided_by) : esc(eoMgr())}. You will be checked out automatically${r.leave_at ? ' at ' + esc(hm12(todayStr() + 'T' + r.leave_at + ':00+05:30')) : ''} — nothing more to do.</div>`; b?.remove(); }
 else if (r.status === 'rejected') el.innerHTML = `<div class="msg bad">❌ Not approved${r.note ? ' · ' + esc(r.note) : ''}. You can ask again.</div>`; }
 function eoForm() { const n = new Date(), v = pad(n.getHours()) + ':' + pad(n.getMinutes());
-dlg('🙋 Ask to leave early', `<p class="small muted" style="margin:0 0 8px">Your request goes to <b>${esc(eoMgr())}</b>${empById(S.me?.reports_to) ? ' (and HR)' : ''}. Once approved, <b>ORBIS checks you out automatically</b> at the time you choose — no need to tap Check Out.</p><label>Leaving at<input type="time" id="eo_t" value="${v}"></label><label>Reason<input id="eo_r" maxlength="160" placeholder="e.g. Hospital visit, family function"></label>`, `<button class="btn pri" id="eo_send">Send request</button>`); }
+dlg('🙋 Ask to leave early', `<p class="small muted" style="margin:0 0 8px">Your request goes to <b>${esc(eoMgr())}</b>${empById(S.me?.reports_to) ? ' (and HR)' : ''}. Once approved, <b>ORBIS checks you out automatically</b> at the time you choose — no need to tap Check Out.</p><div id="eo_t3"></div><label>Leaving at<input type="time" id="eo_t" value="${v}"></label><label>Reason<input id="eo_r" maxlength="160" placeholder="e.g. Hospital visit, family function"></label>`, `<button class="btn pri" id="eo_send">Send request</button>`);
+  /* T-0310: early leave counts in the 3-hour monthly limit with extra break */
+  if (t0310On() && !ruleExempt(S.me)) rpc('my_ee_used').then(t => { const el = $('#eo_t3'); if (!el || !t || !t.on || t.exempt) return; const left = Math.max(0, t.cap - t.used); const hb = C().earlyHalfBefore || '16:00', paint = () => { const tv = $('#eo_t')?.value || '', pre = tv && tv < hb; el.innerHTML = pre ? `<div class="msg bad">Leaving before ${t12(hb)} counts as a <b>half-day leave</b> (it does not use your ${Math.round(t.cap / 6) / 10} h).</div>` : `<div class="msg ${left ? '' : 'bad'}">Leaving after ${t12(hb)} counts in early leave + extra break: ${Math.round(t.cap / 6) / 10} h a month · <b>${left} min left</b>. Time over it counts as a half-day leave.</div>`; }; paint(); $('#eo_t')?.addEventListener('input', paint); }).catch(() => { }); }
 document.addEventListener('click', async e => {
 if (e.target.closest('#eoAsk')) return eoForm();
 const s = e.target.closest('#eo_send'); if (s) { const r = $('#eo_r').value.trim(); if (r.length < 2) return toast('Write the reason', true); s.disabled = true;
@@ -7928,7 +7968,7 @@ function revCard() { const r = S.nyRev, nm = esc(((S.me && S.me.name) || '').spl
  return `<button type="button" class="ny-rev noico" data-dk-skip data-nyrev><div class="k">YOUR ${r.yr} AT AEDEN</div><h3>What a year, ${nm}.</h3><div class="g"><div><b>${f(r.days)}</b><small>day${r.days === 1 ? '' : 's'} at work</small></div><div><b>${f(r.hours)}</b><small>hours worked</small></div><div><b>${r.pct}%</b><small>on-time check-ins</small></div></div><div class="cta"><span>See your full year</span><span>→</span></div></button>`; }
 function nyDeco() { if (!nyOn()) return; if (S.me) nyFirst(); nyFwBtn();
  document.querySelectorAll('.pb').forEach(pb => { if (!pb.querySelector(':scope > .ny-wmw')) { pb.classList.add('nyd'); if (getComputedStyle(pb).position === 'static') pb.style.position = 'relative'; pb.insertAdjacentHTML('afterbegin', `<div class="ny-wmw noico" aria-hidden="true"><div class="ny-wm">${nyYear()}</div><div class="ny-sw"></div></div>`); } });
- document.querySelectorAll('.pbhi').forEach(h => { const nx = h.nextElementSibling; if (!nx || !nx.classList.contains('ny-chip')) h.insertAdjacentHTML('afterend', `<div class="ny-chip noico"><i></i><span>${nyChipTxt()}</span></div><button type="button" class="ny-fwmini noico" data-nyfw>🎆 ${nyIst().m === 12 ? 'Fireworks' : 'Celebrate'}</button>`); });
+ document.querySelectorAll('.pbhi').forEach(h => { const box = h.closest('.pb') || h.parentElement; const cs = box.querySelectorAll('.ny-chip'), bs = box.querySelectorAll('.ny-fwmini'); cs.forEach((c, i) => i && c.remove()); bs.forEach((c, i) => i && c.remove()); if (!cs.length) h.insertAdjacentHTML('afterend', `<div class="ny-chip noico"><i></i><span>${nyChipTxt()}</span></div><button type="button" class="ny-fwmini noico" data-nyfw>🎆 ${nyIst().m === 12 ? 'Fireworks' : 'Celebrate'}</button>`); });
  const pb = document.querySelector('.pb'); if (pb && S.view === 'punch') { let c = document.querySelector('.ny-rev'); const html = revCard(); const k = S.nyRev ? S.nyRev.key + '|' + S.nyRev.days + '|' + S.nyRev.hours : '';
   if (!html) c && c.remove(); else if (!c) pb.insertAdjacentHTML('afterend', html.replace('data-nyrev', `data-nyrev data-k="${k}"`)); else if (c.dataset.k !== k) c.outerHTML = html.replace('data-nyrev', `data-nyrev data-k="${k}"`);
   if (!S.nyRev) nyLoadRev(); } }
@@ -8943,10 +8983,11 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
     </div><p class="small muted" data-hrl="on" ${mode === 'off' ? 'hidden' : ''}>Not applied on a morning half-day leave or an approved On-duty day. A punch correction changes the check-in time, so it fixes this too. Shows as <b>HD·L</b> in the register and counts as ½ day in payroll.</p>
     <h4>Salary</h4><div class="grid2">
       ${num('hr_lpm', 'Paid leave days per month', v('leavePerMonth', 2), 'Each leave day above this is a 1-day salary cut.', 0.5)}
-      ${num('hr_lg', 'Late days for one cut', v('lateGroup', 3), 'E.g. 3 = every 3 lates. 0 = no late cut.')}
+      ${num('hr_lg', 'Late days for one cut', v('lateGroup', 3), 'E.g. 3 = every 3 lates. 0 = no late cut.' + ((C().lateRules || []).length ? ` From ${monthName(C().lateRules[0].from)} the T-0310 rule applies instead: every ${C().lateRules[0].lg} lates = ${C().lateRules[0].lc} day (Warehouse and exempt staff: no late cut).` : ''))}
       ${num('hr_lc', 'Cut for each group (days)', v('lateCut', 0.5), 'E.g. 0.5 = half a day.', 0.5)}
       <label>Payroll in ORBIS starts from<input type="month" id="hr_pf" value="${esc(v('payFrom', ''))}"><small class="muted">Months before this can't be prepared.</small></label>
     </div>
+    ${t3Rules()}
     <h4>Leave</h4><div class="grid2">
       ${num('hr_sc', 'Doctor\'s certificate for sick leave above (days)', v('sickCertAfter', 1), 'Sick leave longer than this needs a certificate or prescription.')}
     </div>
@@ -8955,6 +8996,33 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
       ${num('hr_pn', 'Notice period during probation (days)', v('probNotice', 15), 'Probation months are set per person in Edit employee.')}
     </div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" id="hr_save">Save HR rules</button></div></div>`; }
+  /* T-0310 rules (owner 1 Jan 2027: HR can change every one of them here) */
+  function t3Rules() { const c = C(), lr = (c.lateRules || [])[0] || {}, pl = c.plRule || {}, x = c.ruleExempt || {}, nc = pl.noClub || ['CL', 'SL'];
+    const emps = (S.emps || []).filter(e => e.active).sort((a, b) => a.name.localeCompare(b.name));
+    const n = (id, v, w = 64, step = 1) => `<input type="number" id="${id}" value="${esc(String(v))}" min="0" step="${step}" style="width:${w}px;display:inline-block;margin:0">`;
+    const chip = (cls, val, on, txt) => `<label class="t3c"><input type="checkbox" class="${cls}" value="${esc(val)}" ${on ? 'checked' : ''}><span>${esc(txt)}</span></label>`;
+    return `<style>#t3box .t3r{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08));font-size:14.5px}#t3box .t3r>b{min-width:150px}
+#t3box input[type=time],#t3box input[type=date],#t3box select{width:auto;display:inline-block;margin:0}#t3box .t3cs{display:flex;flex-wrap:wrap;gap:6px}
+#t3box .t3c{display:inline-flex;margin:0;cursor:pointer}#t3box .t3c input{display:none}#t3box .t3c span{padding:6px 12px;border-radius:999px;border:1px solid var(--line,rgba(0,0,0,.15));font-size:13px}
+#t3box .t3c input:checked+span{background:var(--navy,#1d2b53);color:#fff;border-color:transparent}#t3box .t3pl{max-height:150px;overflow:auto;margin-top:6px}</style>
+<div id="t3box"><h4>Rules from January 2027</h4>
+<div class="t3r"><b>Start from</b><input type="date" id="t3_from" value="${esc(c.t0310From || '')}"><small class="muted">Empty = off</small></div>
+<div class="t3r"><b>Late coming</b>Every ${n('t3_lg', lr.lg ?? 6)} late days = ${n('t3_lc', lr.lc ?? 0.5, 64, 0.5)} day cut</div>
+<div class="t3r"><b>Early leave + break</b>${n('t3_ee', (c.earlyExtraMin ?? 180) / 60, 64, 0.5)} hours a month free · more = half-day leave</div>
+<div class="t3r"><b>Early leave</b>Before <input type="time" id="t3_hb" value="${esc(c.earlyHalfBefore || '16:00')}"> = half-day leave</div>
+<div class="t3r"><b>Regularise</b>${n('t3_ff', c.fixFree ?? 5)} free a month · more = pay by ORBIS hours</div>
+<div class="t3r"><b>Earned leave</b>Apply ${n('t3_pn', pl.notice ?? 14)} days before · max ${n('t3_pm', pl.maxRun ?? 6, 64, 0.5)} days at a time</div>
+<div class="t3r"><b>Earned leave final OK</b><select id="t3_pf"><option value="">Nobody extra</option>${emps.map(e => `<option value="${e.id}" ${e.id === pl.final ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></div>
+<div class="t3r"><b>Not joined with</b><div class="t3cs">${ltypes().filter(t => t.k !== (pl.type || 'EL')).map(t => chip('t3_nc', t.k, nc.includes(t.k), t.name)).join('')}</div></div>
+<div class="t3r"><b>Free from these rules</b><div style="flex:1;min-width:240px"><div class="t3cs">${(c.depts || []).map(d => chip('t3_xd', d, (x.depts || []).includes(d), d)).join('')}</div>
+<input type="search" id="t3_xq" placeholder="Find a person…" style="margin-top:8px"><div class="t3cs t3pl">${emps.map(e => chip('t3_xi', e.id, (x.ids || []).includes(e.id), e.name)).join('')}</div></div></div>
+</div>`; }
+  document.addEventListener('input', e => { if (e.target.id !== 't3_xq') return; const v = e.target.value.trim().toLowerCase(); document.querySelectorAll('#t3box .t3pl .t3c').forEach(l => l.hidden = !!v && !l.textContent.toLowerCase().includes(v) && !l.querySelector('input').checked); });
+  const t3Save = () => { const n = id => Number($('#' + id)?.value); if (!$('#t3_from')) return {}; const c = C(), from = $('#t3_from').value || '', pl = c.plRule || {};
+    return { t0310From: from, lateRules: from ? [{ from: from.slice(0, 7), lg: Math.max(0, Math.round(n('t3_lg') || 0)), lc: Math.max(0, n('t3_lc') || 0) }] : [],
+      earlyExtraMin: Math.max(0, Math.round((n('t3_ee') || 0) * 60)), earlyHalfBefore: $('#t3_hb').value || '16:00', fixFree: Math.max(0, Math.round(n('t3_ff') || 0)),
+      plRule: { ...pl, type: pl.type || 'EL', notice: Math.max(0, Math.round(n('t3_pn') || 0)), maxRun: Math.max(0.5, n('t3_pm') || 6), final: $('#t3_pf').value || null, noClub: [...document.querySelectorAll('.t3_nc:checked')].map(i => i.value) },
+      ruleExempt: { depts: [...document.querySelectorAll('.t3_xd:checked')].map(i => i.value), ids: [...document.querySelectorAll('.t3_xi:checked')].map(i => i.value) } }; };
   window.rulesCard = rulesCard;
   document.addEventListener('change', e => { if (e.target.id !== 'hr_lm') return; const m = e.target.value; document.querySelectorAll('[data-hrl]').forEach(x => x.hidden = !(x.dataset.hrl === m || (x.dataset.hrl === 'on' && m !== 'off'))); });
   document.addEventListener('click', async e => { const b = e.target.closest('#hr_save'); if (!b) return; const n = id => Number($('#' + id).value);
@@ -8963,6 +9031,7 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
       noticeDays: Math.max(0, Math.round(n('hr_nd'))), probNotice: Math.max(0, Math.round(n('hr_pn'))),
       lateHalf: { mode: $('#hr_lm').value, time: $('#hr_lt').value || '12:00', hours: Math.max(0.5, n('hr_lh') || 2), from: $('#hr_lf').value || todayStr(), skipField: $('#hr_ls').checked } };
     if ($('#hr_pf').value) p.payFrom = $('#hr_pf').value;
+    Object.assign(p, t3Save());
     b.disabled = true; try { await saveSettings(p); toast('✔ HR rules saved'); } catch (er) { toast(errMsg(er), true); } b.disabled = false; });
   const _st = VIEWS.setup; VIEWS.setup = async (...a) => { const h = await _st(...a); if (typeof h !== 'string') return h; const i = h.indexOf('<div class="card'); return i > 0 ? h.slice(0, i) + rulesCard() + h.slice(i) : h + rulesCard(); };
 }
@@ -9285,10 +9354,23 @@ window.FRUIT_FOR = t => { const k = String(t||"").toLowerCase(); const m = [['hr
     if (Number(t.lateMax) > 0 && f < addDays(todayStr(), -Number(t.lateMax))) return `${t.name} must be applied within ${t.lateMax} day${t.lateMax > 1 ? 's' : ''} after the leave — ask HR to add it`;
     if (Number(t.notice) > 0 && f < addDays(todayStr(), Number(t.notice))) return `${t.name} must be applied at least ${t.notice} day${t.notice > 1 ? 's' : ''} before — earliest ${fmtD(addDays(todayStr(), Number(t.notice)))}`;
     if (t.over === 'block' && left < 0) return `Not enough ${t.name.toLowerCase()} left — this needs ${days}, you have ${r05(left + days)}`;
+    return t0310Leave(k, f, to, days, t.name); };
+  /* T-0310: earned leave (PL) — 2 weeks notice, at most 6 days in one stretch, not joined to casual / sick leave (same as the server) */
+  const t0310Leave = (k, f, to, days, nm) => { const p = C().plRule; if (!p || !t0310On(f) || ruleExempt(S.me)) return ''; const plt = p.type || 'EL', nc = p.noClub || ['CL', 'SL'];
+    const mine = (S.myLeaves || []).filter(l => ['approved', 'pending'].includes(l.status));
+    const off = d => isWeekOff(d, S.me) || holOn(d, S.me?.office);
+    const touch = (a1, a2, b1, b2) => { if (a1 <= b2 && b1 <= a2) return true; const g1 = a2 < b1 ? addDays(a2, 1) : addDays(b2, 1), g2 = a2 < b1 ? addDays(b1, -1) : addDays(a1, -1); let n = 0; for (let d = g1; d <= g2; d = addDays(d, 1)) { if (++n > 11 || !off(d)) return false; } return true; };
+    if (k === plt) { const n = Number(p.notice ?? 14); if (f < addDays(todayStr(), n)) return `${nm} must be applied at least ${n} days before — earliest ${fmtD(addDays(todayStr(), n))}`;
+      let rf = f, rt = to, tot = Number(days) || 0, grew = true, it = 0;
+      while (grew && it++ < 10) { grew = false; for (const l of mine) if (l.type === plt && !(l.from_date >= rf && l.to_date <= rt) && touch(l.from_date, l.to_date, rf, rt)) { if (l.from_date < rf) rf = l.from_date; if (l.to_date > rt) rt = l.to_date; tot += Number(l.days) || 0; grew = true; } }
+      const mx = Number(p.maxRun ?? 6); if (tot > mx) return `${nm} can be taken for at most ${mx} days in one stretch (this makes ${tot})`;
+      if (mine.some(l => nc.includes(l.type) && touch(l.from_date, l.to_date, f, to))) return `${nm} cannot be joined with casual or sick leave. If it is unavoidable, ask HR to add it.`;
+    } else if (nc.includes(k) && mine.some(l => l.type === plt && touch(l.from_date, l.to_date, f, to))) return `${nm} cannot be joined with earned leave. If it is unavoidable, ask HR to add it.`;
     return ''; };
   window.lpHint = k => { const t0 = ltypes().find(x => x.k === k); if (!t0) return ''; const t = lpT(t0), o = [];
     if (t.credit === 'month') o.push(`given ${r05(Number(t.days) / 12)} a month`); if (!t.probOK) o.push('after probation'); if (!t.half) o.push('full days only');
     if (Number(t.maxAt) > 0) o.push(`max ${t.maxAt} at a time`); if (Number(t.notice) > 0) o.push(`apply ${t.notice} day${t.notice > 1 ? 's' : ''} before`); if (t.when === 'sameday') o.push('apply on the day, not in advance'); if (Number(t.lateMax) > 0) o.push(`at most ${t.lateMax} day${t.lateMax > 1 ? 's' : ''} after`); if (t.pay === 'unpaid') o.push('unpaid'); if (t.pay === 'paid') o.push('always paid'); if (t.over === 'block') o.push('cannot go over balance');
+    { const p = C().plRule; if (p && k === (p.type || 'EL') && t0310On() && !ruleExempt(S.me)) { o.push(`apply ${p.notice ?? 14} days before`, `at most ${p.maxRun ?? 6} days in one stretch`, 'not joined to casual or sick leave', `final approval by ${(empById(p.final)?.name || 'management').split(' ')[0]}`); for (let i = o.length - 5; i >= 0; i--) if (/^apply \d+ days? before$/.test(o[i])) o.splice(i, 1); } }
     return o.length ? `<div class="small muted" style="margin-top:4px">📋 ${esc(t.name)}: ${o.join(' · ')}</div>` : ''; };
   const chips = t0 => { const t = lpT(t0), cap = Number((C().leaveCarry || { EL: 30 })[t.k]) || 0, o = [];
     if (t.off) o.push('<span class="chip">Turned off</span>'); if (t.when === 'sameday') o.push('<span class="chip">On the day only</span>'); if (Number(t.lateMax) > 0) o.push(`<span class="chip">≤ ${t.lateMax} days after</span>`); if (t.pay === 'unpaid') o.push('<span class="chip crit">Unpaid</span>'); if (t.pay === 'paid') o.push('<span class="chip good">Always paid</span>');

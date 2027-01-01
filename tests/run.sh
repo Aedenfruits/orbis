@@ -34,4 +34,5 @@ ORBIS_TEST_PORT=9275 python3 tests/dir_code.py
 ORBIS_TEST_PORT=9276 python3 tests/fruit_load.py
 ORBIS_TEST_PORT=9277 python3 tests/offline_dupes.py   # offline break end sent twice (30 Dec)
 ORBIS_TEST_PORT=9278 python3 tests/ny_theme.py
+ORBIS_TEST_PORT=9279 python3 tests/t0310.py
 echo "ALL TESTS PASSED"

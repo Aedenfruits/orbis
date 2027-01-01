@@ -39,6 +39,11 @@ with sync_playwright() as p:
     ctx,pg=open_(b,ts(2026,12,30,11,0,0),{'orbis.theme':'xmas'}); chk('xmas' in cls(pg).split() and 'ny' not in cls(pg).split(),'30 Dec: Christmas theme still shows for those who picked it'); ctx.close()
     ctx,pg=open_(b,ts(2026,12,31,23,10,0),{'orbis.theme':'xmas'}); pg.wait_for_timeout(1500)
     chk('xmas' in cls(pg).split() and pg.evaluate("!!document.querySelector('.ny-chip')"),'31 Dec: Christmas users keep their theme and get the New Year features')
+    # NY-ONECHIP (31 Dec, Athul on Christmas theme): the countdown and Fireworks button showed twice
+    pg.evaluate("()=>render()"); pg.wait_for_timeout(1200); pg.evaluate("()=>render()"); pg.wait_for_timeout(1200)
+    pg.evaluate("()=>{const x=document.querySelector('.pb .xm-chip'),h=document.querySelector('.pb .pbhi');if(x&&h)h.after(x)}"); pg.wait_for_timeout(1500)
+    n=pg.evaluate("[document.querySelectorAll('.pb .ny-chip').length, document.querySelectorAll('.pb .ny-fwmini').length]")
+    chk(n==[1,1],'Christmas theme: one countdown and one Fireworks button, not two: %r'%n)
     chk(not pg.evaluate("!!document.querySelector('canvas.xm-fw')") and pg.evaluate("!document.querySelector('.xm-chip') || getComputedStyle(document.querySelector('.xm-chip')).display==='none'"),'no double fireworks or double countdown for Christmas users')
     ctx.close()
     ctx,pg=open_(b,ts(2027,1,8,10,0,0)); chk(not ({'nyon','xmas'} & set(cls(pg).split())) and not pg.evaluate("!!document.querySelector('.ny-chip,.ny-rev,.ny-wmw')"),'8 Jan: New Year over, normal ORBIS'); ctx.close()
