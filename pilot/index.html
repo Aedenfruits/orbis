@@ -2,7 +2,7 @@
 <html lang="en"><head><script>
 /* PILOT-EARLY: a pilot person's ORBIS opens straight on the pilot copy (no double loading); the sign-in check still confirms it */
 try { if (localStorage.getItem('orbis.pilot') === '1' && !location.pathname.startsWith('/pilot') && !location.pathname.startsWith('/test')) { location.replace('/pilot/' + location.search + location.hash); } } catch { }
-try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798811333001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+try{var _t=localStorage.getItem('orbis.theme')||'light';if(_t==='xmas'&&!(function(){var d=new Date(Date.now()+19800000),m=d.getUTCMonth()+1,dd=d.getUTCDate();return m===12||(m===1&&dd<=7)})())_t='light';if(_t==='xmas')document.documentElement.classList.add('xmas');if(_t==='dark'||_t==='xmas'||(_t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script><meta name="orbis-build" content="1798885044001"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ORBIS · Aeden Fruits</title><meta name="theme-color" content="#1D2B53">
 <link rel="icon" href="/icon-orbis-s-192.png"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1e2f58"><link rel="apple-touch-icon" href="/apple-touch-icon-s.png">
 <style>
@@ -4083,7 +4083,9 @@ document.addEventListener('click', e => { if (e.target.closest('[data-pay="save"
 const _navAdv = navList; navList = function () { const n = _navAdv(); const i = n.findIndex(x => x[0] === 'payroll'); if (i >= 0 && !n.some(x => x[0] === 'advances')) n.splice(i + 1, 0, ['advances', 'Advances & loans', '💵']); return n; };
 const _rbAdv = refreshBadges; refreshBadges = async function () { const b = (await _rbAdv.apply(this, arguments)) || S.badge || {}; try { if (isAdmin()) { b.advances = (await q(sb.from('advances').select('id').eq('status', 'pending'))).length; S.badge = b; paintBadges(); } } catch { } return b; };
 function shiftsCfg() { const c = C(); return [{ k: 'gen', name: 'General', start: c.shiftStart || '09:00', end: c.shiftEnd || '18:00', grace: Number(c.graceMin) || 0 }, ...(c.shifts || []).filter(s => s && s.k && s.k !== 'gen')]; }
-function shiftOf(e, day) { e = e || S.me; const l = shiftsCfg(), r = S.ros?.[`${e?.id}|${day || todayStr()}`]; return (r && r !== 'off' && l.find(s => s.k === r)) || l.find(s => s.k === e?.shift) || l[0]; }
+function shiftOf(e, day) { e = e || S.me; const l = shiftsCfg(), r = S.ros?.[`${e?.id}|${day || todayStr()}`]; const sh = (r && r !== 'off' && l.find(s => s.k === r)) || l.find(s => s.k === e?.shift) || l[0]; return satEarly(sh, day || todayStr()); }
+/* owner 2 Jan 2027: on the 1st and 3rd Saturday the 9:00 shift ends 5:00 PM and the 9:30 shift 5:30 PM (HR rules: satEarly; server sat_end does the same) */
+function satEarly(sh, ds) { const c = C().satEarly; if (!sh || !c || !ds) return sh; const d = new Date(ds + 'T12:00:00'); if (d.getDay() !== 6 || !(c.weeks || []).includes(Math.ceil(d.getDate() / 7))) return sh; const en = (c.ends || {})[sh.k]; return en ? { ...sh, end: en } : sh; }
 function lateHalfOn(e, a, ds, l) { const R = C().lateHalf || {}; if (!a?.in_at || e?.no_punch || !R.mode || R.mode === 'off') return false;
   if (R.from && ds < R.from) return false; if (l?.half === 'am' || l?.half === true) return false; if (String(a.note || '').startsWith('On duty')) return false;
   if (R.skipField !== false && a.in_geo?.field) return false;
@@ -9009,6 +9011,7 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
 <div class="t3r"><b>Start from</b><input type="date" id="t3_from" value="${esc(c.t0310From || '')}"><small class="muted">Empty = off</small></div>
 <div class="t3r"><b>Late coming</b>Every ${n('t3_lg', lr.lg ?? 6)} late days = ${n('t3_lc', lr.lc ?? 0.5, 64, 0.5)} day cut</div>
 <div class="t3r"><b>Early leave + break</b>${n('t3_ee', (c.earlyExtraMin ?? 180) / 60, 64, 0.5)} hours a month free · more = half-day leave</div>
+<div class="t3r"><b>Short Saturdays</b>${[1, 2, 3, 4, 5].map(w => chip('t3_sw', String(w), ((c.satEarly || {}).weeks || []).includes(w), ['1st', '2nd', '3rd', '4th', '5th'][w - 1])).join('')} Saturday · 9:00 shift ends <input type="time" id="t3_se0" value="${esc(((c.satEarly || {}).ends || {}).gen || '17:00')}"> · 9:30 shift ends <input type="time" id="t3_se1" value="${esc(((c.satEarly || {}).ends || {}).s0930 || '17:30')}"></div>
 <div class="t3r"><b>Early leave</b>Before <input type="time" id="t3_hb" value="${esc(c.earlyHalfBefore || '16:00')}"> = half-day leave</div>
 <div class="t3r"><b>Regularise</b>${n('t3_ff', c.fixFree ?? 5)} free a month · more = pay by ORBIS hours</div>
 <div class="t3r"><b>Earned leave</b>Apply ${n('t3_pn', pl.notice ?? 14)} days before · max ${n('t3_pm', pl.maxRun ?? 6, 64, 0.5)} days at a time</div>
@@ -9022,6 +9025,7 @@ const _rd = render; render = async function () { const r = await _rd.apply(this,
     return { t0310From: from, lateRules: from ? [{ from: from.slice(0, 7), lg: Math.max(0, Math.round(n('t3_lg') || 0)), lc: Math.max(0, n('t3_lc') || 0) }] : [],
       earlyExtraMin: Math.max(0, Math.round((n('t3_ee') || 0) * 60)), earlyHalfBefore: $('#t3_hb').value || '16:00', fixFree: Math.max(0, Math.round(n('t3_ff') || 0)),
       plRule: { ...pl, type: pl.type || 'EL', notice: Math.max(0, Math.round(n('t3_pn') || 0)), maxRun: Math.max(0.5, n('t3_pm') || 6), final: $('#t3_pf').value || null, noClub: [...document.querySelectorAll('.t3_nc:checked')].map(i => i.value) },
+      satEarly: { weeks: [...document.querySelectorAll('.t3_sw:checked')].map(i => Number(i.value)), ends: { ...((C().satEarly || {}).ends || {}), gen: $('#t3_se0').value || '17:00', s0930: $('#t3_se1').value || '17:30' } },
       ruleExempt: { depts: [...document.querySelectorAll('.t3_xd:checked')].map(i => i.value), ids: [...document.querySelectorAll('.t3_xi:checked')].map(i => i.value) } }; };
   window.rulesCard = rulesCard;
   document.addEventListener('change', e => { if (e.target.id !== 'hr_lm') return; const m = e.target.value; document.querySelectorAll('[data-hrl]').forEach(x => x.hidden = !(x.dataset.hrl === m || (x.dataset.hrl === 'on' && m !== 'off'))); });

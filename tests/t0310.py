@@ -78,6 +78,13 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>{const L={status:'pending',mgmt_wait:true,chain:['e2'],step:1,type:'EL',employee_id:'e3'};const a=chainMine(L);const f=S.settings.plRule.final;S.settings.plRule.final=null;const b=chainMine(L);S.settings.plRule.final=f;return [a,b]}")
     chk(r==[False,True],'final approver removed: HR can decide a waiting earned leave: %r'%r)
     ctx.close()
+    # 1st and 3rd Saturday: the 9:00 shift ends 5 PM, the 9:30 shift 5:30 PM; other days and shifts unchanged (owner 2 Jan 2027)
+    ctx,pg=page(b,ts(2027,1,12,15,0))
+    r=pg.evaluate("""()=>{S.settings.satEarly={weeks:[1,3],ends:{gen:'17:00',s0930:'17:30'}};S.settings.shifts=[{k:'s0930',start:'09:30',end:'18:30'},{k:'mum',start:'09:30',end:'17:30'}];
+      const g={id:'zz1',shift:null},h={id:'zz2',shift:'s0930'},m={id:'zz3',shift:'mum'};
+      return [shiftOf(g,'2027-01-02').end,shiftOf(h,'2027-01-02').end,shiftOf(g,'2027-01-16').end,shiftOf(g,'2027-01-09').end,shiftOf(h,'2027-01-23').end,shiftOf(m,'2027-01-02').end,shiftOf(g,'2027-01-04').end]}""")
+    chk(r==['17:00','17:30','17:00','18:00','18:30','17:30','18:00'],'short Saturdays: 1st/3rd Sat 9:00→5 PM, 9:30→5:30 PM; others unchanged: %r'%r)
+    ctx.close()
     # HR can change every T-0310 rule in Settings > HR rules
     ctx,pg=page(b,ts(2027,1,12,15,0))
     pg.evaluate("()=>{S.settings.depts=['Sales','Warehouse','Accounts'];const d=document.createElement('div');document.body.appendChild(d);d.innerHTML=rulesCard()}"); pg.wait_for_timeout(300)

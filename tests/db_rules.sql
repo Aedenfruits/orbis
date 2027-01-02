@@ -244,6 +244,9 @@ begin
     select count(*) into n from celeb_posts p where p.day between td and td + 3 and p.kind = 'ann' and coalesce((select data->'celebSkipAnn' from app_settings where id = 1), '[]'::jsonb) ? p.employee_id::text;
     if n > 0 or jsonb_array_length(coalesce((select data->'celebSkipAnn' from app_settings where id = 1), '[]'::jsonb)) < 3 then fails := fails || ' celeb-skip-ann;'; end if;
   end;
+  -- 6j. Short Saturdays (owner 2 Jan 2027): 1st and 3rd Saturday the 9:00 shift ends 5 PM and the 9:30 shift 5:30 PM
+  if public.sat_end('2027-01-02', null, '18:00') <> '17:00' or public.sat_end('2027-01-16', 's0930', '18:30') <> '17:30'
+     or public.sat_end('2027-01-09', null, '18:00') <> '18:00' or public.sat_end('2027-01-04', null, '18:00') <> '18:00' or public.sat_end('2027-01-02', 'mum', '17:30') <> '17:30' then fails := fails || ' sat-early;'; end if;
   -- 5. Nothing stuck that nobody can approve
   if exists(select 1 from bug_signals where sig = 'data|no-approver' and status = 'open') then fails := fails || ' requests-without-approver;'; end if;
 
